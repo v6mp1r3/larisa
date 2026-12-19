@@ -21,7 +21,7 @@ A person speaks in Romanian mixed with Russian. The system writes it down, picks
 
 On the never-used voice, half of the messages were handled automatically, with 4 mistakes in 58. The rest went to a human.
 
-**Real text, not written by AI:** on 58 random critical reviews of Moldovan bank apps (App Store, public), the router was right on 50. It was sure about 37 of them and made no mistake there. Almost all reviews are about apps, so always answering "app" would score 51. This shows it copes with real language; it does not prove accuracy. Labels: one person's judgement (Claude), set before seeing the answers.
+**Real text, not written by AI:** on 58 random critical reviews of Moldovan bank apps (App Store, public), the router was right on 50. It was sure about 37 of them and made no mistake there. Almost all reviews are about apps, so always answering "app" would score 51. This shows it copes with real **Romanian and Russian** as people write it. It says nothing about mixed speech: no review mixes the two alphabets, and only about 12 of 468 Romanian reviews contain a Russian-origin word, mostly swearing. Labels: one person's judgement (Claude), set before seeing the answers.
 
 ## 2. Transcript: how many words are wrong?
 
