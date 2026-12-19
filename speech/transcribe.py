@@ -1,11 +1,10 @@
-"""transcribe(wav_path): what did the person say? Offline, three models.
+"""transcribe(wav_path): what did the person say? Offline.
 
     .venv/bin/python -m speech.transcribe records/p01_CARD-01.aac
 
-FraPiz hears Romanian well inside mixed speech. Our trained Whisper ("mixed") writes the Russian words
-and is the best on plain Romanian. Parakeet adds a few more Russian words. combine() makes one
-readable text, and route() uses it together with the Whisper one. Without our trained layers
-(speech/whisper-mixed) it falls back to FraPiz and Parakeet.
+Best version: two Whisper models trained by us write together (speech/joint.py).
+If their files are missing: FraPiz, Parakeet and, if present, our first trained Whisper, merged by
+speech/polish.py. Then route() should also get the second transcript in "also".
 """
 import sys
 import threading
@@ -13,13 +12,15 @@ import time
 
 import numpy as np
 
+from speech import joint
 from speech.audio import load_audio
 from speech.models import ADAPTER, RATE, Speech
 from speech.polish import combine, polish
 
 MAX_PART = 28 * RATE  # the models handle at most 30 seconds at once
 QUIET = 0.005  # loudness of the loudest half second; our recordings are far above this
-NAMES = ("frapiz", "parakeet", "mixed") if (ADAPTER / "adapter_model.safetensors").exists() else ("frapiz", "parakeet")
+NAMES = ("joint",) if joint.available() else (
+    ("frapiz", "parakeet", "mixed") if (ADAPTER / "adapter_model.safetensors").exists() else ("frapiz", "parakeet"))
 _lock = threading.Lock()  # one recording at a time on the GPU
 _models = {}
 
@@ -29,7 +30,7 @@ def load():
     with _lock:
         for name in NAMES:
             if name not in _models:
-                _models[name] = Speech(name)
+                _models[name] = joint.JointSpeech() if name == "joint" else Speech(name)
                 _models[name].transcribe([np.zeros(RATE, np.float32)])
 
 
@@ -58,13 +59,29 @@ def split(wave):
     return parts + [wave]
 
 
+def write_together(parts):
+    """Both models together. If they get stuck on one word, each gets a try alone."""
+    texts = []
+    for part in parts:
+        for only in (None, "A", "B"):
+            text = _models["joint"].transcribe([part], only)[0][0]
+            if not is_stuck(text):
+                break
+        texts.append("" if is_stuck(text) else text)
+    return " ".join(t for t in texts if t)
+
+
 def transcribe(wav_path) -> dict:
-    """{"text", "also", "seconds"}: the readable text and a second transcript for route(). Empty for silence."""
+    """{"text", "also", "seconds"}: the readable text and, for the older setup, a second transcript for route()."""
     start, wave = time.perf_counter(), load_audio(wav_path)
     text = also = ""
     if not is_silent(wave):
         load()
         parts = [p for p in split(wave) if not is_silent(p)]
+        if NAMES == ("joint",):
+            with _lock:
+                text = write_together(parts)
+            return {"text": text[:1].upper() + text[1:], "also": "", "seconds": time.perf_counter() - start}
         with _lock:
             heard = {m: " ".join(t for p in parts for t in _models[m].transcribe([p])[0] if t) for m in NAMES}
         whisper = heard.get("mixed", "")

@@ -87,8 +87,40 @@ Right department on p02: 76.5% before, 79.1% now (88 and 91 of 115, too close to
 - The combination rule was chosen on p02, so expect a somewhat worse result on new voices.
 - The final model in the demo also trained on p02. **Our three voices can no longer be used to test it.** Only new people can.
 
+## Deeper training and joint writing
+
+`speech/train_more.py`, free Colab T4, night of 19-20 December 2026. Two models trained the same way: **A** from the original Whisper, **B** from FraPiz. New compared with the first training: the top 8 of 32 encoder layers also learn, and our recordings are added in slower and faster versions.
+
+Fair test: three rounds. In each, one of the three voices and a third of the phrases (with near copies) were left out of training. 136 recordings, each phrase once.
+
+| Setup | Words wrong, mixed | Characters wrong | Russian words right | p01 / p02 / p03 | Words wrong, plain Romanian (150 clips) |
+|---|---|---|---|---|---|
+| Original FraPiz | 42.8% | 37.4% | 0% | 44 / 40 / 45 | 24.8% |
+| Earlier demo: FraPiz + Parakeet merged | 33.1% | 26.2% | 31% | 34 / 30 / 36 | |
+| A alone | 19.9% | 11.4% | 80% | 19 / 19 / 22 | 18.5% |
+| A, searching 4 versions | 17.6% | 9.4% | 85% | 17 / 17 / 20 | 18.7% |
+| B alone | 17.5% | 10.8% | 71% | 18 / 16 / 19 | 17.3% |
+| A and B averaged into one model | 16.9% | 12.1% | 71% | 17 / 15 / 19 | 15.1% |
+| **A and B writing together** | **14.8%** | **9.1%** | **81%** | 15 / 13 / 16 | **14.7%** |
+| Vote between five versions | 14.1% | 9.0% | 80% | 15 / 14 / 14 | |
+
+"Writing together": at every word piece, the opinions of both models are averaged and the best piece is written. The vote is slightly better, but needs more models for a difference that could be chance.
+
+Right department, 115 bank recordings, phrase and voice unseen by the router too:
+
+| Text from | Right department | Fraud caught | Automatic |
+|---|---|---|---|
+| Earlier demo | 74.6% | 15/16 | 45%, 2 mistakes in 52 |
+| **A and B writing together** | **80.5%** | 15/16 | 54%, 3 mistakes in 62 |
+| Exact text (upper limit) | 83.0% | 16/16 | 53%, 3 mistakes in 61 |
+
+- The final models, trained on all voices, get 14.0% on the same plain Romanian clips on the M1 Pro.
+- All phrases are read aloud from a list. Free speech is still untested.
+- Several setups were compared on the same 136 recordings, so the winner's number is slightly flattering.
+- The final models in the demo were trained on all three voices. Only new people can test them now.
+
 ## Conclusion
 
-- **Setup in the demo: trained Whisper + FraPiz + Parakeet.** For plain Romanian it uses trained Whisper alone.
-- About 1 in 4 words of mixed speech is still wrong.
-- FraPiz was trained on non-commercial recordings: fine for the demo, not for a bank product.
+- **Setup in the demo: A and B writing together** (`speech/joint.py`). About 1.5 seconds per message on the M1 Pro. The older three-model setup remains as a fallback.
+- About 1 word in 7 is wrong on read mixed speech from a new voice.
+- B starts from FraPiz, which was trained on non-commercial recordings: fine for the demo, not for a bank product. A alone has no such limit and gets 17.6%.
