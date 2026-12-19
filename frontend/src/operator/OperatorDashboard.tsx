@@ -5,6 +5,7 @@ import {
   claimOperatorTicket,
   DEPARTMENTS,
   fetchOperatorTickets,
+  fetchSingleOperatorTicket,
   getFirstName,
   getInitials,
   INITIAL_AI_RESOLVED_BASE,
@@ -13,6 +14,7 @@ import {
   resolveOperatorTicket,
   sendOperatorMessage,
   subscribeToLarisaSync,
+  subscribeToOperatorWebSocket,
   type DepartmentCode,
   type OperatorSession,
   type OperatorTicket,
@@ -209,29 +211,63 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   });
   const [liveSyncEnabled, setLiveSyncEnabled] = useState(true);
   const [liveEventsCount, setLiveEventsCount] = useState(0);
+  const [backendConnected, setBackendConnected] = useState(false);
 
-  // Load tickets from operatorBackend hook on mount
+  // Load real sessions from FastAPI backend (or fallback cleanly to initial mock tickets)
   useEffect(() => {
     let mounted = true;
-    void fetchOperatorTickets().then((loaded) => {
-      if (mounted && loaded.length > 0) {
-        setTickets(loaded);
+    void fetchOperatorTickets(confidenceThreshold).then((res) => {
+      if (!mounted) return;
+      setBackendConnected(res.connectedToBackend);
+      if (res.authRequired) {
+        onLogout();
+        return;
+      }
+      if (res.tickets.length > 0) {
+        setTickets(res.tickets);
+        setSelectedTicketId((prev) =>
+          res.tickets.some((t) => t.id === prev) ? prev : res.tickets[0].id,
+        );
       }
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [confidenceThreshold, onLogout]);
 
-  // Subscribe to live messages from public `/` via BroadcastChannel('nistru-larisa-sync')
+  // Subscribe to real FastAPI WebSocket (/ws/operator) when connected to backend
   useEffect(() => {
-    if (!liveSyncEnabled) return undefined;
+    if (!backendConnected) return undefined;
+    return subscribeToOperatorWebSocket((payload) => {
+      const sessionId = payload.session?.id ?? payload.message?.session_id;
+      if (!sessionId) return;
+      void fetchSingleOperatorTicket(sessionId, confidenceThreshold).then((updated) => {
+        if (!updated) return;
+        setTickets((prev) => {
+          const exists = prev.some((t) => t.id === updated.id);
+          return exists
+            ? prev.map((t) => (t.id === updated.id ? updated : t))
+            : [updated, ...prev];
+        });
+        setLiveEventsCount((c) => c + 1);
+      });
+    });
+  }, [backendConnected, confidenceThreshold]);
+
+  // Subscribe to same-browser BroadcastChannel fallback (used when running in mock mode)
+  useEffect(() => {
+    if (!liveSyncEnabled || backendConnected) return undefined;
     return subscribeToLarisaSync((event) => {
       const incoming = buildTicketFromSyncEvent(event, confidenceThreshold);
-      setTickets((prev) => [incoming, ...prev]);
+      setTickets((prev) => {
+        const exists = prev.some((t) => t.id === incoming.id);
+        return exists
+          ? prev.map((t) => (t.id === incoming.id ? incoming : t))
+          : [incoming, ...prev];
+      });
       setLiveEventsCount((c) => c + 1);
     });
-  }, [liveSyncEnabled, confidenceThreshold]);
+  }, [liveSyncEnabled, backendConnected, confidenceThreshold]);
 
   // Derived collections & live KPIs
   const waitingTickets = useMemo(() => tickets.filter((t) => t.status === 'waiting'), [tickets]);
@@ -284,7 +320,10 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
     setMobileNavOpen(false);
 
     if (claim) {
-      void claimOperatorTicket(ticketId, session.email);
+      const targetTicket = tickets.find((t) => t.id === ticketId);
+      if (targetTicket) {
+        void claimOperatorTicket(targetTicket);
+      }
       setTickets((prev) =>
         prev.map((t) => {
           if (t.id !== ticketId || t.status === 'resolved') return t;
@@ -318,7 +357,10 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   };
 
   const handleMarkResolved = (ticketId: string) => {
-    void resolveOperatorTicket(ticketId, session.email);
+    const targetTicket = tickets.find((t) => t.id === ticketId);
+    if (targetTicket) {
+      void resolveOperatorTicket(targetTicket);
+    }
     setTickets((prev) =>
       prev.map((t) => {
         if (t.id !== ticketId || t.status === 'resolved') return t;
@@ -375,7 +417,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
     const targetId = selectedTicket.id;
 
     try {
-      const res = await sendOperatorMessage(targetId, replyMode, text);
+      const res = await sendOperatorMessage(selectedTicket, replyMode, text);
       setTickets((prev) =>
         prev.map((t) => {
           if (t.id !== targetId) return t;
@@ -1603,9 +1645,9 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                     <div className="mt-5 border-t border-line pt-4 text-[12px] text-muted">
                       Mod API:{' '}
                       <span className="f-mono text-ink">
-                        {OPERATOR_CONFIG.useMock
-                          ? 'Mock local (set VITE_LARISA_API_URL pentru API real)'
-                          : OPERATOR_CONFIG.endpoint}
+                        {backendConnected
+                          ? `Conectat live (${OPERATOR_CONFIG.endpoint} + WS /ws/operator)`
+                          : 'Fallback local (pornește backend-ul pe :8000 pentru mod live)'}
                       </span>
                     </div>
                   </div>

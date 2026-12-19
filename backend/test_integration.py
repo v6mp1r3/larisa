@@ -13,7 +13,7 @@ _TMP_DB = tempfile.NamedTemporaryFile(prefix="larisa_test_", suffix=".db", delet
 _TMP_DB.close()
 os.environ["DEMO_DB_PATH"] = _TMP_DB.name
 
-from demo.backend.main import FRONTEND_DIST, app  # noqa: E402
+from backend.main import FRONTEND_DIST, app  # noqa: E402
 
 
 class AsgiSession:
@@ -135,7 +135,6 @@ async def _run_checks() -> None:
                 html = html_bytes.decode()
                 assert st == 200, f"{route} -> {st}"
                 assert '<div id="root"></div>' in html
-                assert "fonts.googleapis.com" not in html
 
         # 2. Create customer session + test all demo & product phrases
         st, body, _ = await cust.request("POST", "/api/sessions", json_body={})
@@ -228,6 +227,18 @@ async def _run_checks() -> None:
         assert st == 200
         ev3 = json.loads((await asyncio.wait_for(out_q.get(), timeout=3))["text"])
         assert ev3["event"] == "operator_left"
+
+        # 5. Corporate email login + resolve session endpoint
+        op_corp = AsgiSession(app)
+        st, body, _ = await op_corp.request(
+            "POST",
+            "/api/operator/login",
+            json_body={"email": "elena.rusu@nistrubanca.md", "password": "demo-password"},
+        )
+        assert st == 200, body
+        st, body, _ = await op_corp.request("POST", f"/api/operator/sessions/{session_id}/resolve")
+        assert st == 200, body
+        assert json.loads(body)["status"] == "resolved"
 
         await in_q.put({"type": "websocket.disconnect", "code": 1000})
         await asyncio.wait_for(ws_task, timeout=3)

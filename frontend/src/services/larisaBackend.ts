@@ -408,6 +408,8 @@ function broadcastLarisaInteraction(response: LarisaResponse, isVoice: boolean):
   } catch {
     // Ignore BroadcastChannel errors in restricted contexts.
   }
+}
+
 function matchContextualAction(text: string, department?: string | null): LarisaAction | null {
   if (!department || department === 'FRAUD' || department === 'HUMAN' || department === 'NONE') {
     return null;
@@ -562,16 +564,23 @@ export function connectCustomerSocket(
 
 /* Operator API client */
 
-export async function operatorLogin(pin: string): Promise<void> {
+export async function operatorLogin(
+  credentials: string | { email: string; password: string },
+): Promise<{ status: string; email?: string }> {
+  const payload =
+    typeof credentials === 'string'
+      ? { pin: credentials }
+      : { email: credentials.email, password: credentials.password };
   const res = await fetch(apiUrl('/api/operator/login'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ pin }),
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
     throw new LarisaApiError(await readErrorDetail(res), res.status);
   }
+  return (await res.json()) as { status: string; email?: string };
 }
 
 export async function operatorLogout(): Promise<void> {
@@ -614,6 +623,17 @@ export async function operatorTakeover(sessionId: string): Promise<BackendSessio
 
 export async function operatorRelease(sessionId: string): Promise<BackendSession> {
   const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/release`), {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSession;
+}
+
+export async function operatorResolve(sessionId: string): Promise<BackendSession> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/resolve`), {
     method: 'POST',
     credentials: 'include',
   });

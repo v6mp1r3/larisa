@@ -1,6 +1,19 @@
 import {
+  connectOperatorSocket,
+  LARISA_CONFIG,
   LARISA_SYNC_CHANNEL,
+  LarisaApiError,
+  operatorGetSession,
+  operatorListSessions,
+  operatorLogin,
+  operatorLogout,
+  operatorReply,
+  operatorResolve,
+  operatorTakeover,
+  type BackendMessage,
+  type BackendSessionDetail,
   type LarisaSyncEvent,
+  type OperatorWsPayload,
 } from './larisaBackend';
 
 export interface OperatorSession {
@@ -43,6 +56,8 @@ export interface OperatorTicket {
   quickActionDone?: boolean;
   resolvedByAi?: boolean;
   liveFromPublicSite?: boolean;
+  isBackendSession?: boolean;
+  fraudFlag?: boolean;
   messages: TicketMessage[];
 }
 
@@ -58,14 +73,12 @@ export interface DepartmentSummary {
 const SESSION_STORAGE_KEY = 'nistru_operator_session';
 const CORPORATE_EMAIL_RE = /^[^\s@]+@nistrubanca\.md$/i;
 
-const LARISA_API_URL = (import.meta.env.VITE_LARISA_API_URL ?? '').trim();
-
 export const OPERATOR_CONFIG = {
-  useMock: LARISA_API_URL.length === 0,
-  endpoint: LARISA_API_URL ? `${LARISA_API_URL.replace(/\/+$/, '')}/operator` : '/api/operator',
+  useMock: LARISA_CONFIG.useMock,
+  endpoint: LARISA_CONFIG.apiBase ? `${LARISA_CONFIG.apiBase}/api/operator` : '/api/operator',
 };
 
-export const INITIAL_AI_RESOLVED_BASE = 44; // + 3 recent AI items in list = 47 matching mockup
+export const INITIAL_AI_RESOLVED_BASE = 44; // + 3 recent AI items = 47 matching mockup
 
 export const DEPARTMENTS: DepartmentSummary[] = [
   {
@@ -134,7 +147,8 @@ export const INITIAL_OPERATOR_TICKETS: OperatorTicket[] = [
     confidence: 97,
     latencyMs: 290,
     quickActionLabel: 'Confirmă blocare card (demo)',
-    quickActionResult: 'Cardul clientului Ion Munteanu a fost blocat temporar și protocolul de securitate CARD a fost înregistrat.',
+    quickActionResult:
+      'Cardul clientului Ion Munteanu a fost blocat temporar și protocolul de securitate CARD a fost înregistrat.',
     messages: [
       {
         id: 'm-101-1',
@@ -166,7 +180,8 @@ export const INITIAL_OPERATOR_TICKETS: OperatorTicket[] = [
     confidence: 93,
     latencyMs: 315,
     quickActionLabel: 'Trimite ofertă Credit Simplu 9,8%',
-    quickActionResult: 'Oferta orientativă Credit Simplu (9,8% fixă, până la 150 000 MDL, doar cu buletinul) a fost transmisă clientei.',
+    quickActionResult:
+      'Oferta orientativă Credit Simplu (9,8% fixă, până la 150 000 MDL, doar cu buletinul) a fost transmisă clientei.',
     messages: [
       {
         id: 'm-102-1',
@@ -198,7 +213,8 @@ export const INITIAL_OPERATOR_TICKETS: OperatorTicket[] = [
     confidence: 89,
     latencyMs: 298,
     quickActionLabel: 'Verifică limită MIA instant',
-    quickActionResult: 'Verificare efectuată: sistemul MIA este operațional; s-a transmis clientului instrucțiunea de reîncercare după numărul de telefon.',
+    quickActionResult:
+      'Verificare efectuată: sistemul MIA este operațional; s-a transmis clientului instrucțiunea de reîncercare după numărul de telefon.',
     messages: [
       {
         id: 'm-103-1',
@@ -224,15 +240,19 @@ export const INITIAL_OPERATOR_TICKETS: OperatorTicket[] = [
     status: 'larisa_help',
     createdAgoMin: 3,
     timeLabel: 'acum 3 min',
-    rawTranscript: 'vreau să fac perevod în Germania, merge prin MIA sau trebuie SWIFT și cât e procentul?',
-    normalizedText: 'Doresc să efectuez un transfer în Germania. Este disponibil prin MIA sau prin SWIFT și care este comisionul?',
+    rawTranscript:
+      'vreau să fac perevod în Germania, merge prin MIA sau trebuie SWIFT și cât e procentul?',
+    normalizedText:
+      'Doresc să efectuez un transfer în Germania. Este disponibil prin MIA sau prin SWIFT și care este comisionul?',
     intent: 'TRANSFER_INTERNATIONAL',
     confidence: 54,
     latencyMs: 312,
-    larisaQuestion: 'Transfer în Germania prin MIA sau SWIFT (încredere 54%). Ce comision transmit clientului?',
+    larisaQuestion:
+      'Transfer în Germania prin MIA sau SWIFT (încredere 54%). Ce comision transmit clientului?',
     larisaActiveMin: 3,
     quickActionLabel: 'Transmite tarif SWIFT (0,15%, min. 15 EUR)',
-    quickActionResult: 'Larisa a transmis clientului: pentru Germania se folosește transferul SWIFT (MIA funcționează doar în RM), cu comision orientativ 0,15% (min. 15 EUR).',
+    quickActionResult:
+      'Larisa a transmis clientului: pentru Germania se folosește transferul SWIFT (MIA funcționează doar în RM), cu comision orientativ 0,15% (min. 15 EUR).',
     messages: [
       {
         id: 'm-104-1',
@@ -331,7 +351,8 @@ export const INITIAL_OPERATOR_TICKETS: OperatorTicket[] = [
     latencyMs: 288,
     resolvedByAi: true,
     quickActionLabel: 'Trimite adresă Buiucani',
-    quickActionResult: 'Adresa și programul sucursalei Buiucani (Luni–Vineri 09:00–17:30) au fost transmise.',
+    quickActionResult:
+      'Adresa și programul sucursalei Buiucani (Luni–Vineri 09:00–17:30) au fost transmise.',
     messages: [
       {
         id: 'm-107-1',
@@ -370,6 +391,112 @@ export function getFirstName(name: string): string {
   return name.trim().split(/\s+/)[0] || 'Operator';
 }
 
+function mapIntentToDepartment(intent?: string | null): DepartmentCode {
+  const upper = (intent ?? '').toUpperCase();
+  if (upper.includes('FRAUD')) return 'FRAUD';
+  if (upper.includes('CARD') || upper.includes('NUMERAR')) return 'CARD';
+  if (upper.includes('CREDIT')) return 'CREDIT';
+  if (upper.includes('PLAT') || upper.includes('TRANSFER') || upper.includes('MIA')) return 'TRANSFER';
+  if (upper.includes('APP') || upper.includes('LOGIN')) return 'APP';
+  return 'ACCOUNT';
+}
+
+function formatNowHHMM(iso?: string): string {
+  const d = iso ? new Date(iso) : new Date();
+  if (Number.isNaN(d.getTime())) {
+    return new Date().toLocaleTimeString('ro-MD', { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleTimeString('ro-MD', { hour: '2-digit', minute: '2-digit' });
+}
+
+function computeMinutesAgo(iso: string): { mins: number; label: string } {
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return { mins: 0, label: 'chiar acum' };
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin === 0) return { mins: 0, label: 'chiar acum' };
+  return { mins: diffMin, label: `acum ${diffMin} min` };
+}
+
+function mapBackendMessage(msg: BackendMessage): TicketMessage {
+  const sender: TicketMessage['sender'] =
+    msg.sender === 'customer' ? 'client' : msg.sender === 'ai_agent' ? 'larisa' : 'operator';
+  return {
+    id: msg.id,
+    sender,
+    text: msg.edited_text ?? msg.raw_text,
+    time: formatNowHHMM(msg.created_at),
+    voice: msg.input_type === 'voice',
+  };
+}
+
+export function mapBackendSessionToTicket(
+  detail: BackendSessionDetail,
+  confidenceThreshold = 60,
+): OperatorTicket {
+  const customerMsgs = detail.messages.filter((m) => m.sender === 'customer');
+  const lastCust = customerMsgs[customerMsgs.length - 1];
+  const rawTranscript = lastCust ? (lastCust.edited_text ?? lastCust.raw_text) : detail.live_resume;
+  const normalizedText = lastCust?.normalized_text ?? rawTranscript;
+  const rawProb = lastCust?.probability ?? 0.85;
+  const confPct = Math.round(rawProb <= 1 ? rawProb * 100 : rawProb);
+  const dept = mapIntentToDepartment(detail.department ?? lastCust?.department);
+  const latency = (lastCust?.stt_ms ?? 0) + (lastCust?.route_ms ?? 0) || 260;
+  const ago = computeMinutesAgo(detail.updated_at);
+
+  let status: TicketStatus;
+  let resolvedByAi = false;
+  if (detail.status === 'resolved') {
+    status = 'resolved';
+    resolvedByAi = detail.messages.every((m) => m.sender !== 'operator');
+  } else if (detail.control_mode === 'human') {
+    status = 'active';
+  } else if (detail.fraud_flag) {
+    status = 'waiting';
+  } else if (detail.status === 'escalated' && confPct < confidenceThreshold) {
+    status = 'larisa_help';
+  } else if (detail.status === 'escalated' || lastCust?.action === 'human') {
+    status = 'waiting';
+  } else {
+    status = 'resolved';
+    resolvedByAi = true;
+  }
+
+  return {
+    id: detail.id,
+    clientName: detail.customer_alias || 'Client web',
+    initials: getInitials(detail.customer_alias || 'CW'),
+    summary: rawTranscript || 'Sesiune nouă client',
+    department: dept,
+    status,
+    createdAgoMin: ago.mins,
+    timeLabel: ago.label,
+    rawTranscript: rawTranscript || '—',
+    normalizedText: normalizedText || '—',
+    intent: detail.department ?? lastCust?.department ?? 'HUMAN',
+    confidence: confPct,
+    latencyMs: latency,
+    larisaQuestion:
+      status === 'larisa_help'
+        ? `${normalizedText} (încredere ${confPct}%). Ce răspuns transmit clientului?`
+        : undefined,
+    larisaActiveMin: status === 'larisa_help' ? Math.max(1, ago.mins) : undefined,
+    quickActionLabel:
+      dept === 'FRAUD'
+        ? 'Blochează urgent & alertează Antifraudă'
+        : dept === 'CARD'
+          ? 'Confirmă blocare card (demo)'
+          : dept === 'CREDIT'
+            ? 'Trimite ofertă Credit Simplu 9,8%'
+            : `Confirmă protocol ${dept}`,
+    quickActionResult: `Acțiunea rapidă pentru departamentul ${dept} a fost confirmată și înregistrată.`,
+    resolvedByAi,
+    liveFromPublicSite: !detail.is_seeded,
+    isBackendSession: true,
+    fraudFlag: detail.fraud_flag,
+    messages: detail.messages.map(mapBackendMessage),
+  };
+}
+
 export function getOperatorSession(): OperatorSession | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -381,7 +508,10 @@ export function getOperatorSession(): OperatorSession | null {
     }
     return {
       email: parsed.email,
-      name: typeof parsed.name === 'string' && parsed.name ? parsed.name : formatNameFromEmail(parsed.email),
+      name:
+        typeof parsed.name === 'string' && parsed.name
+          ? parsed.name
+          : formatNameFromEmail(parsed.email),
       loggedInAt: typeof parsed.loggedInAt === 'string' ? parsed.loggedInAt : new Date().toISOString(),
     };
   } catch {
@@ -390,11 +520,18 @@ export function getOperatorSession(): OperatorSession | null {
 }
 
 export function logoutOperator(): void {
-  if (typeof window === 'undefined') return;
-  window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  if (typeof window !== 'undefined') {
+    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  }
+  if (!OPERATOR_CONFIG.useMock) {
+    void operatorLogout().catch(() => {});
+  }
 }
 
-export async function loginOperator(emailInput: string, passwordInput: string): Promise<OperatorSession> {
+export async function loginOperator(
+  emailInput: string,
+  passwordInput: string,
+): Promise<OperatorSession> {
   const email = emailInput.trim().toLowerCase();
   const password = passwordInput.trim();
 
@@ -406,22 +543,14 @@ export async function loginOperator(emailInput: string, passwordInput: string): 
   }
 
   if (!OPERATOR_CONFIG.useMock) {
-    const res = await fetch(`${OPERATOR_CONFIG.endpoint}/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) {
-      throw new Error('Autentificare eșuată. Verificați datele contului intern.');
+    try {
+      await operatorLogin({ email, password });
+    } catch (err) {
+      // Only fail on explicit 401/403 from backend; allow offline/mock demo fallback if backend is unreachable
+      if (err instanceof LarisaApiError && (err.status === 401 || err.status === 403)) {
+        throw new Error('Autentificare respinsă de server. Verificați datele contului intern.');
+      }
     }
-    const data = (await res.json()) as Partial<OperatorSession>;
-    const session: OperatorSession = {
-      email: data.email ?? email,
-      name: data.name ?? formatNameFromEmail(email),
-      loggedInAt: data.loggedInAt ?? new Date().toISOString(),
-    };
-    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-    return session;
   }
 
   const session: OperatorSession = {
@@ -434,73 +563,91 @@ export async function loginOperator(emailInput: string, passwordInput: string): 
 }
 
 /* ============================================================
-   OPERATOR DATA & API HOOKS (VITE_LARISA_API_URL ready)
+   OPERATOR DATA & REAL FASTAPI + WEBSOCKET INTEGRATION
    ============================================================ */
 
-export async function fetchOperatorTickets(): Promise<OperatorTicket[]> {
-  if (!OPERATOR_CONFIG.useMock) {
-    const res = await fetch(`${OPERATOR_CONFIG.endpoint}/tickets`);
-    if (res.ok) {
-      return (await res.json()) as OperatorTicket[];
-    }
+export async function fetchOperatorTickets(
+  confidenceThreshold = 60,
+): Promise<{ tickets: OperatorTicket[]; connectedToBackend: boolean; authRequired?: boolean }> {
+  if (OPERATOR_CONFIG.useMock) {
+    return { tickets: INITIAL_OPERATOR_TICKETS, connectedToBackend: false };
   }
-  return INITIAL_OPERATOR_TICKETS;
+
+  try {
+    const sessions = await operatorListSessions();
+    const details = await Promise.all(
+      sessions.map((s) => operatorGetSession(s.id).catch(() => null)),
+    );
+    const liveTickets = details
+      .filter((d): d is BackendSessionDetail => d !== null)
+      .map((d) => mapBackendSessionToTicket(d, confidenceThreshold));
+
+    if (liveTickets.length > 0) {
+      return { tickets: liveTickets, connectedToBackend: true };
+    }
+    return { tickets: INITIAL_OPERATOR_TICKETS, connectedToBackend: true };
+  } catch (err) {
+    if (err instanceof LarisaApiError && err.status === 401) {
+      return { tickets: INITIAL_OPERATOR_TICKETS, connectedToBackend: false, authRequired: true };
+    }
+    return { tickets: INITIAL_OPERATOR_TICKETS, connectedToBackend: false };
+  }
 }
 
-export async function claimOperatorTicket(ticketId: string, operatorEmail: string): Promise<void> {
-  if (OPERATOR_CONFIG.useMock) return;
-  await fetch(`${OPERATOR_CONFIG.endpoint}/tickets/${encodeURIComponent(ticketId)}/claim`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ operatorEmail }),
-  });
+export async function fetchSingleOperatorTicket(
+  sessionId: string,
+  confidenceThreshold = 60,
+): Promise<OperatorTicket | null> {
+  if (OPERATOR_CONFIG.useMock) return null;
+  try {
+    const detail = await operatorGetSession(sessionId);
+    return mapBackendSessionToTicket(detail, confidenceThreshold);
+  } catch {
+    return null;
+  }
 }
 
-export async function resolveOperatorTicket(ticketId: string, operatorEmail: string): Promise<void> {
-  if (OPERATOR_CONFIG.useMock) return;
-  await fetch(`${OPERATOR_CONFIG.endpoint}/tickets/${encodeURIComponent(ticketId)}/resolve`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ operatorEmail }),
-  });
+export async function claimOperatorTicket(
+  ticket: OperatorTicket,
+): Promise<void> {
+  if (OPERATOR_CONFIG.useMock || !ticket.isBackendSession) return;
+  try {
+    await operatorTakeover(ticket.id);
+  } catch {
+    // Keep optimistic local UI state if offline
+  }
+}
+
+export async function resolveOperatorTicket(
+  ticket: OperatorTicket,
+): Promise<void> {
+  if (OPERATOR_CONFIG.useMock || !ticket.isBackendSession) return;
+  try {
+    await operatorResolve(ticket.id);
+  } catch {
+    // Keep optimistic local UI state if offline
+  }
 }
 
 export async function sendOperatorMessage(
-  ticketId: string,
+  ticket: OperatorTicket,
   mode: 'client' | 'larisa',
   text: string,
 ): Promise<{ larisaRelay?: string }> {
-  if (!OPERATOR_CONFIG.useMock) {
-    const res = await fetch(`${OPERATOR_CONFIG.endpoint}/tickets/${encodeURIComponent(ticketId)}/reply`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, text }),
-    });
-    if (res.ok) {
-      return (await res.json()) as { larisaRelay?: string };
+  const relayText =
+    mode === 'larisa'
+      ? `Am actualizat răspunsul conform indicației operatorului: ${text}`
+      : undefined;
+
+  if (!OPERATOR_CONFIG.useMock && ticket.isBackendSession) {
+    try {
+      await operatorReply(ticket.id, mode === 'client' ? text : (relayText ?? text));
+    } catch {
+      // Keep local echo if backend is temporarily unreachable
     }
   }
-  if (mode === 'larisa') {
-    return {
-      larisaRelay: `Am actualizat răspunsul conform indicației operatorului: ${text}`,
-    };
-  }
-  return {};
-}
 
-function mapIntentToDepartment(intent: string): DepartmentCode {
-  const upper = intent.toUpperCase();
-  if (upper.includes('FRAUD')) return 'FRAUD';
-  if (upper.includes('CARD') || upper.includes('NUMERAR')) return 'CARD';
-  if (upper.includes('CREDIT')) return 'CREDIT';
-  if (upper.includes('PLAT') || upper.includes('TRANSFER') || upper.includes('MIA')) return 'TRANSFER';
-  if (upper.includes('APP') || upper.includes('LOGIN')) return 'APP';
-  return 'ACCOUNT';
-}
-
-function formatNowHHMM(iso?: string): string {
-  const d = iso ? new Date(iso) : new Date();
-  return d.toLocaleTimeString('ro-MD', { hour: '2-digit', minute: '2-digit' });
+  return relayText ? { larisaRelay: relayText } : {};
 }
 
 export function buildTicketFromSyncEvent(
@@ -511,7 +658,7 @@ export function buildTicketFromSyncEvent(
   const confPct = Math.round(p.confidence <= 1 ? p.confidence * 100 : p.confidence);
   const dept = mapIntentToDepartment(p.intent);
   const time = formatNowHHMM(p.timestamp);
-  const needsHuman = p.intent === 'BLOCARE_CARD' || p.intent === 'FRAUD';
+  const needsHuman = p.intent === 'BLOCARE_CARD' || p.intent === 'FRAUD' || p.routeAction === 'human';
   const lowConfidence = confPct < confidenceThreshold;
 
   const status: TicketStatus = lowConfidence
@@ -520,10 +667,12 @@ export function buildTicketFromSyncEvent(
       ? 'waiting'
       : 'resolved';
 
+  const replyText = p.reply ?? '';
+
   return {
-    id: `live-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-    clientName: 'Vizitator site · Live',
-    initials: 'VL',
+    id: p.sessionId ?? `live-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    clientName: p.session?.customer_alias ?? 'Vizitator site · Live',
+    initials: getInitials(p.session?.customer_alias ?? 'VL'),
     summary: p.rawTranscript || p.normalizedText || 'Mesaj client live',
     department: dept,
     status,
@@ -540,6 +689,7 @@ export function buildTicketFromSyncEvent(
     larisaActiveMin: lowConfidence ? 1 : undefined,
     resolvedByAi: status === 'resolved',
     liveFromPublicSite: true,
+    isBackendSession: Boolean(p.sessionId),
     quickActionLabel:
       dept === 'CARD'
         ? 'Confirmă acțiune CARD (demo)'
@@ -555,12 +705,16 @@ export function buildTicketFromSyncEvent(
         time,
         voice: p.isVoice,
       },
-      {
-        id: `lm-l-${Date.now() + 1}`,
-        sender: 'larisa',
-        text: p.reply,
-        time,
-      },
+      ...(replyText
+        ? [
+            {
+              id: `lm-l-${Date.now() + 1}`,
+              sender: 'larisa' as const,
+              text: replyText,
+              time,
+            },
+          ]
+        : []),
     ],
   };
 }
@@ -580,4 +734,13 @@ export function subscribeToLarisaSync(
   return () => {
     channel.close();
   };
+}
+
+export function subscribeToOperatorWebSocket(
+  onPayload: (payload: OperatorWsPayload) => void,
+): () => void {
+  if (OPERATOR_CONFIG.useMock || typeof window === 'undefined') {
+    return () => {};
+  }
+  return connectOperatorSocket(onPayload);
 }

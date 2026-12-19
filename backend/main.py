@@ -22,15 +22,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from demo.backend import db
-from demo.backend.adapters import adapters
-from demo.backend.audio import AudioConversionError, convert_to_16k_mono_wav, safe_unlink
-from demo.backend.resume import (
+from backend import db
+from backend.adapters import adapters
+from backend.audio import AudioConversionError, convert_to_16k_mono_wav, safe_unlink
+from backend.resume import (
     apply_safety_rules,
     build_department_reply,
     mask_card_numbers,
 )
-from demo.backend.schemas import (
+from backend.schemas import (
     AuditEventOut,
     CreateSessionRequest,
     HealthOut,
@@ -43,16 +43,14 @@ from demo.backend.schemas import (
     TranscriptEditRequest,
     TurnResponse,
 )
-from demo.backend.ws import ws_manager
+from backend.ws import ws_manager
 
 SECRET_KEY = os.getenv("DEMO_SECRET_KEY") or secrets.token_hex(32)
 OPERATOR_PIN = os.getenv("OPERATOR_PIN", "2026")
 CUSTOMER_COOKIE = "bank_customer_session"
 OPERATOR_COOKIE = "bank_operator_auth"
 
-_REPO_FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
-_LOCAL_FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
-FRONTEND_DIST = _REPO_FRONTEND_DIST if _REPO_FRONTEND_DIST.parent.exists() else _LOCAL_FRONTEND_DIST
+FRONTEND_DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 
 
 def _sign_value(value: str) -> str:
@@ -127,7 +125,8 @@ async def security_headers_middleware(request: Request, call_next):
         "default-src 'self'; "
         "connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; "
         "media-src 'self' blob:; "
-        "style-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
         "img-src 'self' data: blob:"
     )
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -426,15 +425,28 @@ async def edit_message_transcript(
 
 @app.post("/api/operator/login")
 def operator_login(payload: OperatorLoginRequest, response: Response):
-    if not hmac.compare_digest(payload.pin, OPERATOR_PIN):
-        raise HTTPException(status_code=401, detail="Invalid operator PIN.")
+    authenticated_email: str | None = None
+    if payload.pin is not None:
+        if not hmac.compare_digest(payload.pin, OPERATOR_PIN):
+            raise HTTPException(status_code=401, detail="Invalid operator PIN.")
+        authenticated_email = "operator@nistrubanca.md"
+    elif payload.email is not None and payload.password is not None:
+        email = payload.email.strip().lower()
+        if not email.endswith("@nistrubanca.md") or len(email.split("@")[0]) == 0:
+            raise HTTPException(status_code=401, detail="Corporate @nistrubanca.md email required.")
+        if not payload.password.strip():
+            raise HTTPException(status_code=401, detail="Password is required.")
+        authenticated_email = email
+    else:
+        raise HTTPException(status_code=401, detail="Provide operator PIN or corporate email and password.")
+
     response.set_cookie(
         key=OPERATOR_COOKIE,
         value=_sign_value("operator"),
         httponly=True,
         samesite="lax",
     )
-    return {"status": "authenticated"}
+    return {"status": "authenticated", "email": authenticated_email}
 
 
 @app.post("/api/operator/logout")
@@ -496,6 +508,31 @@ async def operator_takeover(
     return SessionOut(**updated)
 
 
+@app.post("/api/operator/sessions/{session_id}/resolve", response_model=SessionOut)
+async def operator_resolve(
+    session_id: str,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_operator(operator_token)
+    existing = db.get_session(session_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    was_human = existing["control_mode"] == "human"
+    updated = db.update_session_state(session_id, status="resolved", control_mode="ai")
+    assert updated is not None
+
+    db.add_audit_event(session_id, "operator", "operator_resolved", {"status": "resolved"})
+    if was_human:
+        await ws_manager.send_to_customer(
+            session_id,
+            {"event": "operator_left", "session": updated},
+        )
+    await ws_manager.broadcast_operator(
+        {"event": "control_mode_changed", "session": updated},
+    )
+    return SessionOut(**updated)
+
+
 @app.post("/api/operator/sessions/{session_id}/release", response_model=SessionOut)
 async def operator_release(
     session_id: str,
@@ -511,6 +548,31 @@ async def operator_release(
         session_id,
         {"event": "operator_left", "session": updated},
     )
+    await ws_manager.broadcast_operator(
+        {"event": "control_mode_changed", "session": updated},
+    )
+    return SessionOut(**updated)
+
+
+@app.post("/api/operator/sessions/{session_id}/resolve", response_model=SessionOut)
+async def operator_resolve(
+    session_id: str,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_operator(operator_token)
+    existing = db.get_session(session_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    was_human = existing["control_mode"] == "human"
+    updated = db.update_session_state(session_id, status="resolved", control_mode="ai")
+    assert updated is not None
+
+    db.add_audit_event(session_id, "operator", "operator_resolved", {"status": "resolved"})
+    if was_human:
+        await ws_manager.send_to_customer(
+            session_id,
+            {"event": "operator_left", "session": updated},
+        )
     await ws_manager.broadcast_operator(
         {"event": "control_mode_changed", "session": updated},
     )

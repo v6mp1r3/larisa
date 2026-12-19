@@ -7,11 +7,11 @@ import {
   type ChatMessage,
   type SendMessageInput,
 } from './components/LarisaWidget';
-import { OperatorView } from './components/OperatorView';
 import { Products } from './components/Products';
 import { RateStrip } from './components/RateStrip';
 import { TryBand } from './components/TryBand';
 import { PRODUCTS } from './data/products';
+import { OperatorPortal } from './operator/OperatorPortal';
 import {
   connectCustomerSocket,
   editMessageTranscript,
@@ -45,12 +45,6 @@ function PublicBankSite() {
   const busyRef = useRef(false);
   const seenOperatorMsgIds = useRef(new Set<string>());
   const nid = () => idRef.current++;
-
-  useEffect(() => {
-    const onPop = () => setRoutePath(window.location.pathname);
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
 
   useEffect(() => {
     return onCustomerSessionReady((session) => {
@@ -91,17 +85,6 @@ function PublicBankSite() {
       }
     });
   }, [sessionId]);
-
-  const navigate = (path: string) => {
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, '', path);
-      setRoutePath(path);
-    }
-  };
-
-  if (routePath.startsWith('/operator')) {
-    return <OperatorView onBackToCustomer={() => navigate('/')} />;
-  }
 
   const go = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -244,21 +227,9 @@ function PublicBankSite() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-muted">
           <span>© Nistru Banca · Bancă fictivă, creată pentru hackathon. Nicio dată reală.</span>
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-2">
-              <ILock size={13} /> Larisa rulează 100% local · 0 API-uri externe
-            </span>
-            <a
-              href="/operator"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/operator');
-              }}
-              className="font-semibold text-ruby hover:underline"
-            >
-              Consolă operator →
-            </a>
-          </div>
+          <span className="flex items-center gap-2">
+            <ILock size={13} /> Larisa rulează 100% local · 0 API-uri externe
+          </span>
         </div>
       </footer>
       <LarisaWidget
