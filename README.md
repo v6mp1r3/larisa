@@ -22,25 +22,23 @@ Built for the XMAS FAF Hackathon 2026, Sigmoid challenge [Sovereign AI on a budg
 This README describes the full product concept. The code on `main` is an early demo:
 
 - **Backend:** sessions, text and voice endpoints, escalation and operator takeover. Speech, cleanup and routing use stubs by default.
-- **Frontend:** a demo bank page with the Larisa widget. It uses built-in mock replies by default.
-- **Not on `main` yet:** document search (RAG), the generated answers described below, and the operator page.
+- **Frontend:** a demo bank page with the Larisa widget, connected to the backend.
+- **Operator page:** a login and a live queue at `/operator`, where an operator can take over a case.
+- **Not on `main` yet:** the trained speech and routing models, document search (RAG) and the generated answers described below.
 
 See the [architecture](docs/logic/architecture.md), [tech stack](docs/logic/tech_stack.md) and [implementation plans](docs/plans/README.md) for the design being built.
 
 ## Getting started
 
-You need Python 3.11+ and Node 20+. Voice messages also need `ffmpeg`.
+You need Python 3.11+ and Node 20+. Browser voice messages also need `ffmpeg`. Run the commands from the repository root.
 
 **Backend, with stub models:**
 
 ```bash
-cd demo-backend
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r demo/requirements.txt
-DEMO_STUB_MODE=1 uvicorn demo.backend.main:app --host 127.0.0.1 --port 8000
+pip install -r backend/requirements.txt
+DEMO_STUB_MODE=1 uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
-
-The API docs are at `http://127.0.0.1:8000/docs`.
 
 **Frontend, in a second terminal:**
 
@@ -49,6 +47,14 @@ cd frontend
 npm install
 npm run dev
 ```
+
+| Page | Address |
+| --- | --- |
+| Bank page with Larisa | `http://localhost:5173` |
+| Operator page | `http://localhost:5173/operator` |
+| API docs | `http://127.0.0.1:8000/docs` |
+
+See the [backend guide](backend/README.md) for operator login, settings, database reset and integration checks.
 
 ## The problem
 
@@ -183,33 +189,44 @@ Cost is not the only advantage. The bank keeps control of the model, and operato
 
 ### Estimated cost
 
-The estimate is for a mid-sized bank with 20,000 calls a month × 3 minutes, or 60,000 minutes. The volume is an assumption, about a third of maib's calls. The exchange rate is [18.7461 lei to the dollar](https://www.bnm.md/ro/official_exchange_rates). The demo needs no new equipment.
+Larisa would cost about **40,500 lei a month** for 20,000 calls, or around 2 lei per call. The estimate covers what the [implementation plans](docs/plans/README.md) describe: transcribing the message, choosing the department and handing over to an operator. It does not include answers generated from documents (RAG).
 
-| Initial investment | Calculation | Lei |
+The volume is an assumption, about a third of maib's calls. The exchange rate is [18.7461 lei to the dollar](https://www.bnm.md/ro/official_exchange_rates).
+
+**The prototype** used the team's laptop and a free Google Colab graphics card. If the training were paid for, the plans estimate at most $17, or about 320 lei.
+
+| Initial investment for a bank | Calculation | Lei |
 | --- | --- | ---: |
-| Development and pilot | 3 people × 3 months × 51,200 lei | 460,800 |
+| Development, integration and pilot | 2 people × 3 months × 51,200 lei (assumed duration) | 307,200 |
+| Our own recordings, free of commercial restrictions | Assumption | 30,000 |
 | Security audit and testing | Assumption | 100,000 |
-| Two servers with 16 GB graphics cards | 2 × [$7,519](https://www.serverbasket.net/p/dell-gpu-servers/) + 20% VAT | 338,300 |
-| **Total** | Without shipping and extra taxes | **899,100** |
+| Two Mac mini M4 computers with 32 GB, one as a spare | 2 × [41,599 lei](https://ultra.md/tehnica-computer/mini-pc-uri/apple-mac-mini-a3238-m4-10cpu10gpu-32-gb-m4-10-core-gpu-512-gb-argintiu) | 83,200 |
+| **Total** | | **520,400** |
 
-The cost of one person starts from the [average gross IT salary of 41,289 lei](https://statistica.gov.md/ro/castigul-salarial-mediu-lunar-brut-si-indicele-numarului-mediu-9436_62743.html), plus the 24% employer contribution.
+The cost of one person is the [average gross IT salary of 41,289 lei](https://statistica.gov.md/ro/castigul-salarial-mediu-lunar-brut-si-indicele-numarului-mediu-9436_62743.html), plus the 24% employer contribution. We need our own recordings because one model in the demo was trained on non-commercial data.
 
-| Larisa, monthly cost | Calculation | Lei |
+| Monthly cost | Calculation | Lei |
 | --- | --- | ---: |
-| Development and audit | 560,800 ÷ 36 months | 15,600 |
-| Servers | 338,300 ÷ 36 months | 9,400 |
-| Electricity | 0.8 kW × 720 hours × [4.58 lei](https://tv8.md/2026/11/25/ultima-ora-lumina-mai-scumpa-in-republica-moldova-anre-a-aprobat-noile-tarife-pentru-premier-energy-si-fee-nord/313255) | 2,600 |
-| Maintenance | One specialist | 51,200 |
-| **Total** | | **78,800** |
+| Development, data and audit | 437,200 ÷ 36 months | 12,150 |
+| Computers | 83,200 ÷ 36 months | 2,310 |
+| Electricity, maximum | 2 × [65 W](https://support.apple.com/en-my/103253) × 720 hours × [4.58 lei](https://tv8.md/2026/11/25/ultima-ora-lumina-mai-scumpa-in-republica-moldova-anre-a-aprobat-noile-tarife-pentru-premier-energy-si-fee-nord/313255) | 430 |
+| Maintenance | Half-time specialist (assumption) | 25,600 |
+| **Total** | | **40,500** |
 
-| Alternative for the same volume | Calculation | Lei per month |
-| --- | --- | ---: |
-| Cloud voice platform | 60,000 × [$0.107](https://aliteq.com/ai-voice-agent-cost-per-minute) | 120,300, without integration and maintenance |
-| Operators only | About 9 operators × 22,300 lei | 202,900 |
+**Capacity.** We measured 1 to 2.5 seconds per message on a MacBook with M1 Pro. The busiest hour would bring about 67 messages, or less than 3 minutes of processing. One computer is enough, and the second is the spare. We have not tested the speed on a Mac mini M4.
 
-The cloud price is for calls in the US. For operators, we assumed a gross salary of 18,000 lei and 110 hours of conversation a month. [Local job ads](https://www.rabota.md/ro/joburi/operator-call-center/15691169) show similar salaries.
+**Compared with an API.** Live transcription costs [$0.017 a minute](https://developers.openai.com/api/docs/models/gpt-live-transcribe.md). For 20,000 messages of 30 seconds, that is about 3,190 lei a month. The computers and electricity cost 2,740 lei. The difference is small, and a simpler API may be cheaper. Both options need development and maintenance, so the advantage of running locally is control, not price.
 
-**Conclusion:** Larisa covers its cost if it resolves at least 39% of calls without an operator. At 30%, it saves 60,900 lei, which is less than it costs. For a small bank, a cloud platform may be cheaper.
+**When it pays for itself.** In the [test with a new voice](https://github.com/v6mp1r3/larisa/blob/router-speech/docs/results.md), Larisa routed 58 of 115 messages automatically, with 4 mistakes. At a rate of 50%:
+
+| Calls per month | Saving needed on each automatic call |
+| --- | --- |
+| 20,000 | At least 72 seconds |
+| 59,000, maib's volume | At least 24 seconds |
+
+We assumed that an operator costs 22,300 lei and talks for 110 hours a month. The calculation does not subtract the time lost on messages sent to the wrong department.
+
+**Conclusion:** the solution makes financial sense mainly for a large bank. At 20,000 calls, saving 45 seconds per call would bring 25,400 lei a month, less than the cost of 40,500 lei. The time saved has not been measured, so the pilot must check it.
 
 ### Comparative analysis
 
@@ -312,11 +329,12 @@ The cloud price is for calls in the US. For operators, we assumed a gross salary
 - [Whisper for Romanian and English](https://huggingface.co/eek/whisper-turbo-ro-en)
 - [whisper.cpp: speed on M1](https://github.com/ggml-org/whisper.cpp/discussions/2645)
 - [GMTW-Ro benchmark](https://pmc.ncbi.nlm.nih.gov/articles/PMC13372750/) (read in part)
-- [ServerBasket: server prices](https://www.serverbasket.net/p/dell-gpu-servers/)
-- [Aliteq: cloud cost per minute](https://aliteq.com/ai-voice-agent-cost-per-minute)
+- [Team results, measured so far](https://github.com/v6mp1r3/larisa/blob/router-speech/docs/results.md) (draft, final test not done)
+- [Ultra.md: Mac mini M4 price](https://ultra.md/tehnica-computer/mini-pc-uri/apple-mac-mini-a3238-m4-10cpu10gpu-32-gb-m4-10-core-gpu-512-gb-argintiu)
+- [Apple: Mac mini power use](https://support.apple.com/en-my/103253)
+- [OpenAI: live transcription price](https://developers.openai.com/api/docs/models/gpt-live-transcribe.md)
 - [National Bureau of Statistics: salaries, Q3 2026](https://statistica.gov.md/ro/castigul-salarial-mediu-lunar-brut-si-indicele-numarului-mediu-9436_62743.html)
 - [Logos Press: 24% employer contribution](https://logos-pres.md/noutati/se-vor-uniformiza-cotele-de-asigurari-sociale-in-sectorul-privat-si-in-cel-public/)
-- [Rabota.md: operator salary](https://www.rabota.md/ro/joburi/operator-call-center/15691169)
 - [TV8: electricity price](https://tv8.md/2026/11/25/ultima-ora-lumina-mai-scumpa-in-republica-moldova-anre-a-aprobat-noile-tarife-pentru-premier-energy-si-fee-nord/313255) (household rate; a bank may pay a different one)
 - [Range.md: number of banks](https://range.md/ro/sectorul-bancar-al-moldovei-in-2026-digitalizare-profitabilitate-si-cota-de-piata/)
 
