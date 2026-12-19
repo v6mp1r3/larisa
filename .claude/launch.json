@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {"name": "demo", "runtimeExecutable": ".venv/bin/python", "runtimeArgs": ["-W", "ignore", "demo/server.py", "8000"], "port": 8000}
+  ]
+}

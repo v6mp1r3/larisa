@@ -1,6 +1,9 @@
 """The demo page, served on this computer only. No internet needed.
 
-    python3 demo/server.py        then open http://localhost:8000
+    .venv/bin/python demo/server.py           the real models
+    python3 demo/server.py --fake             fixed answers, no models needed
+
+Then open http://localhost:8000
 """
 import json
 import sys
@@ -14,8 +17,11 @@ sys.path.insert(0, str(HERE.parent))
 
 from cleanup.normalize import normalize  # noqa: E402
 
-# To use the real models, replace this one line with their imports.
-from stubs import route, transcribe  # noqa: E402
+if "--fake" in sys.argv:
+    from stubs import route, transcribe
+else:
+    from router.route import route
+    from speech.transcribe import load, transcribe
 
 FAKE = {"transcribe": transcribe.__module__ == "stubs", "route": route.__module__ == "stubs"}
 MAX_BYTES = 10_000_000  # about five minutes of 16 kHz mono audio
@@ -56,11 +62,12 @@ class Handler(BaseHTTPRequestHandler):
                     wav = Path(folder) / "speech.wav"
                     wav.write_bytes(body)
                     return self.reply(200, transcribe(str(wav)))
-            cleaned = normalize(json.loads(body)["text"])
+            data = json.loads(body)
+            cleaned, also = normalize(data["text"]), data.get("also") or ""
             if not cleaned:
                 return self.reply(400, {"error": "no text"})
             start = time.perf_counter()
-            result = route(cleaned)
+            result = route(cleaned, also) if also else route(cleaned)
             self.reply(200, {**result, "cleaned": cleaned, "seconds": time.perf_counter() - start})
         except Exception as error:  # show the failure on the page instead of dropping the request
             self.log_error("%r", error)
@@ -68,6 +75,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
-    print(f"Open http://localhost:{port}")
+    numbers = [a for a in sys.argv[1:] if a.isdigit()]
+    port = int(numbers[0]) if numbers else 8000
+    if "--fake" not in sys.argv:
+        print("Loading the models, about 20 seconds...", flush=True)
+        load()
+        route("test")
+    print(f"Open http://localhost:{port}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

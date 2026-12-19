@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+
+# voice recordings: never commit
+audio/
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+
+# local files
+.venv/
+__pycache__/
+.DS_Store
+out/
+*.joblib
+records/
+*.aac
+*.opus
+.venv-tts/
+synthetic/
+colab/

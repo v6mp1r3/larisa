@@ -40,6 +40,7 @@
   <section>
     <label for="text">Transcript (correct it by hand if needed)</label>
     <textarea id="text" lang="ro"></textarea>
+    <p class="muted" id="also" lang="ru" hidden></p>
     <div class="row">
       <button id="send" class="primary">Find department</button>
       <button id="human">Send to a human</button>
@@ -58,6 +59,7 @@ const NAMES = {CARD:"Cards", CREDIT:"Loans", TRANSFER:"Transfers and payments", 
 const $ = id => document.getElementById(id);
 let recorder = null;
 let latest = 0;  // answers to older requests are ignored
+let also = "";   // what the second speech model heard; dropped once the text is corrected by hand
 
 async function post(path, type, body) {
   const response = await fetch(path, {method: "POST", headers: {"Content-Type": type}, body});
@@ -68,18 +70,25 @@ async function post(path, type, body) {
 
 function clearResult() { latest++; $("result").hidden = true; }
 
+function setAlso(text) {
+  also = text;
+  $("also").textContent = `Second model heard: ${text}`;
+  $("also").hidden = !text;
+}
+
 async function findDepartment() {
   clearResult();
   const mine = latest, text = $("text").value;
   if (!text.trim()) { $("status").textContent = "Nothing to send: record or type a message."; return; }
   try {
-    const r = await post("/route", "application/json", JSON.stringify({text}));
+    const r = await post("/route", "application/json", JSON.stringify({text, also}));
     if (mine !== latest) return;
     const percent = p => Math.round(p * 100) + "%";
     $("department").textContent = NAMES[r.department] || r.department;
     $("department").className = r.department;
     $("verdict").textContent = `Confidence ${percent(r.probability)}. ` +
-      (r.action === "auto" ? "Sent automatically." : "Not sure enough: send to a human.");
+      (r.action === "auto" ? "Sent automatically." :
+       r.department === "HUMAN" ? "Passed to a person." : "Not sure enough: send to a human.");
     $("verdict").className = r.action;
     $("cleaned").textContent = `Text after cleanup: ${r.cleaned}`;
     $("bars").replaceChildren(...Object.entries(r.all).sort((a, b) => b[1] - a[1]).map(([label, p]) => {
@@ -135,15 +144,17 @@ async function record() {
       try {
         const wav = await toWav(new Blob(chunks));
         const result = await post("/transcribe", "audio/wav", wav);
-        $("text").value = result.text;
-        await findDepartment();
+        $("text").value = result.text || result.also || "";
+        setAlso(result.text ? result.also || "" : "");
+        if ($("text").value) await findDepartment();
+        else $("status").textContent = "I heard nothing. Please try again.";
       } catch (error) {
         $("status").textContent = "Transcription failed: " + error.message;
       }
       button.disabled = false;
     };
     recorder.start();
-    clearResult(); $("text").value = "";
+    clearResult(); $("text").value = ""; setAlso("");
     button.textContent = "Stop"; button.classList.add("recording");
     $("status").textContent = "Recording…";
   } catch (error) {
@@ -155,7 +166,7 @@ async function record() {
 
 $("record").onclick = record;
 $("send").onclick = findDepartment;
-$("text").oninput = clearResult;
+$("text").oninput = () => { clearResult(); setAlso(""); };
 $("human").onclick = () => {
   clearResult();
   $("department").textContent = NAMES.HUMAN; $("department").className = "HUMAN";
