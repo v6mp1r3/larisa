@@ -1,0 +1,498 @@
+# One invented situation per line, 60 per department. Line order gives the group_id (CARD-001, ...).
+# Do not reorder or delete lines once messages have been generated; add new ones at the end of a section.
+
+[CARD]
+the card was blocked and a payment in a shop fails
+the cash machine swallowed the card
+the card was lost yesterday, asks to block it urgently
+the card was stolen together with the wallet, wants it blocked
+forgot the PIN code
+entered the wrong PIN three times
+asks how much a new card costs
+asks how long a new card takes to arrive
+the card expires next month, asks how it is replaced
+a new card arrived, asks how to activate it
+payment declined at the till although there is money
+wants to raise the daily spending limit on the card before a holiday
+wants to lower the cash withdrawal limit on the card for safety
+asks whether the card works abroad
+contactless payment stopped working
+wants a card for a child, asks from what age
+the card is broken in half
+the card chip is not being read by terminals
+asks whether the ordered card is ready for pickup
+wants a virtual card for online shopping
+asks to have the new card delivered to home
+wants to change the PIN at a cash machine
+the cash machine did not give money but the account was charged
+asks whether the card can be unblocked after it was found again
+wants a salary card
+asks about the fee for withdrawing cash from another bank's cash machine
+the card does not work for online payments
+asks to switch on online payments for the card
+the name on the card is misspelled
+the magnetic stripe is worn out
+asks whether the card can be added to phone payment
+wants a credit card, asks about the card itself and how to order it
+wants to close and destroy an old card
+the card was left in a cafe and cannot be found
+the card was left in a cash machine and the person walked away
+asks for a second card for a spouse on the same account
+asks what the three digits on the back are needed for when they are rubbed off
+the card was blocked by the bank after a payment abroad
+cash withdrawal is refused at the cash machine
+asks to unblock the card after blocking it themselves by mistake
+asks which branch to pick up the new card from
+asks for a premium card with more benefits
+the yearly card service fee question, how much the card costs to keep
+wants to replace a damaged card and keep the same number
+the card stopped working right after its expiry date
+asks whether the old card works until the new one arrives
+asks how to set a limit for internet shopping on the card
+the courier did not bring the promised new card
+asks whether a foreigner relative can get a card
+the card was washed in the washing machine and no longer works
+the cash machine gave only part of the requested cash from the card
+asks how to check the card balance at a cash machine
+wants a card in euros to travel
+the fuel station terminal refuses the card
+asks to block the card because a child lost it at school
+asks what to do if the card is lost while abroad
+the bank card application was filed two weeks ago and there is no news
+asks whether a card can be received the same day
+the card is blocked for unknown reason and there is a flight tomorrow
+asks how to get a new PIN because the envelope was lost
+
+[CREDIT]
+wants a car loan, asks about the interest rate
+wants to repay a loan early without a penalty
+cannot pay this month's instalment, asks for a delay
+asks which documents are needed for a personal loan
+wants a mortgage but has no down payment
+asks what the monthly payment would be for a sum over three years
+the loan application was refused, asks why
+wants to be a guarantor while a spouse already has a loan
+was two days late, asks whether there will be a penalty
+works abroad unofficially, asks whether a loan is possible
+wants to merge two loans into one to pay less
+received a message about a loan debt although already paid
+asks when the next instalment is due
+closed the loan, needs a certificate that there is no debt
+wants a fridge in interest-free instalments
+asks about the total overpayment on a loan
+wants to change the monthly payment date
+asks how much is left to pay on the loan
+wants to extend the loan term to reduce the instalment
+asks about a student loan
+wants a loan for home repairs
+needs a certificate about the loan for another institution
+asks whether a pensioner can get a loan
+wants to increase the amount of an existing loan
+asks how long loan approval takes
+the loan was approved, asks when the money arrives
+asks about mortgage rates for a young family
+asks about the state housing programme for a first flat
+wants to cancel a loan application
+asks whether insurance is obligatory for the loan
+asks for the repayment schedule
+paid more than the instalment, asks where the extra went
+the interest rate went up, asks why
+wants a loan to start a small business
+asks for an agricultural loan to buy equipment
+asks about the overdraft on the salary account
+wants to open a credit line for unexpected expenses
+asks what happens to a mortgage if they lose their job
+wants to sell a flat that is still under mortgage
+asks to move a loan from another bank to get a lower rate
+asks about the minimum salary needed for a loan
+a partial early repayment, asks whether the instalment or the term shrinks
+has bad credit history, asks whether there is any chance
+asks whether a co-borrower can be added
+the instalment was not taken automatically
+asks for a loan holiday after a child was born
+asks about the fee for granting a loan
+wants a loan without a guarantor or pledge
+asks whether a house in a village is accepted as pledge
+the car bought on credit was damaged, asks what happens with the loan
+a relative with a loan died, asks what happens to the debt
+asks to see how much interest was paid last year
+wants to pay the loan instalment in cash, asks about the loan rules
+asks whether the grace period on the credit card loan has ended
+asks why the instalment amount is different this month
+wants to buy a phone on credit from the bank
+asks for a loan offer in lei and not in euros
+asks whether a loan can be taken fully online
+wants to know the maximum amount they can borrow
+waiting a week for the answer on a mortgage file
+
+[TRANSFER]
+sent money to mother yesterday and it has not arrived
+typed a wrong account number in a transfer and wants to cancel it
+the employer says the salary was sent but it has not arrived
+asks how long a transfer from Italy takes
+asks the fee for sending money to Germany
+paid the electricity bill twice, wants the money back
+a brother sent money from abroad, asks where to collect it in cash
+a payment has been pending for three days
+sent money to the wrong person by mistake
+wants to set up automatic payment for internet and phone
+was charged twice for the same purchase
+a shop says it made a refund but it is not visible
+asks whether money can be sent by phone number only
+needs a receipt for yesterday's payment
+wants to send five thousand and asks about the daily transfer limit
+paid the gas bill but the provider says it is unpaid
+topped up a phone with the wrong number by their own mistake
+asks how to pay the kindergarten fee
+wants to pay taxes through the bank
+a transfer to another bank was rejected and returned
+asks what details are needed to receive money from abroad
+wants to cancel an automatic payment
+a pension has not arrived on the usual day
+child benefit money is late
+paid online for a concert that was cancelled, asks about the refund
+wants to send money to a student child every month
+asks which exchange rate was applied to an incoming transfer
+less money arrived than was sent, asks about the difference
+asks whether a transfer can be made on a weekend
+wants a large transfer to buy a car and asks what is needed
+the money from an international money transfer service cannot be collected
+paid a traffic fine and it still shows as unpaid
+asks how to pay the water bill with a meter reading
+asks for proof of a transfer to show the landlord
+the rent payment to the landlord went through twice
+made a transfer at the terminal, the money was taken and not credited
+asks about instant payments between banks
+the deposit of cash at a cash-in machine was not credited
+wants to pay university tuition
+asks whether a transfer in dollars is possible
+a payment to a supplier from a small company account is stuck
+asks to recall a payment made an hour ago for a wrong amount
+a relative in Russia wants to send money, asks how
+the hotel kept a hold on the money after checkout
+the online order payment was taken but the order was not created
+asks about the fee for paying utilities at the bank desk
+scheduled a payment for the wrong date and wants to change it
+a friend says they returned a debt by transfer but nothing came
+wants to send money to a prepaid card of a relative
+asks what the unfamiliar description on their own payment to a shop means, they did buy there
+a holiday bonus from work has not arrived
+paid the loan of a relative into the wrong account by mistake, a transfer problem
+asks how to save a payment template
+a marketplace refund for returned goods is missing after two weeks
+wants to pay the internet provider and does not know the personal code
+a wedding gift sent by transfer has not reached the couple
+the bank asks for documents about a large incoming transfer
+asks how many days a SEPA transfer takes
+wants to transfer money between their own two accounts
+the public transport top-up was charged but not added
+
+[APP]
+cannot open the app, it freezes
+the login code by SMS does not arrive
+forgot the internet banking password
+the app stopped opening after an update
+bought a new phone and wants to move the app to it
+changed phone number and cannot log in
+gets an error when paying a bill in the app
+asks where in the app to see all payments
+fingerprint login stopped working
+wants to change the app language from Russian to Romanian
+the app shows an old balance and does not refresh
+wants to turn off payment notifications
+the login is blocked after three attempts
+the app says there is no internet although there is
+asks whether the same account can be used on two phones
+wants to register in the app for the first time
+face recognition login does not work
+the app crashes when opening the history
+the QR code scanner in the app does not work
+the app is very slow in the evening
+cannot download a statement file from the app
+the app button to confirm does nothing
+asks how to set up a quick login code
+the app says the version is too old but there is no update in the store
+the app is not available in the phone store
+push notifications stopped arriving
+the confirmation code arrives too late and expires
+internet banking page stays white on the computer
+the browser says the bank site session expires immediately
+cannot find where to block a card inside the app
+the text in the app is too small to read
+the app asks for activation every time it is opened
+a deleted and reinstalled app no longer accepts the old data
+asks how to add another account to the app view
+the dark theme makes numbers invisible
+the app logs out while typing a payment
+the camera in the app cannot read the card number
+asks how an elderly parent can learn to use the app
+login name is forgotten
+the app shows an error with a number code
+the app does not work on a tablet
+cannot accept the new terms inside the app, the screen is stuck
+exchange rates in the app do not load
+the app keyboard covers the password field
+the app does not work while abroad with a foreign SIM
+wants to delete the app profile from an old sold phone
+cannot upload a photo of the identity card in the app
+the search in payment history finds nothing
+the app sends notifications twice
+the security token or confirmation app is not generating codes
+the widget with the balance disappeared
+asks whether the app works on a phone without the Google store
+the electronic signature does not work in internet banking
+the app shows payments in the wrong order
+cannot change the profile photo or nickname in the app
+the password change keeps being rejected as too simple
+an error appears saying the device is not trusted
+the app hangs on the loading logo since morning
+wants to log in by phone number instead of user name
+the chat inside the app does not send messages
+
+[FRAUD]
+someone claiming to be from the bank phoned and asked for the card code
+sees a payment on the account that they did not make
+money was withdrawn from the card at night while sleeping
+got a link about winning a prize and typed the card details
+was tricked and gave away the SMS code
+a man from a so-called security service wants them to move money to another account
+a social account was hacked and friends are asked for money
+money is charged for a subscription they never signed up for
+selling a coat online, the buyer asks for the card number and the back code
+receives daily calls about a loan they never took
+someone else got into their bank app
+paid for a phone online and the seller vanished
+got an email that looks like it is from the bank but the address is strange
+was offered high-profit investments, sent money and now nobody answers
+an elderly mother told someone the PIN over the phone
+calmly asks what a payment in a foreign city is, they have never been there
+calmly says there are three small charges they do not recognise
+calmly asks whether the bank really sends people to collect cards from home, one is coming today
+installed a program a caller asked for and the caller saw the screen
+a caller said a relative had an accident and money was needed, they sent it
+got an SMS that the account is frozen with a link and they logged in there
+a loan appeared in their name that they never requested
+received a login code by SMS without trying to log in
+calmly reports that the password was changed by somebody else
+a fake site looking like the bank took their password
+a shop assistant took the card out of sight and later there were strange payments
+the card is in their pocket but it was used in another country
+a stranger sent money by mistake and insists it be returned to a different card
+a parcel delivery message asked for a small fee and then a large sum disappeared
+a caller from the so-called police asks them to help catch a bank employee by moving savings
+someone asked them to receive money and forward it, now they are worried
+bought from a fake online shop that never delivers
+scanned a QR code on a parking meter and money disappeared
+calmly asks to check a notification about a new device that is not theirs
+their phone number suddenly stopped working and money left the account
+a relative secretly used their card without permission
+an online acquaintance keeps asking for money for customs fees and they already paid
+got a call offering to protect their money, hung up, asks to check the account
+typed card details on a suspicious site but nothing is charged yet
+lost phone had the bank app and now there are unknown transfers
+calmly asks why the balance is smaller, they bought nothing this week
+a fake job offer asked for card data to pay the salary
+a caller knew their name and address and asked for the card expiry date
+was asked in a messenger to vote and then the account was taken over
+a charity collector link took much more money than agreed
+many small withdrawals in one minute that are not theirs
+a fake refund operator asked them to enter the code to get money back
+someone opened an account using their lost identity document
+a video with a famous person advertised an investment and they paid
+a buyer sent a fake receiving link for a sale and the money left instead
+the cash machine had a strange device on it and now money is missing
+says they shared the screen with a so-called bank specialist
+a neighbour says a man came claiming to change old banknotes and took the card
+the statement shows a game purchase nobody in the family made
+they are on the phone right now with someone asking for codes and ask what to do
+a payment to an unknown person was made from their internet banking at night
+an unknown app subscription in another currency keeps charging
+a caller threatened to block the account unless they dictate the card number
+asks whether it was the bank that called, after already giving their personal code
+calmly says a new payee they never added appears in the list
+
+[ACCOUNT]
+wants to open an account, asks which documents are needed
+wants to close an account that is not used
+needs a statement for the last three months for an embassy
+got a new passport and wants to update the data
+married and changed surname
+asks the monthly account service cost
+wants a euro account for salary
+wants to make a power of attorney for mother on the account
+needs a certificate in English that they have an account
+wants to open a deposit and asks about the interest
+moved and wants to change the address
+asks why an account maintenance fee was charged this month
+asks how to find whether a grandmother's old account still has money
+wants to open an account for a company
+the deposit term ended, asks whether the money returns automatically
+wants to change the phone number registered in the bank records
+asks for the account IBAN
+needs a yearly statement for the tax office
+wants to close a deposit before the term
+wants to add money to an existing deposit
+asks which deposit currency is better
+wants to open a savings account for a child
+asks how to inherit money from a relative's account
+the name is misspelled in the bank records
+asks whether a foreigner can open an account
+wants a joint account with a spouse
+asks to stop paper statements and get them by email
+needs a certificate of average balance for a visa
+asks how much is in the savings account
+asks for the interest earned on the deposit for a declaration
+wants to withdraw a large sum from the account in cash and asks to order it
+the account was frozen by a court bailiff, asks what it is
+wants to change the account currency
+asks about an account for receiving a pension
+asks what documents a student needs for an account
+wants to open an account while living abroad
+asks whether an inactive account will be closed by the bank
+needs bank details printed for an employer
+wants to revoke a power of attorney
+asks to update the expired identity card in the file
+asks about tax on deposit interest
+wants to change the tariff plan of the account
+asks what the minimum amount for a deposit is
+wants to open a second account to separate family money
+needs a stamped statement from a branch today
+asks about a safe deposit box
+asks to remove consent for advertising messages
+asks what personal data the bank keeps about them
+wants to declare a new workplace and income in the bank file
+asks how to register as self employed with a business account
+wants a certificate that the account was closed
+asks to automatically renew the deposit
+asks for the deposit contract copy
+asks whether deposits are guaranteed if something happens to the bank
+needs a statement covering five years back
+a child turned eighteen and wants the savings account in their own name
+asks to change the secret word on the account
+wants to move salary receiving to this bank and needs an account
+asks what the branch working hours are for opening an account
+asks to reopen an account closed last year
+
+[HUMAN]
+does not want to talk to a robot, asks to be connected to a person
+simply asks for an operator
+says the machine does not understand and asks for a normal person
+wants to file a complaint and asks whom to talk to
+has called three times and nobody solves the problem
+asks for someone who speaks Russian
+the situation is complicated and they prefer to explain it to a human
+asks when somebody will call back as promised yesterday
+complains that a branch employee was rude
+complains about waiting an hour in a queue at a branch
+wants to talk to a manager
+asks for a consultant to call back in the afternoon
+says they are elderly and cannot use menus
+is very angry and demands a person immediately
+wants to complain about the phone waiting music and endless waiting
+asks to speak with the same employee as last time
+wants to leave a written complaint and get a registration number
+says nobody answered their written complaint from last month
+threatens to leave for another bank unless someone responsible answers
+asks for a live person because the question has many parts
+asks to be put through to the head of the branch
+wants to thank an employee and asks to speak to a manager
+says the chatbot gave the same answer five times
+has a hearing problem and asks a person to speak slowly
+asks whether there is a real human on the line
+wants to complain that the branch was closed during working hours
+asks for an operator who speaks Romanian
+was promised an answer in three days and two weeks passed
+insists they will not press any numbers, wants a person
+wants to discuss something personal that they will only tell a person
+wants to suggest an improvement to the service and talk to somebody
+complains that every department sends them to another one
+asks to be transferred to a specialist
+says the recording is not useful and asks for help from a colleague
+wants to complain that the security guard did not let them in
+asks how long until an operator answers
+is upset and only says they are tired of this and want someone to help
+wants to speak to a person before deciding anything
+asks to have an employee visit because they cannot walk
+complains the advisor gave wrong information last week
+asks for a person because they stutter and the robot cuts them off
+asks to speak to a woman or man operator, whoever answered before
+wants to dispute how their complaint was closed
+says the queue ticket machine skipped their number and wants to complain
+asks an operator to repeat what was explained yesterday
+simply says hello, give me a human please
+wants to report poor cleanliness and conditions in a branch to a person
+asks for the complaints department
+says they do not trust automatic answers
+wants to talk to someone about being treated unfairly
+asks the robot to stop talking and connect them
+wants a meeting with a manager at a branch
+says their previous call was cut off and wants a person to continue
+asks whether the operator can stay on the line while they look for papers
+wants to complain about unwanted sales calls from the bank
+is calling on behalf of a neighbour and wants to explain to a person
+asks for a human because of a bad phone connection and confusion
+wants compensation for wasted time and asks who decides
+asks for someone competent because the last one did not know
+asks to record their dissatisfaction officially
+
+[NONE]
+calls thinking it is a pharmacy and asks for cough medicine
+wants to order a large mushroom pizza
+asks about tomorrow's weather
+calls about an advertisement for a bicycle
+apologises for dialling the wrong number
+asks when the minibus leaves for a town
+wants to book a doctor's appointment
+complains there is no hot water since morning
+asks to repair a broken washing machine
+just called to check whether the line works
+asks about car insurance from an insurance company
+asks a phone operator about a mobile internet package
+says the home internet does not work, calling the internet provider
+asks about a parcel at the post office
+asks another institution, the tax office, about its opening hours
+asks a phone operator why the mobile balance ran out
+asks about home insurance after a flood
+asks about health insurance policy from the state
+orders a taxi to the airport
+asks to reserve a table at a restaurant
+asks a hair salon for an appointment
+asks a car service about changing tyres
+asks a school about parents' meeting time
+asks about train tickets
+asks a shop whether a television is in stock
+asks a courier where the delivery driver is
+calls a vet about a sick cat
+asks about gas being cut off in the block
+asks about rubbish collection
+asks a gym about membership
+asks a travel agency about a seaside holiday
+asks a hotel about free rooms
+asks a bakery to make a birthday cake
+reports a broken street light to the town hall
+asks a landlord service about a broken lift
+asks a cinema what films are on
+asks about renewing a driving licence
+asks about a new passport at the passport office
+asks a language school about courses
+asks a furniture shop when the sofa comes
+asks a plumber to fix a leaking pipe
+asks an electrician because the lights went out
+asks a friend to meet in the evening
+asks a mother what to buy from the shop
+asks a colleague to cover a shift
+asks a kindergarten whether the child can stay later
+asks a dentist about a toothache
+asks a mobile operator to replace a SIM card
+asks a TV provider about missing channels
+asks a florist to deliver flowers
+asks a moving company about moving a wardrobe
+asks about the price of firewood
+asks a neighbour to turn the music down
+asks a pension office about work experience records
+asks an airline about baggage rules
+asks a photographer about a wedding date
+asks a tailor whether trousers are ready
+asks a water delivery company for two bottles
+asks a library about returning a book
+chats about a football match last night
