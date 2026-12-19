@@ -1,0 +1,716 @@
+export interface FxRate {
+  code: string;
+  buy: number;
+  sell: number;
+}
+
+export interface LarisaActionPayload {
+  title: string;
+  rows: Array<[string, string]>;
+  cta?: string;
+  ctaReply?: string;
+}
+
+export interface LarisaAction {
+  type: string;
+  payload?: LarisaActionPayload;
+}
+
+export interface LarisaAudioBlob extends Blob {
+  mockPhrase?: string;
+  isSyntheticDemo?: boolean;
+}
+
+export interface LarisaRequest {
+  audioBlob?: LarisaAudioBlob | null;
+  text?: string;
+}
+
+export interface BackendMessage {
+  id: string;
+  session_id: string;
+  sender: 'customer' | 'ai_agent' | 'operator';
+  input_type: 'voice' | 'text';
+  raw_text: string;
+  normalized_text?: string | null;
+  edited_text?: string | null;
+  department?: string | null;
+  probability?: number | null;
+  all_scores?: Record<string, number> | null;
+  action?: 'auto' | 'human' | null;
+  stt_ms?: number | null;
+  route_ms?: number | null;
+  created_at: string;
+}
+
+export interface BackendSession {
+  id: string;
+  customer_alias: string;
+  status: 'active' | 'escalated' | 'resolved';
+  control_mode: 'ai' | 'human';
+  department?: string | null;
+  fraud_flag: boolean;
+  live_resume: string;
+  is_seeded: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackendSessionDetail extends BackendSession {
+  messages: BackendMessage[];
+}
+
+export interface BackendTurnResponse {
+  customer_message: BackendMessage;
+  ai_message: BackendMessage | null;
+  session: BackendSession;
+}
+
+export interface LarisaResponse {
+  messageId?: string;
+  sessionId?: string;
+  session?: BackendSession;
+  rawTranscript: string;
+  normalizedText: string;
+  intent: string;
+  confidence: number;
+  allScores?: Record<string, number> | null;
+  routeAction?: 'auto' | 'human' | null;
+  fraudFlag?: boolean;
+  sttMs?: number | null;
+  routeMs?: number | null;
+  reply: string | null;
+  action: LarisaAction | null;
+  latencyMs: number;
+}
+
+export interface CustomerWsPayload {
+  event: 'operator_joined' | 'operator_left' | 'operator_message' | string;
+  session?: BackendSession;
+  message?: BackendMessage;
+}
+
+export interface OperatorWsPayload {
+  event:
+    | 'session_created'
+    | 'message_added'
+    | 'resume_updated'
+    | 'escalation_alert'
+    | 'control_mode_changed'
+    | string;
+  session?: BackendSession;
+  message?: BackendMessage;
+  ai_message?: BackendMessage | null;
+}
+
+export class LarisaApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export const FX_BASE: FxRate[] = [
+  { code: 'EUR', buy: 19.7, sell: 19.94 },
+  { code: 'USD', buy: 18.12, sell: 18.36 },
+  { code: 'RON', buy: 3.94, sell: 4.02 },
+];
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+const stripDia = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+interface Scenario {
+  id: string;
+  department: string;
+  intent: string;
+  confidence: number;
+  phrase: string;
+  raw: string;
+  normalized: string;
+  test: RegExp;
+  reply: string;
+  action: LarisaAction;
+}
+
+const SCENARIOS: Scenario[] = [
+  {
+    id: 'block',
+    department: 'CARD',
+    intent: 'CARD',
+    confidence: 0.97,
+    phrase: 'Vreau să blochez cardul, l-am pierdut la piață',
+    raw: 'vreu să blochez cardu l-am pierdut la piață',
+    normalized: 'Vreau să blochez cardul, l-am pierdut la piață',
+    test: /bloc|pierdut|pierd|furat|furt/,
+    reply: 'Îmi pare rău! Dacă ți-ai pierdut cardul, blochează-l cât mai repede. Iată cum:',
+    action: {
+      type: 'SHOW_INFO',
+      payload: {
+        title: 'Card pierdut · pașii de urmat',
+        rows: [
+          ['1. Online Banking', 'Carduri → Blochează'],
+          ['2. Linia băncii 24/7', 'număr demo'],
+          ['3. Sucursala', 'cu buletinul'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'credit',
+    department: 'CREDIT',
+    intent: 'CREDIT',
+    confidence: 0.93,
+    phrase: 'Îmi trebuie un credit fără spravcă de salariu',
+    raw: 'îmi trebuie un credit fără spravcă de salariu',
+    normalized: 'Îmi trebuie un credit fără справка de salariu',
+    test: /credit|кредит|imprumut|spravc|справк|adeverin/,
+    reply: 'Se poate. Îți analizăm încasările, fără adeverință de la angajator. Ofertă orientativă:',
+    action: {
+      type: 'SHOW_INFO',
+      payload: {
+        title: 'Credit Simplu · ofertă orientativă',
+        rows: [
+          ['Dobândă', '9,8% fixă'],
+          ['Sumă maximă', '150 000 MDL'],
+          ['Termen', 'până la 60 de luni'],
+          ['Acte necesare', 'doar buletinul'],
+        ],
+        cta: 'Pregătește cererea (demo)',
+        ctaReply:
+          'Cererea demo este pregătită. În versiunea reală, ți-aș trimite documentele spre semnare digitală.',
+      },
+    },
+  },
+  {
+    id: 'cash',
+    department: 'CARD',
+    intent: 'CARD',
+    confidence: 0.91,
+    phrase: 'Cum scot nalișca fără procente?',
+    raw: 'cum scot nalișca fără procente',
+    normalized: 'Cum scot наличка fără procente?',
+    test: /nalis|наличк|numerar|retrag|scot|bancomat/,
+    reply: 'Retragi numerarul fără comision de la bancomatele Nistru Banca. Pe scurt:',
+    action: {
+      type: 'SHOW_INFO',
+      payload: {
+        title: 'Retragere numerar · tarife demo',
+        rows: [
+          ['Bancomate Nistru Banca', '0% comision'],
+          ['Limită fără comision', '5 000 MDL / lună'],
+          ['Alte bancomate', '1% (min. 10 MDL)'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'deposit',
+    department: 'ACCOUNT',
+    intent: 'ACCOUNT',
+    confidence: 0.9,
+    phrase: 'Ce dobândă am la Depozit Tezaur?',
+    raw: 'ce dobândă am la depozit tezaur',
+    normalized: 'Ce dobândă am la Depozit Tezaur?',
+    test: /depozit|депозит|dobanda|economis|tezaur/,
+    reply: 'Depozit Tezaur are dobânda de 7,25% pe an, plătită lunar:',
+    action: {
+      type: 'SHOW_INFO',
+      payload: {
+        title: 'Depozit Tezaur · ofertă demo',
+        rows: [
+          ['Dobândă', '7,25% / an'],
+          ['Plata dobânzii', 'lunar'],
+          ['Termen', '3 – 24 de luni'],
+          ['Sumă minimă', '1 000 MDL'],
+        ],
+        cta: 'Deschide depozit (demo)',
+        ctaReply: 'Perfect. În versiunea reală, depozitul s-ar deschide direct din Online Banking.',
+      },
+    },
+  },
+  {
+    id: 'payments',
+    department: 'TRANSFER',
+    intent: 'TRANSFER',
+    confidence: 0.9,
+    phrase: 'Cât costă un transfer între conturi?',
+    raw: 'cât costă un transfer între conturi',
+    normalized: 'Cât costă un transfer între conturi?',
+    test: /plat|плат|transfer|перевод|factur|recurent/,
+    reply: 'Transferurile între conturile Nistru Banca costă 0 MDL. Pe scurt:',
+    action: {
+      type: 'SHOW_INFO',
+      payload: {
+        title: 'Plăți și transferuri · demo',
+        rows: [
+          ['Între conturi Nistru Banca', '0 MDL'],
+          ['Facturi', 'plată în câteva secunde'],
+          ['Plăți recurente', 'le programezi o singură dată'],
+        ],
+      },
+    },
+  },
+  {
+    id: 'rates',
+    department: 'ACCOUNT',
+    intent: 'ACCOUNT',
+    confidence: 0.92,
+    phrase: 'Care e cursul euro azi?',
+    raw: 'care e cursul euro azi',
+    normalized: 'Care e cursul euro azi?',
+    test: /curs|euro|dolar|usd|ron|lei romanesti/,
+    reply: 'Cursurile de azi (demo), cumpărare / vânzare:',
+    action: {
+      type: 'SHOW_INFO',
+      payload: {
+        title: 'Curs valutar · MDL',
+        rows: FX_BASE.map((f): [string, string] => [
+          f.code,
+          `${f.buy.toFixed(2)} / ${f.sell.toFixed(2)}`,
+        ]),
+      },
+    },
+  },
+  {
+    id: 'card',
+    department: 'CARD',
+    intent: 'CARD',
+    confidence: 0.89,
+    phrase: 'Cum fac rost de un card Nistru?',
+    raw: 'cum fac rost de un card nistru',
+    normalized: 'Cum fac rost de un card Nistru?',
+    test: /card|карт/,
+    reply: 'Cardul Nistru se emite online, în câteva minute:',
+    action: {
+      type: 'SHOW_INFO',
+      payload: {
+        title: 'Card Nistru · 0 MDL',
+        rows: [
+          ['Administrare', '0 MDL'],
+          ['Cashback', 'local, instant'],
+          ['Emitere', 'virtuală, imediat'],
+        ],
+        cta: 'Solicită card (demo)',
+        ctaReply:
+          'Cererea demo este înregistrată. În versiunea reală, te-aș ghida pas cu pas, cu buletinul la îndemână.',
+      },
+    },
+  },
+];
+
+export const DEMO_PHRASES: string[] = SCENARIOS.slice(0, 3).map((s) => s.phrase);
+
+const RAW_API_URL = (import.meta.env.VITE_LARISA_API_URL ?? '').trim();
+const API_BASE = RAW_API_URL.replace(/\/api\/larisa\/?$/, '').replace(/\/$/, '');
+
+export const LARISA_CONFIG = {
+  useMock: import.meta.env.VITE_LARISA_USE_MOCK === '1',
+  apiBase: API_BASE,
+};
+
+function apiUrl(path: string): string {
+  return `${LARISA_CONFIG.apiBase}${path}`;
+}
+
+function wsUrl(path: string): string {
+  if (LARISA_CONFIG.apiBase) {
+    return `${LARISA_CONFIG.apiBase.replace(/^http/, 'ws')}${path}`;
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}${path}`;
+}
+
+let currentSessionPromise: Promise<BackendSession> | null = null;
+let currentSessionId: string | null = null;
+const sessionListeners = new Set<(session: BackendSession) => void>();
+
+export function onCustomerSessionReady(cb: (session: BackendSession) => void): () => void {
+  sessionListeners.add(cb);
+  return () => {
+    sessionListeners.delete(cb);
+  };
+}
+
+function notifySession(session: BackendSession): void {
+  currentSessionId = session.id;
+  sessionListeners.forEach((cb) => cb(session));
+}
+
+export async function ensureCustomerSession(forceNew = false): Promise<BackendSession> {
+  if (forceNew) {
+    currentSessionPromise = null;
+    currentSessionId = null;
+  }
+  if (!currentSessionPromise) {
+    currentSessionPromise = fetch(apiUrl('/api/sessions'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({}),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new LarisaApiError(`Session creation failed (${res.status})`, res.status);
+        }
+        const session = (await res.json()) as BackendSession;
+        notifySession(session);
+        return session;
+      })
+      .catch((err) => {
+        currentSessionPromise = null;
+        throw err;
+      });
+  }
+  return currentSessionPromise;
+}
+
+export function getActiveCustomerSessionId(): string | null {
+  return currentSessionId;
+}
+
+export function makeDemoBlob(phrase: string): LarisaAudioBlob {
+  const b = new Blob([new Uint8Array(1200)], { type: 'audio/webm' }) as LarisaAudioBlob;
+  b.mockPhrase = phrase;
+  b.isSyntheticDemo = true;
+  return b;
+}
+
+export const LARISA_SYNC_CHANNEL = 'nistru-larisa-sync';
+
+export interface LarisaSyncEvent {
+  type: 'LARISA_NEW_INTERACTION';
+  payload: LarisaResponse & {
+    isVoice: boolean;
+    timestamp: string;
+  };
+}
+
+function broadcastLarisaInteraction(response: LarisaResponse, isVoice: boolean): void {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
+  try {
+    const channel = new BroadcastChannel(LARISA_SYNC_CHANNEL);
+    const event: LarisaSyncEvent = {
+      type: 'LARISA_NEW_INTERACTION',
+      payload: {
+        ...response,
+        isVoice,
+        timestamp: new Date().toISOString(),
+      },
+    };
+    channel.postMessage(event);
+    channel.close();
+  } catch {
+    // Ignore BroadcastChannel errors in restricted contexts.
+  }
+}
+
+function matchContextualAction(text: string, department?: string | null): LarisaAction | null {
+  if (!department || department === 'FRAUD' || department === 'HUMAN' || department === 'NONE') {
+    return null;
+  }
+  const clean = stripDia(text);
+  const found = SCENARIOS.find((s) => s.department === department && s.test.test(clean));
+  return found ? found.action : null;
+}
+
+function mapTurnResponse(turn: BackendTurnResponse, totalElapsedMs: number): LarisaResponse {
+  const cm = turn.customer_message;
+  const display = cm.edited_text ?? cm.raw_text;
+  const normalized = cm.normalized_text ?? display;
+  const isAuto = cm.action === 'auto' && !turn.session.fraud_flag;
+  const cardAction = isAuto ? matchContextualAction(`${display} ${normalized}`, cm.department) : null;
+  const backendLatency = (cm.stt_ms ?? 0) + (cm.route_ms ?? 0);
+
+  notifySession(turn.session);
+
+  return {
+    messageId: cm.id,
+    sessionId: turn.session.id,
+    session: turn.session,
+    rawTranscript: display,
+    normalizedText: normalized,
+    intent: cm.department ?? turn.session.department ?? 'HUMAN',
+    confidence: cm.probability ?? 0,
+    allScores: cm.all_scores ?? null,
+    routeAction: cm.action ?? null,
+    fraudFlag: turn.session.fraud_flag,
+    sttMs: cm.stt_ms ?? null,
+    routeMs: cm.route_ms ?? null,
+    reply: turn.ai_message ? turn.ai_message.raw_text : null,
+    action: cardAction,
+    latencyMs: backendLatency > 0 ? backendLatency : totalElapsedMs,
+  };
+}
+
+async function readErrorDetail(res: Response): Promise<string> {
+  try {
+    const data = (await res.json()) as { detail?: string };
+    if (typeof data?.detail === 'string' && data.detail.trim()) {
+      return data.detail;
+    }
+  } catch {
+    // fall through
+  }
+  return `HTTP ${res.status}`;
+}
+
+export async function sendToLarisaBackend({
+  audioBlob = null,
+  text = '',
+}: LarisaRequest = {}): Promise<LarisaResponse> {
+  const response = LARISA_CONFIG.useMock
+    ? await mockLarisaBackend({ audioBlob, text })
+    : await realLarisaBackend({ audioBlob, text });
+  broadcastLarisaInteraction(response, Boolean(audioBlob));
+  return response;
+}
+
+async function postCustomerTurn(
+  sessionId: string,
+  { audioBlob, text }: LarisaRequest,
+): Promise<Response> {
+  if (audioBlob && !audioBlob.isSyntheticDemo) {
+    const body = new FormData();
+    const ext = audioBlob.type.includes('ogg')
+      ? 'ogg'
+      : audioBlob.type.includes('mp4')
+        ? 'm4a'
+        : audioBlob.type.includes('wav')
+          ? 'wav'
+          : 'webm';
+    body.append('audio', audioBlob, `speech.${ext}`);
+    return fetch(apiUrl(`/api/sessions/${sessionId}/voice`), {
+      method: 'POST',
+      credentials: 'include',
+      body,
+    });
+  }
+
+  const finalText = (text || audioBlob?.mockPhrase || '').trim();
+  return fetch(apiUrl(`/api/sessions/${sessionId}/text`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ text: finalText }),
+  });
+}
+
+async function realLarisaBackend(req: LarisaRequest): Promise<LarisaResponse> {
+  const t0 = performance.now();
+  let session = await ensureCustomerSession();
+  let res = await postCustomerTurn(session.id, req);
+
+  if (res.status === 401 || res.status === 403 || res.status === 404) {
+    session = await ensureCustomerSession(true);
+    res = await postCustomerTurn(session.id, req);
+  }
+
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new LarisaApiError(detail, res.status);
+  }
+
+  const turn = (await res.json()) as BackendTurnResponse;
+  return mapTurnResponse(turn, Math.round(performance.now() - t0));
+}
+
+export async function editMessageTranscript(
+  messageId: string,
+  editedText: string,
+): Promise<LarisaResponse> {
+  const t0 = performance.now();
+  const res = await fetch(apiUrl(`/api/messages/${messageId}/transcript`), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ edited_text: editedText }),
+  });
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new LarisaApiError(detail, res.status);
+  }
+  const turn = (await res.json()) as BackendTurnResponse;
+  return mapTurnResponse(turn, Math.round(performance.now() - t0));
+}
+
+export function connectCustomerSocket(
+  sessionId: string,
+  onEvent: (payload: CustomerWsPayload) => void,
+): () => void {
+  if (LARISA_CONFIG.useMock) {
+    return () => {};
+  }
+  const ws = new WebSocket(wsUrl(`/ws/customer/${sessionId}`));
+  ws.onmessage = (ev) => {
+    try {
+      const data = JSON.parse(ev.data) as CustomerWsPayload;
+      onEvent(data);
+    } catch {
+      // ignore malformed frames
+    }
+  };
+  return () => {
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+      ws.close();
+    }
+  };
+}
+
+/* Operator API client */
+
+export async function operatorLogin(
+  credentials: string | { email: string; password: string },
+): Promise<{ status: string; email?: string }> {
+  const payload =
+    typeof credentials === 'string'
+      ? { pin: credentials }
+      : { email: credentials.email, password: credentials.password };
+  const res = await fetch(apiUrl('/api/operator/login'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as { status: string; email?: string };
+}
+
+export async function operatorLogout(): Promise<void> {
+  await fetch(apiUrl('/api/operator/logout'), {
+    method: 'POST',
+    credentials: 'include',
+  });
+}
+
+export async function operatorListSessions(): Promise<BackendSession[]> {
+  const res = await fetch(apiUrl('/api/operator/sessions'), {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSession[];
+}
+
+export async function operatorGetSession(sessionId: string): Promise<BackendSessionDetail> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}`), {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSessionDetail;
+}
+
+export async function operatorTakeover(sessionId: string): Promise<BackendSession> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/takeover`), {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSession;
+}
+
+export async function operatorRelease(sessionId: string): Promise<BackendSession> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/release`), {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSession;
+}
+
+export async function operatorResolve(sessionId: string): Promise<BackendSession> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/resolve`), {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSession;
+}
+
+export async function operatorReply(sessionId: string, text: string): Promise<BackendMessage> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/reply`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendMessage;
+}
+
+export function connectOperatorSocket(
+  onEvent: (payload: OperatorWsPayload) => void,
+): () => void {
+  const ws = new WebSocket(wsUrl('/ws/operator'));
+  ws.onmessage = (ev) => {
+    try {
+      const data = JSON.parse(ev.data) as OperatorWsPayload;
+      onEvent(data);
+    } catch {
+      // ignore malformed frames
+    }
+  };
+  return () => {
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+      ws.close();
+    }
+  };
+}
+
+async function mockLarisaBackend({ audioBlob, text = '' }: LarisaRequest): Promise<LarisaResponse> {
+  const t0 = performance.now();
+  await sleep(480 + Math.random() * 420);
+  const spoken = audioBlob ? (audioBlob.mockPhrase || DEMO_PHRASES[0]) : text;
+  const found =
+    (audioBlob && SCENARIOS.find((s) => s.phrase === spoken)) ||
+    SCENARIOS.find((s) => s.test.test(stripDia(spoken)));
+
+  if (!found) {
+    const t = spoken.trim();
+    return {
+      rawTranscript: t,
+      normalizedText: t ? t.charAt(0).toUpperCase() + t.slice(1) : t,
+      intent: 'HUMAN',
+      confidence: 0.41,
+      routeAction: 'human',
+      reply:
+        'Nu sunt sigură că te-am înțeles. Mă poți întreba despre credite, carduri, depozite, plăți sau cursul valutar.',
+      action: null,
+      latencyMs: Math.round(performance.now() - t0),
+    };
+  }
+
+  const exact =
+    Boolean(audioBlob) ||
+    stripDia(spoken.trim().replace(/[?.!]+$/, '')) ===
+      stripDia(found.phrase.replace(/[?.!]+$/, ''));
+
+  return {
+    rawTranscript: audioBlob ? found.raw : spoken,
+    normalizedText: exact ? found.normalized : spoken.trim().replace(/^./, (c) => c.toUpperCase()),
+    intent: found.intent,
+    confidence: found.confidence,
+    routeAction: 'auto',
+    reply: found.reply,
+    action: found.action,
+    latencyMs: Math.round(performance.now() - t0),
+  };
+}

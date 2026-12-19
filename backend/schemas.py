@@ -1,0 +1,80 @@
+from typing import Any, Literal
+from pydantic import BaseModel, Field
+
+
+class TextMessageRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
+class TranscriptEditRequest(BaseModel):
+    edited_text: str = Field(..., min_length=1, max_length=2000)
+
+
+class OperatorLoginRequest(BaseModel):
+    pin: str | None = Field(default=None, min_length=1, max_length=64)
+    email: str | None = Field(default=None, min_length=3, max_length=160)
+    password: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+class OperatorReplyRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+
+
+class CreateSessionRequest(BaseModel):
+    customer_alias: str | None = Field(default=None, max_length=80)
+
+
+class MessageOut(BaseModel):
+    id: str
+    session_id: str
+    sender: Literal["customer", "ai_agent", "operator"]
+    input_type: Literal["voice", "text"]
+    raw_text: str
+    normalized_text: str | None = None
+    edited_text: str | None = None
+    department: str | None = None
+    probability: float | None = None
+    all_scores: dict[str, float] | None = None
+    action: Literal["auto", "human"] | None = None
+    stt_ms: int | None = None
+    route_ms: int | None = None
+    created_at: str
+
+
+class SessionOut(BaseModel):
+    id: str
+    customer_alias: str
+    status: Literal["active", "escalated", "resolved"]
+    control_mode: Literal["ai", "human"]
+    department: str | None = None
+    fraud_flag: bool
+    live_resume: str
+    is_seeded: bool
+    created_at: str
+    updated_at: str
+
+
+class SessionDetailOut(SessionOut):
+    messages: list[MessageOut] = Field(default_factory=list)
+
+
+class TurnResponse(BaseModel):
+    customer_message: MessageOut
+    ai_message: MessageOut | None = None
+    session: SessionOut
+
+
+class AuditEventOut(BaseModel):
+    id: str
+    session_id: str
+    actor: str
+    event_type: str
+    details: dict[str, Any]
+    created_at: str
+
+
+class HealthOut(BaseModel):
+    status: str
+    offline_only: bool
+    adapters: dict[str, str]
+    db_path: str

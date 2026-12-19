@@ -22,3 +22,15 @@ records/
 .venv-tts/
 synthetic/
 colab/
+
+# website
+# Python / Backend
+*.py[cod]
+backend/data/
+# Frontend / Node
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+*.local
+# Voice recordings & secrets (per Agent.md)
+*.webm
