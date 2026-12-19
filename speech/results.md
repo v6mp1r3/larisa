@@ -67,9 +67,28 @@ Measured on 19 December 2026 on a MacBook with M1 Pro, offline.
 - For cut-off words such as `servi[ciului]`, both the short and the full form are accepted.
 - FraPiz writes numbers as words, which costs it points on the 68 clips with digits.
 
+## Training Whisper on mixed speech
+
+`speech/train_whisper.py`, free Colab T4. Only the decoder is trained (LoRA, 2.1 of 811 million numbers, an 8.5 MB file). Training data: voices p01 and p03, 1,022 synthetic clips (Supertonic 3), 347 plain Romanian clips.
+
+Fair test: voice p02, never trained on, in 4 rounds. In each round the scored phrases (and near copies) were left out of training.
+
+| Setup | Words wrong, mixed | Characters wrong | Russian words right | Words wrong, plain Romanian (150 clips) |
+|---|---|---|---|---|
+| Original Whisper | 74.0% | 50.2% | 1% | 21.5% |
+| Trained on real recordings only | 37.2% | 19.4% | 74% | 17.4% |
+| Trained, with synthetic speech | 36.2% | 18.4% | 76% | 21.2% (final model: 17.7%) |
+| Previous demo: FraPiz + Parakeet | 31.3% | 24.1% | 35% | 30.0% |
+| **New demo: all three combined** | **25.4%** | **18.2%** | 55% | **17.9%** |
+
+Right department on p02: 76.5% before, 79.1% now (88 and 91 of 115, too close to call a proven gain). Automatic: 57% with 5 mistakes in 65.
+
+- Synthetic speech helped only a little.
+- The combination rule was chosen on p02, so expect a somewhat worse result on new voices.
+- The final model in the demo also trained on p02. **Our three voices can no longer be used to test it.** Only new people can.
+
 ## Conclusion
 
-- Single models mostly write a whole sentence in one language. Combining one that hears Romanian well (FraPiz) with one that writes Russian correctly (Parakeet) makes up for part of this.
-- **Working setup for the demo: Parakeet + FraPiz**, with the router also trained on imperfect transcripts. About 74% against 83% from exact text, without training any speech model.
-- Training a speech model can still close part of the remaining gap of about 9 points. Suggested model: original Whisper turbo, the most accurate on the Moldovan accent, with Bayesian LoRA. Backup: Parakeet.
+- **Setup in the demo: trained Whisper + FraPiz + Parakeet.** For plain Romanian it uses trained Whisper alone.
+- About 1 in 4 words of mixed speech is still wrong.
 - FraPiz was trained on non-commercial recordings: fine for the demo, not for a bank product.

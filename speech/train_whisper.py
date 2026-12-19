@@ -30,7 +30,7 @@ from speech.models import MODELS, RATE
 from speech.score import clean, errors, rompar_errors
 
 CACHE = Path("out/encoder")
-ADAPTER = Path("out/whisper-mixed")
+ADAPTER = Path("speech/whisper-mixed")
 ROMPAR = "~/.cache/huggingface/hub/datasets--avramandrei--rompar/snapshots/*/data/test-*.parquet"
 DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 

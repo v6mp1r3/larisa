@@ -13,3 +13,16 @@ from speech.polish import polish
 ])
 def test_polish(text, also, expected):
     assert polish(text, also) == expected
+
+
+def test_combine():
+    from speech.polish import combine
+
+    assert combine("vreau să închid contu.", "Vreau să închid contul.", "") == "Vreau să închid contul."  # plain Romanian
+    assert combine("mi s-au luat denghi doi raza.", "Mi s-au luat деньги два раза.", "") == "Mi s-au luat деньги doi раза."  # doi/два: too different
+
+
+def test_endless_repetition_is_noticed():
+    from speech.transcribe import is_stuck
+
+    assert is_stuck("Vreau o карта zi zi zi zi zi zi zi") and not is_stuck("nu, nu, nu vreau asta deloc")

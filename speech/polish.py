@@ -79,7 +79,9 @@ def match_positions(first, second):
     return [sorted(k for k, n in h.items() if n >= len(a[k]) / 2) for h in hits]
 
 
-def polish(text: str, also: str = "") -> str:
+def polish(text: str, also: str = "", trusted: bool = False) -> str:
+    """trusted: `also` comes from our trained Whisper, which knows Russian words well. Then its word
+    wins even if FraPiz wrote real Romanian words there ("raza" for "раза")."""
     pieces = re.findall(r"\w+(?:-\w+)*|[^\w\s]", text)
     at = [k for k, p in enumerate(pieces) if re.match(r"\w", p)]
     words, other = [pieces[k] for k in at], re.findall(r"\w+", also)
@@ -89,8 +91,8 @@ def polish(text: str, also: str = "") -> str:
             word = word.lower()
             if not span or done & set(span) or not is_cyrillic(word) or word not in RUSSIAN:
                 continue
-            strange = any(clean(words[k]) not in ROMANIAN for k in span)
-            if strange and difference(" ".join(words[k] for k in span), word) <= MAX_DIFFERENCE:
+            strange = trusted or any(clean(words[k]) not in ROMANIAN for k in span)
+            if strange and difference("".join(words[k] for k in span), word) <= MAX_DIFFERENCE:
                 new[span[0]] = word
                 for k in span[1:]:
                     new[k] = ""
@@ -99,3 +101,10 @@ def polish(text: str, also: str = "") -> str:
         pieces[k] = word
     line = re.sub(r"\s+([,.?!;:])", r"\1", " ".join(p for p in pieces if p))
     return line[:1].upper() + line[1:]
+
+
+def combine(frapiz: str, whisper: str, parakeet: str) -> str:
+    """Best readable text from three models: trained Whisper alone for plain Romanian, else a merge."""
+    if not re.search("[а-яё]", whisper, re.I):
+        return whisper or frapiz or parakeet
+    return polish(polish(frapiz, whisper, trusted=True), parakeet) if frapiz else whisper

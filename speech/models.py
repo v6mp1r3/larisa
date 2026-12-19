@@ -17,7 +17,7 @@ MODELS = {
     "parakeet": "nvidia/parakeet-tdt-0.6b-v3",
     "mixed": "openai/whisper-large-v3-turbo",  # plus our trained layers from speech/train_whisper.py
 }
-ADAPTER = Path(__file__).resolve().parent.parent / "out" / "whisper-mixed"
+ADAPTER = Path(__file__).resolve().parent / "whisper-mixed"
 
 
 def add_trained_layers(model):

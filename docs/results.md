@@ -30,7 +30,7 @@ On the never-used voice, half of the messages were handled automatically, with 4
 | Original Whisper | 76% | 18% |
 | FraPiz (Whisper tuned on Moldovan lessons) | 45% | 25% |
 | Our merge of two models | 35% (40% on the third voice) | 25% |
-| Whisper trained by us, first test (second voice, unseen phrases) | 37% (original Whisper: 74%) | 17.4% (original: 21.5%, on 150 clips) |
+| **New demo: our trained Whisper + both models** (second voice, unseen phrases) | **25%** (same voice before: 31%) | **18%** (same 150 clips before: 30%) |
 
 Mixed speech: 408 recordings, 3 voices; the merge was measured on 271 of them. Plain Romanian: 643 clips from the Moldovan Parliament.
 
@@ -55,4 +55,3 @@ Mixed speech: 408 recordings, 3 voices; the merge was measured on 271 of them. P
 - [ ] 60 messages in people's own words, for choosing settings
 - [ ] 200 messages from at least 10 new people, for the one final test
 - [ ] A closed model on the same 200 messages, for comparison
-- [ ] Final numbers for the trained Whisper
