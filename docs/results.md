@@ -21,6 +21,8 @@ A person speaks in Romanian mixed with Russian. The system writes it down, picks
 
 On the never-used voice, half of the messages were handled automatically, with 4 mistakes in 58. The rest went to a human.
 
+**Real text, not written by AI:** on 58 random critical reviews of Moldovan bank apps (App Store, public), the router was right on 50. It was sure about 37 of them and made no mistake there. Almost all reviews are about apps, so always answering "app" would score 51. This shows it copes with real language; it does not prove accuracy. Labels: one person's judgement (Claude), set before seeing the answers.
+
 ## 2. Transcript: how many words are wrong?
 
 | Setup | Mixed speech | Plain Moldovan Romanian |
@@ -28,7 +30,7 @@ On the never-used voice, half of the messages were handled automatically, with 4
 | Original Whisper | 76% | 18% |
 | FraPiz (Whisper tuned on Moldovan lessons) | 45% | 25% |
 | Our merge of two models | 35% (40% on the third voice) | 25% |
-| **Whisper trained by us** | *running* | *running* |
+| Whisper trained by us, first test (second voice, unseen phrases) | 37% (original Whisper: 74%) | 17.4% (original: 21.5%, on 150 clips) |
 
 Mixed speech: 408 recordings, 3 voices; the merge was measured on 271 of them. Plain Romanian: 643 clips from the Moldovan Parliament.
 
