@@ -7,12 +7,20 @@ import {
   type ChatMessage,
   type SendMessageInput,
 } from './components/LarisaWidget';
+import { OperatorView } from './components/OperatorView';
 import { Products } from './components/Products';
 import { RateStrip } from './components/RateStrip';
 import { TryBand } from './components/TryBand';
 import { PRODUCTS } from './data/products';
-import { OperatorPortal } from './operator/OperatorPortal';
-import { makeDemoBlob, sendToLarisaBackend } from './services/larisaBackend';
+import {
+  connectCustomerSocket,
+  editMessageTranscript,
+  LARISA_CONFIG,
+  LarisaApiError,
+  makeDemoBlob,
+  onCustomerSessionReady,
+  sendToLarisaBackend,
+} from './services/larisaBackend';
 
 const WELCOME: ChatMessage = {
   id: 0,
@@ -30,10 +38,70 @@ function PublicBankSite() {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [humanMode, setHumanMode] = useState(false);
 
   const idRef = useRef(1);
   const busyRef = useRef(false);
+  const seenOperatorMsgIds = useRef(new Set<string>());
   const nid = () => idRef.current++;
+
+  useEffect(() => {
+    const onPop = () => setRoutePath(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    return onCustomerSessionReady((session) => {
+      setSessionId(session.id);
+      setHumanMode(session.control_mode === 'human');
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!sessionId) return undefined;
+    return connectCustomerSocket(sessionId, (payload) => {
+      if (payload.session) {
+        setHumanMode(payload.session.control_mode === 'human');
+      }
+      if (payload.event === 'operator_joined') {
+        setMessages((m) => [
+          ...m,
+          {
+            id: nid(),
+            role: 'system',
+            text: 'Un operator uman a preluat conversația.',
+          },
+        ]);
+      } else if (payload.event === 'operator_left') {
+        setMessages((m) => [
+          ...m,
+          {
+            id: nid(),
+            role: 'system',
+            text: 'Conversația a revenit la asistentul AI Larisa.',
+          },
+        ]);
+      } else if (payload.event === 'operator_message' && payload.message) {
+        if (seenOperatorMsgIds.current.has(payload.message.id)) return;
+        seenOperatorMsgIds.current.add(payload.message.id);
+        const text = payload.message.raw_text;
+        setMessages((m) => [...m, { id: nid(), role: 'operator', text }]);
+      }
+    });
+  }, [sessionId]);
+
+  const navigate = (path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+      setRoutePath(path);
+    }
+  };
+
+  if (routePath.startsWith('/operator')) {
+    return <OperatorView onBackToCustomer={() => navigate('/')} />;
+  }
 
   const go = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -53,37 +121,110 @@ function PublicBankSite() {
     setBusy(true);
     setOpen(true);
 
-    const isVoice = audioBlob != null || voicePhrase != null;
+    const isVoiceUi = audioBlob != null || voicePhrase != null;
+    const initialUserText = audioBlob != null ? null : (voicePhrase ?? text ?? '');
     const uid = nid();
     setMessages((m) => [
       ...m,
-      { id: uid, role: 'user', voice: isVoice, text: isVoice ? null : (text ?? '') },
+      { id: uid, role: 'user', voice: isVoiceUi, text: initialUserText },
     ]);
 
     try {
-      const resolvedBlob = audioBlob ?? (voicePhrase != null ? makeDemoBlob(voicePhrase) : null);
+      const resolvedBlob =
+        audioBlob ??
+        (voicePhrase != null && LARISA_CONFIG.useMock ? makeDemoBlob(voicePhrase) : null);
       const res = await sendToLarisaBackend({
-        audioBlob: isVoice ? resolvedBlob : null,
-        text: isVoice ? '' : (text ?? ''),
+        audioBlob: resolvedBlob,
+        text: audioBlob != null ? '' : (voicePhrase ?? text ?? ''),
       });
-      setMessages((m) =>
-        m
-          .map((x) => (x.id === uid ? { ...x, text: res.rawTranscript } : x))
-          .concat({ id: nid(), role: 'larisa', text: res.reply, action: res.action }),
-      );
-    } catch {
+      setMessages((m) => {
+        const updated = m.map((x) =>
+          x.id === uid
+            ? {
+                ...x,
+                text: res.rawTranscript,
+                meta: {
+                  backendId: res.messageId,
+                  normalizedText: res.normalizedText,
+                  department: res.intent,
+                  confidence: res.confidence,
+                  allScores: res.allScores,
+                  routeAction: res.routeAction,
+                  sttMs: res.sttMs,
+                  routeMs: res.routeMs,
+                },
+              }
+            : x,
+        );
+        if (res.reply != null) {
+          return updated.concat({
+            id: nid(),
+            role: 'larisa',
+            text: res.reply,
+            action: res.action,
+          });
+        }
+        return updated;
+      });
+    } catch (err) {
+      const errMsg =
+        err instanceof LarisaApiError && err.status === 422
+          ? 'Nu am detectat voce clară în înregistrare. Încearcă din nou sau scrie mesajul.'
+          : 'Ceva nu a mers la conectarea cu serverul local. Verifică dacă backend-ul rulează pe portul 8000.';
       setMessages((m) =>
         m
           .map((x) => (x.id === uid ? { ...x, text: x.text ?? '…' } : x))
           .concat({
             id: nid(),
             role: 'larisa',
-            text: 'Ceva nu a mers. Încearcă din nou, te rog.',
+            text: errMsg,
             action: null,
           }),
       );
     }
 
+    busyRef.current = false;
+    setBusy(false);
+  };
+
+  const handleEditTranscript = async (chatId: number, backendId: string, editedText: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const res = await editMessageTranscript(backendId, editedText);
+      setMessages((m) => {
+        const updated = m.map((x) =>
+          x.id === chatId
+            ? {
+                ...x,
+                text: res.rawTranscript,
+                meta: {
+                  backendId: res.messageId,
+                  normalizedText: res.normalizedText,
+                  department: res.intent,
+                  confidence: res.confidence,
+                  allScores: res.allScores,
+                  routeAction: res.routeAction,
+                  sttMs: res.sttMs,
+                  routeMs: res.routeMs,
+                },
+              }
+            : x,
+        );
+        if (res.reply != null) {
+          return updated.concat({
+            id: nid(),
+            role: 'larisa',
+            text: res.reply,
+            action: res.action,
+          });
+        }
+        return updated;
+      });
+    } catch {
+      pushLarisa('Nu am putut actualiza transcrierea. Încearcă din nou.');
+    }
     busyRef.current = false;
     setBusy(false);
   };
@@ -103,9 +244,21 @@ function PublicBankSite() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-muted">
           <span>© Nistru Banca · Bancă fictivă, creată pentru hackathon. Nicio dată reală.</span>
-          <span className="flex items-center gap-2">
-            <ILock size={13} /> Larisa rulează 100% local · 0 API-uri externe
-          </span>
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-2">
+              <ILock size={13} /> Larisa rulează 100% local · 0 API-uri externe
+            </span>
+            <a
+              href="/operator"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/operator');
+              }}
+              className="font-semibold text-ruby hover:underline"
+            >
+              Consolă operator →
+            </a>
+          </div>
         </div>
       </footer>
       <LarisaWidget
@@ -113,8 +266,10 @@ function PublicBankSite() {
         setOpen={setOpen}
         messages={messages}
         busy={busy}
+        humanMode={humanMode}
         onSend={handleSend}
         onFollow={pushLarisa}
+        onEditTranscript={handleEditTranscript}
       />
     </div>
   );
