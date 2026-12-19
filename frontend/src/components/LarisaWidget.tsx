@@ -9,12 +9,24 @@ import {
 } from '../services/larisaBackend';
 import { IClose, IMic, ISend, IStop, LarisaAvatar } from './Icons';
 
+export interface MessageMeta {
+  backendId?: string;
+  normalizedText?: string;
+  department?: string;
+  confidence?: number;
+  allScores?: Record<string, number> | null;
+  routeAction?: 'auto' | 'human' | null;
+  sttMs?: number | null;
+  routeMs?: number | null;
+}
+
 export interface ChatMessage {
   id: number;
-  role: 'user' | 'larisa';
+  role: 'user' | 'larisa' | 'operator' | 'system';
   voice?: boolean;
   text: string | null;
   action?: LarisaAction | null;
+  meta?: MessageMeta;
 }
 
 export interface SendMessageInput {
@@ -65,13 +77,43 @@ function InfoCard({ payload, onFollow }: InfoCardProps) {
 
 interface BubbleProps {
   m: ChatMessage;
+  busy: boolean;
   onFollow: (text: string) => void;
+  onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
 }
 
-function Bubble({ m, onFollow }: BubbleProps) {
-  if (m.role === 'user') {
+function Bubble({ m, busy, onFollow, onEditTranscript }: BubbleProps) {
+  const [showInspector, setShowInspector] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState(m.text ?? '');
+
+  useEffect(() => {
+    setEditDraft(m.text ?? '');
+  }, [m.text]);
+
+  if (m.role === 'system') {
     return (
-      <div className="flex justify-end">
+      <div className="rounded-xl border border-line bg-warm px-3 py-2 text-center text-[12px] font-medium text-muted">
+        {m.text}
+      </div>
+    );
+  }
+
+  if (m.role === 'user') {
+    const meta = m.meta;
+    const sortedScores = meta?.allScores
+      ? Object.entries(meta.allScores).sort((a, b) => b[1] - a[1])
+      : [];
+
+    const submitEdit = async () => {
+      const next = editDraft.trim();
+      if (!next || !meta?.backendId || !onEditTranscript) return;
+      setEditing(false);
+      await onEditTranscript(m.id, meta.backendId, next);
+    };
+
+    return (
+      <div className="flex flex-col items-end">
         <div className="msg u" style={{ maxWidth: '86%' }}>
           {m.voice && (
             <span className="mr-1.5 inline-block align-[-2px] opacity-80">
@@ -87,6 +129,112 @@ function Bubble({ m, onFollow }: BubbleProps) {
           ) : (
             m.text
           )}
+        </div>
+
+        {meta?.department && m.text != null && (
+          <div className="mt-1 flex max-w-[88%] flex-wrap items-center justify-end gap-1.5 text-[11px] text-muted">
+            <span
+              className={`f-mono rounded px-1.5 py-0.5 font-semibold ${
+                meta.department === 'FRAUD'
+                  ? 'bg-ruby text-white'
+                  : meta.routeAction === 'human'
+                    ? 'bg-amber-100 text-amber-900'
+                    : 'bg-warm text-ink'
+              }`}
+            >
+              {meta.department} · {Math.round((meta.confidence ?? 0) * 100)}%
+            </span>
+            {sortedScores.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowInspector((v) => !v)}
+                className="underline decoration-line hover:text-ruby"
+              >
+                {showInspector ? 'Ascunde' : 'Detalii'}
+              </button>
+            )}
+            {meta.backendId && onEditTranscript && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setEditing((v) => !v)}
+                className="underline decoration-line hover:text-ruby disabled:opacity-40"
+              >
+                Corectează
+              </button>
+            )}
+          </div>
+        )}
+
+        {editing && meta?.backendId && (
+          <div className="mt-1.5 flex w-[88%] items-center gap-1.5 rounded-xl border border-line bg-warm p-1.5">
+            <input
+              value={editDraft}
+              onChange={(e) => setEditDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void submitEdit();
+                if (e.key === 'Escape') setEditing(false);
+              }}
+              className="min-w-0 flex-1 rounded-lg bg-white px-2.5 py-1 text-[12.5px] outline-none ring-1 ring-line focus:ring-ruby"
+              aria-label="Corectează transcrierea"
+            />
+            <button
+              type="button"
+              onClick={() => void submitEdit()}
+              disabled={!editDraft.trim() || busy}
+              className="rounded-lg bg-ruby px-2.5 py-1 text-[11.5px] font-bold text-white disabled:opacity-40"
+            >
+              Salvează
+            </button>
+          </div>
+        )}
+
+        {showInspector && meta && (
+          <div className="mt-1.5 w-[88%] rounded-xl border border-line bg-warm p-2.5 text-[11.5px]">
+            {meta.normalizedText && (
+              <div className="mb-1.5 border-b border-line pb-1.5">
+                <span className="font-semibold text-muted">Normalizat: </span>
+                <span className="f-mono text-ink">{meta.normalizedText}</span>
+              </div>
+            )}
+            <div className="mb-1.5 flex flex-wrap gap-2 text-[11px] text-muted">
+              <span>Acțiune: <b className="text-ink">{meta.routeAction ?? 'auto'}</b></span>
+              {meta.sttMs != null && <span>STT: <b className="f-mono text-ink">{meta.sttMs} ms</b></span>}
+              {meta.routeMs != null && <span>Route: <b className="f-mono text-ink">{meta.routeMs} ms</b></span>}
+            </div>
+            {sortedScores.length > 0 && (
+              <div className="space-y-1">
+                {sortedScores.slice(0, 4).map(([dept, score]) => (
+                  <div key={dept} className="flex items-center justify-between gap-2">
+                    <span className="f-mono text-[11px]">{dept}</span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                      <div
+                        className="h-full bg-ruby"
+                        style={{ width: `${Math.max(3, Math.round(score * 100))}%` }}
+                      />
+                    </div>
+                    <span className="f-mono w-9 text-right text-[11px]">{Math.round(score * 100)}%</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (m.role === 'operator') {
+    return (
+      <div className="flex items-start gap-2">
+        <div className="grid h-7 w-7 flex-none place-items-center rounded-full bg-ink text-[11px] font-bold text-white">
+          OP
+        </div>
+        <div className="min-w-0 max-w-[86%]">
+          <div className="mb-0.5 text-[10.5px] font-bold uppercase tracking-wider text-ruby">
+            Operator uman · Nistru Banca
+          </div>
+          <div className="msg l border border-ruby/25 bg-warm">{m.text}</div>
         </div>
       </div>
     );
@@ -140,8 +288,10 @@ interface LarisaWidgetProps {
   setOpen: (open: boolean) => void;
   messages: ChatMessage[];
   busy: boolean;
+  humanMode?: boolean;
   onSend: (input: SendMessageInput) => Promise<void>;
   onFollow: (text: string) => void;
+  onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
 }
 
 export function LarisaWidget({
@@ -149,8 +299,10 @@ export function LarisaWidget({
   setOpen,
   messages,
   busy,
+  humanMode = false,
   onSend,
   onFollow,
+  onEditTranscript,
 }: LarisaWidgetProps) {
   const [mic, setMic] = useState<'idle' | 'listening' | 'processing'>('idle');
   const [draft, setDraft] = useState('');
@@ -194,20 +346,20 @@ export function LarisaWidget({
     };
   }, []);
 
-  const startRealCapture = async () => {
+  const startRealCapture = async (): Promise<boolean> => {
     chunksRef.current = [];
     if (
       typeof navigator === 'undefined' ||
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === 'undefined'
     ) {
-      return;
+      return LARISA_CONFIG.useMock;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (cancelledRef.current) {
         stream.getTracks().forEach((track) => track.stop());
-        return;
+        return false;
       }
       streamRef.current = stream;
       const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -221,23 +373,24 @@ export function LarisaWidget({
         }
       };
       recorder.start();
+      return true;
     } catch {
-      // Permission denied or microphone unavailable: keep listening UI active with simulated demo fallback.
       mediaRecorderRef.current = null;
       stopStreamTracks();
+      return LARISA_CONFIG.useMock;
     }
   };
 
-  const stopCaptureAndBuildBlob = (fallbackPhrase: string): Promise<LarisaAudioBlob> => {
+  const stopCaptureAndBuildBlob = (fallbackPhrase: string): Promise<LarisaAudioBlob | null> => {
     const recorder = mediaRecorderRef.current;
     mediaRecorderRef.current = null;
 
     if (!recorder || recorder.state === 'inactive') {
       stopStreamTracks();
-      return Promise.resolve(makeDemoBlob(fallbackPhrase));
+      return Promise.resolve(LARISA_CONFIG.useMock ? makeDemoBlob(fallbackPhrase) : null);
     }
 
-    return new Promise<LarisaAudioBlob>((resolve) => {
+    return new Promise<LarisaAudioBlob | null>((resolve) => {
       recorder.onstop = () => {
         const mime = recorder.mimeType || 'audio/webm';
         const recorded = new Blob(chunksRef.current, { type: mime }) as LarisaAudioBlob;
@@ -245,7 +398,7 @@ export function LarisaWidget({
         stopStreamTracks();
 
         if (recorded.size === 0) {
-          resolve(makeDemoBlob(fallbackPhrase));
+          resolve(LARISA_CONFIG.useMock ? makeDemoBlob(fallbackPhrase) : null);
           return;
         }
         if (LARISA_CONFIG.useMock) {
@@ -263,14 +416,24 @@ export function LarisaWidget({
     if (mic === 'idle') {
       cancelledRef.current = false;
       setMic('listening');
-      await startRealCapture();
+      const ok = await startRealCapture();
+      if (!ok) {
+        setMic('idle');
+        onFollow(
+          'Microfonul nu este disponibil sau permisiunea a fost refuzată în browser. Poți scrie mesajul sau alege un exemplu.',
+        );
+      }
       return;
     }
 
     const fallbackPhrase = DEMO_PHRASES[micCount.current++ % DEMO_PHRASES.length];
     setMic('processing');
     const audioBlob = await stopCaptureAndBuildBlob(fallbackPhrase);
-    await onSend({ audioBlob });
+    if (audioBlob) {
+      await onSend({ audioBlob });
+    } else {
+      onFollow('Înregistrarea a fost prea scurtă. Încearcă din nou sau scrie mesajul.');
+    }
     setMic('idle');
   };
 
@@ -314,7 +477,7 @@ export function LarisaWidget({
 
   return (
     <div
-      className="widget fixed bottom-3 right-3 z-[58] h-[min(660px,calc(100vh-6rem))] w-[calc(100vw-1.5rem)] sm:bottom-5 sm:right-5 sm:w-[400px]"
+      className="widget fixed bottom-3 right-3 z-[58] h-[min(660px,calc(100vh-6rem))] w-[calc(100vw-1.5rem)] sm:bottom-5 sm:right-5 sm:w-[410px]"
       role="dialog"
       aria-label="Larisa, asistent bancar"
     >
@@ -323,7 +486,8 @@ export function LarisaWidget({
         <div className="min-w-0 flex-1">
           <div className="f-head text-[19px] font-bold leading-tight">Larisa</div>
           <div className="mt-0.5 flex items-center gap-2 text-[12px] text-white/75">
-            <i className="sdot" /> AI Local · Suveran
+            <i className="sdot" />
+            {humanMode ? 'Operator uman conectat · Live' : 'AI Local · Suveran'}
           </div>
         </div>
         <button
@@ -338,7 +502,13 @@ export function LarisaWidget({
 
       <div className="scroll-thin flex-1 space-y-3 overflow-y-auto p-4">
         {messages.map((m) => (
-          <Bubble key={m.id} m={m} onFollow={onFollow} />
+          <Bubble
+            key={m.id}
+            m={m}
+            busy={busy}
+            onFollow={onFollow}
+            onEditTranscript={onEditTranscript}
+          />
         ))}
         {messages.length <= 1 && (
           <ChipList onPick={(p) => void onSend({ voicePhrase: p })} disabled={ui !== 'idle'} />
@@ -380,7 +550,7 @@ export function LarisaWidget({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') sendText();
               }}
-              placeholder="Vorbește sau scrie un mesaj…"
+              placeholder={humanMode ? 'Scrie operatorului…' : 'Vorbește sau scrie un mesaj…'}
               aria-label="Mesaj pentru Larisa"
             />
             <button

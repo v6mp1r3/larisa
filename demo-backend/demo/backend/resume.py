@@ -24,8 +24,8 @@ _DEPARTMENT_REPLIES = {
         "Vă putem ghida pentru resetarea parolei, deblocarea accesului sau verificarea codului SMS."
     ),
     "ACCOUNT": (
-        "Cererea a fost direcționată către departamentul Conturi și Extrase (ACCOUNT). "
-        "Puteți solicita extrase de cont, actualizarea datelor personale sau informații despre depozite."
+        "Cererea a fost direcționată către departamentul Conturi, Depozite și Curs Valutar (ACCOUNT). "
+        "Puteți solicita extrase de cont, deschiderea unui depozit, cursul valutar sau actualizarea datelor."
     ),
     "NONE": (
         "Acest mesaj nu pare să fie legat de serviciile băncii. "

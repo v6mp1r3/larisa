@@ -1,9 +1,14 @@
+import inspect
 import math
 import os
 import re
+import sys
 import unicodedata
 import wave
+from pathlib import Path
 from typing import Callable
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 DEPARTMENTS = (
     "CARD",
@@ -21,6 +26,10 @@ _STUB_WORD_MAP = {
     "kartocika": "карточка",
     "cartocica": "карточка",
     "karta": "карта",
+    "nalisca": "наличка",
+    "nalișca": "наличка",
+    "spravca": "справка",
+    "spravcă": "справка",
     "prilojenie": "приложение",
     "paroli": "пароль",
     "dengi": "деньги",
@@ -30,6 +39,9 @@ _STUB_WORD_MAP = {
     "sciot": "счёт",
     "srocino": "срочно",
     "korocie": "короче",
+    "otpusk": "отпуск",
+    "straf": "штраф",
+    "ștraf": "штраф",
 }
 
 _STUB_KEYWORDS: dict[str, tuple[str, ...]] = {
@@ -41,15 +53,18 @@ _STUB_KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
     "CARD": (
         "карточка", "карта", "card", "bancomat", "пин-код", "pin",
-        "бесконтакт", "лимит", "blocat", "pierdut", "expir",
+        "бесконтакт", "лимит", "blocat", "blochez", "pierdut", "furat",
+        "expir", "наличка", "numerar", "retrag", "scot", "cashback",
     ),
     "CREDIT": (
         "кредит", "credit", "ипотека", "ipotec", "взнос", "рассрочка",
-        "процент", "досрочно", "пеня", "rată", "rata", "împrumut", "pogasesc",
+        "процент", "досрочно", "пеня", "rată", "rata", "împrumut",
+        "imprumut", "pogasesc", "adeverin", "salariu",
     ),
     "TRANSFER": (
-        "перевод", "transfer", "платёж", "plata", "iban", "зарплата",
-        "salariu", "комиссия", "возврат", "квитанция", "автоплатёж", "trimis",
+        "перевод", "transfer", "платёж", "plata", "plăți", "plati", "iban",
+        "зарплата", "комиссия", "возврат", "квитанция", "автоплатёж",
+        "trimis", "factur", "recurent", "între conturi", "intre conturi",
     ),
     "APP": (
         "приложение", "aplicaț", "aplicat", "пароль", "parol", "sms",
@@ -58,7 +73,9 @@ _STUB_KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
     "ACCOUNT": (
         "счёт", "cont", "выписка", "extras", "паспорт", "buletin",
-        "фамилия", "депозит", "depozit", "доверенность", "справка", "посольств",
+        "фамилия", "депозит", "depozit", "tezaur", "dobând", "doband",
+        "доверенность", "справка", "посольств", "curs", "valutar",
+        "euro", "dolar", "usd", "ron",
     ),
     "HUMAN": (
         "оператор", "operator", "робот", "robot", "жалоба", "plângere",
@@ -95,7 +112,7 @@ def stub_route(text: str) -> dict:
     logits: dict[str, float] = {}
     for dept in DEPARTMENTS:
         hits = sum(1 for kw in _STUB_KEYWORDS[dept] if kw in lowered)
-        logits[dept] = 0.25 + hits * 2.1
+        logits[dept] = 0.25 + hits * 3.0
 
     max_logit = max(logits.values())
     exps = {k: math.exp(v - max_logit) for k, v in logits.items()}
@@ -137,35 +154,49 @@ class PipelineAdapters:
         self.status = {"speech": "stub", "cleanup": "stub", "router": "stub"}
         self._transcribe: Callable[[str], dict] = stub_transcribe
         self._normalize: Callable[[str], str] = stub_normalize
-        self._route: Callable[[str], dict] = stub_route
+        self._route: Callable[..., dict] = stub_route
+        self._route_takes_also = False
 
         if not force_stub:
             self._load_live_modules()
 
     def _load_live_modules(self) -> None:
-        try:
-            from speech import transcribe as live_transcribe  # type: ignore
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.insert(0, str(REPO_ROOT))
 
-            self._transcribe = live_transcribe
-            self.status["speech"] = "live"
-        except Exception:
-            pass
+        for mod_name, attr in (("speech.transcribe", "transcribe"), ("speech", "transcribe")):
+            try:
+                mod = __import__(mod_name, fromlist=[attr])
+                fn = getattr(mod, attr, None)
+                if callable(fn):
+                    self._transcribe = fn
+                    self.status["speech"] = "live"
+                    break
+            except Exception:
+                continue
 
-        try:
-            from cleanup import normalize as live_normalize  # type: ignore
+        for mod_name, attr in (("cleanup.normalize", "normalize"), ("cleanup", "normalize")):
+            try:
+                mod = __import__(mod_name, fromlist=[attr])
+                fn = getattr(mod, attr, None)
+                if callable(fn):
+                    self._normalize = fn
+                    self.status["cleanup"] = "live"
+                    break
+            except Exception:
+                continue
 
-            self._normalize = live_normalize
-            self.status["cleanup"] = "live"
-        except Exception:
-            pass
-
-        try:
-            from router import route as live_route  # type: ignore
-
-            self._route = live_route
-            self.status["router"] = "live"
-        except Exception:
-            pass
+        for mod_name, attr in (("router.route", "route"), ("router", "route")):
+            try:
+                mod = __import__(mod_name, fromlist=[attr])
+                fn = getattr(mod, attr, None)
+                if callable(fn):
+                    self._route = fn
+                    self._route_takes_also = len(inspect.signature(fn).parameters) >= 2
+                    self.status["router"] = "live"
+                    break
+            except Exception:
+                continue
 
     def transcribe(self, wav_path: str) -> dict:
         return self._transcribe(wav_path)
@@ -173,7 +204,9 @@ class PipelineAdapters:
     def normalize(self, text: str) -> str:
         return self._normalize(text)
 
-    def route(self, text: str) -> dict:
+    def route(self, text: str, also: str = "") -> dict:
+        if also and self._route_takes_also:
+            return self._route(text, also)
         return self._route(text)
 
 

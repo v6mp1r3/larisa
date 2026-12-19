@@ -6,7 +6,8 @@ Unzip this package into the root of your repository so `demo/backend/` sits alon
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r demo/requirements.txt
+pip install -r demo-backend/demo/requirements.txt
+cd frontend && npm install && npm run build && cd ..
 ```
 
 Make sure `ffmpeg` is installed on macOS (`brew install ffmpeg`) for browser mic audio conversion.
@@ -15,10 +16,10 @@ Make sure `ffmpeg` is installed on macOS (`brew install ffmpeg`) for browser mic
 
 ```bash
 # Stub mode (for UI development without ML weights)
-DEMO_STUB_MODE=1 uvicorn demo.backend.main:app --host 127.0.0.1 --port 8000 --reload
+DEMO_STUB_MODE=1 PYTHONPATH=demo-backend .venv/bin/uvicorn demo.backend.main:app --host 127.0.0.1 --port 8000 --reload
 
 # Live mode (on Main Mac once speech/, cleanup/, router/ are ready)
-DEMO_STUB_MODE=0 uvicorn demo.backend.main:app --host 127.0.0.1 --port 8000
+DEMO_STUB_MODE=0 PYTHONPATH=demo-backend .venv/bin/uvicorn demo.backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 Interactive OpenAPI docs for the UI teammate: `http://127.0.0.1:8000/docs`
@@ -26,7 +27,7 @@ Interactive OpenAPI docs for the UI teammate: `http://127.0.0.1:8000/docs`
 ## 3. Reset & re-seed before the jury demo
 
 ```bash
-python3 -m demo.backend.db --reset
+PYTHONPATH=demo-backend .venv/bin/python -m demo.backend.db --reset
 ```
 
 ## 4. Environment variables

@@ -18,6 +18,7 @@ export interface LarisaAction {
 
 export interface LarisaAudioBlob extends Blob {
   mockPhrase?: string;
+  isSyntheticDemo?: boolean;
 }
 
 export interface LarisaRequest {
@@ -25,14 +26,89 @@ export interface LarisaRequest {
   text?: string;
 }
 
+export interface BackendMessage {
+  id: string;
+  session_id: string;
+  sender: 'customer' | 'ai_agent' | 'operator';
+  input_type: 'voice' | 'text';
+  raw_text: string;
+  normalized_text?: string | null;
+  edited_text?: string | null;
+  department?: string | null;
+  probability?: number | null;
+  all_scores?: Record<string, number> | null;
+  action?: 'auto' | 'human' | null;
+  stt_ms?: number | null;
+  route_ms?: number | null;
+  created_at: string;
+}
+
+export interface BackendSession {
+  id: string;
+  customer_alias: string;
+  status: 'active' | 'escalated' | 'resolved';
+  control_mode: 'ai' | 'human';
+  department?: string | null;
+  fraud_flag: boolean;
+  live_resume: string;
+  is_seeded: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BackendSessionDetail extends BackendSession {
+  messages: BackendMessage[];
+}
+
+export interface BackendTurnResponse {
+  customer_message: BackendMessage;
+  ai_message: BackendMessage | null;
+  session: BackendSession;
+}
+
 export interface LarisaResponse {
+  messageId?: string;
+  sessionId?: string;
+  session?: BackendSession;
   rawTranscript: string;
   normalizedText: string;
   intent: string;
   confidence: number;
-  reply: string;
+  allScores?: Record<string, number> | null;
+  routeAction?: 'auto' | 'human' | null;
+  fraudFlag?: boolean;
+  sttMs?: number | null;
+  routeMs?: number | null;
+  reply: string | null;
   action: LarisaAction | null;
   latencyMs: number;
+}
+
+export interface CustomerWsPayload {
+  event: 'operator_joined' | 'operator_left' | 'operator_message' | string;
+  session?: BackendSession;
+  message?: BackendMessage;
+}
+
+export interface OperatorWsPayload {
+  event:
+    | 'session_created'
+    | 'message_added'
+    | 'resume_updated'
+    | 'escalation_alert'
+    | 'control_mode_changed'
+    | string;
+  session?: BackendSession;
+  message?: BackendMessage;
+  ai_message?: BackendMessage | null;
+}
+
+export class LarisaApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }
 
 export const FX_BASE: FxRate[] = [
@@ -51,6 +127,7 @@ const stripDia = (s: string) =>
 
 interface Scenario {
   id: string;
+  department: string;
   intent: string;
   confidence: number;
   phrase: string;
@@ -64,11 +141,12 @@ interface Scenario {
 const SCENARIOS: Scenario[] = [
   {
     id: 'block',
-    intent: 'BLOCARE_CARD',
+    department: 'CARD',
+    intent: 'CARD',
     confidence: 0.97,
     phrase: 'Vreau să blochez cardul, l-am pierdut la piață',
     raw: 'vreu să blochez cardu l-am pierdut la piață',
-    normalized: 'Doresc să blochez cardul, deoarece l-am pierdut.',
+    normalized: 'Vreau să blochez cardul, l-am pierdut la piață',
     test: /bloc|pierdut|pierd|furat|furt/,
     reply: 'Îmi pare rău! Dacă ți-ai pierdut cardul, blochează-l cât mai repede. Iată cum:',
     action: {
@@ -85,12 +163,13 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: 'credit',
-    intent: 'CREDIT_FARA_ADEVERINTA',
+    department: 'CREDIT',
+    intent: 'CREDIT',
     confidence: 0.93,
     phrase: 'Îmi trebuie un credit fără spravcă de salariu',
     raw: 'îmi trebuie un credit fără spravcă de salariu',
-    normalized: 'Am nevoie de un credit fără adeverință de salariu.',
-    test: /credit|imprumut|spravc|adeverin/,
+    normalized: 'Îmi trebuie un credit fără справка de salariu',
+    test: /credit|кредит|imprumut|spravc|справк|adeverin/,
     reply: 'Se poate. Îți analizăm încasările, fără adeverință de la angajator. Ofertă orientativă:',
     action: {
       type: 'SHOW_INFO',
@@ -110,12 +189,13 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: 'cash',
-    intent: 'RETRAGERE_NUMERAR_FARA_COMISION',
+    department: 'CARD',
+    intent: 'CARD',
     confidence: 0.91,
     phrase: 'Cum scot nalișca fără procente?',
     raw: 'cum scot nalișca fără procente',
-    normalized: 'Cum pot retrage numerar fără comision?',
-    test: /nalis|numerar|retrag|scot|comision|procent|bancomat/,
+    normalized: 'Cum scot наличка fără procente?',
+    test: /nalis|наличк|numerar|retrag|scot|bancomat/,
     reply: 'Retragi numerarul fără comision de la bancomatele Nistru Banca. Pe scurt:',
     action: {
       type: 'SHOW_INFO',
@@ -131,12 +211,13 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: 'deposit',
-    intent: 'INFORMARE_DEPOZIT',
+    department: 'ACCOUNT',
+    intent: 'ACCOUNT',
     confidence: 0.9,
     phrase: 'Ce dobândă am la Depozit Tezaur?',
     raw: 'ce dobândă am la depozit tezaur',
-    normalized: 'Ce dobândă oferă Depozitul Tezaur?',
-    test: /depozit|dobanda|economis|tezaur/,
+    normalized: 'Ce dobândă am la Depozit Tezaur?',
+    test: /depozit|депозит|dobanda|economis|tezaur/,
     reply: 'Depozit Tezaur are dobânda de 7,25% pe an, plătită lunar:',
     action: {
       type: 'SHOW_INFO',
@@ -155,12 +236,13 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: 'payments',
-    intent: 'INFORMARE_PLATI',
+    department: 'TRANSFER',
+    intent: 'TRANSFER',
     confidence: 0.9,
     phrase: 'Cât costă un transfer între conturi?',
     raw: 'cât costă un transfer între conturi',
-    normalized: 'Care este costul unui transfer între conturi?',
-    test: /plat|transfer|factur|recurent/,
+    normalized: 'Cât costă un transfer între conturi?',
+    test: /plat|плат|transfer|перевод|factur|recurent/,
     reply: 'Transferurile între conturile Nistru Banca costă 0 MDL. Pe scurt:',
     action: {
       type: 'SHOW_INFO',
@@ -176,11 +258,12 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: 'rates',
-    intent: 'CURS_VALUTAR',
+    department: 'ACCOUNT',
+    intent: 'ACCOUNT',
     confidence: 0.92,
     phrase: 'Care e cursul euro azi?',
     raw: 'care e cursul euro azi',
-    normalized: 'Care este cursul valutar al euro astăzi?',
+    normalized: 'Care e cursul euro azi?',
     test: /curs|euro|dolar|usd|ron|lei romanesti/,
     reply: 'Cursurile de azi (demo), cumpărare / vânzare:',
     action: {
@@ -196,12 +279,13 @@ const SCENARIOS: Scenario[] = [
   },
   {
     id: 'card',
-    intent: 'EMITERE_CARD',
+    department: 'CARD',
+    intent: 'CARD',
     confidence: 0.89,
     phrase: 'Cum fac rost de un card Nistru?',
     raw: 'cum fac rost de un card nistru',
-    normalized: 'Cum pot obține un card Nistru?',
-    test: /card/,
+    normalized: 'Cum fac rost de un card Nistru?',
+    test: /card|карт/,
     reply: 'Cardul Nistru se emite online, în câteva minute:',
     action: {
       type: 'SHOW_INFO',
@@ -222,23 +306,129 @@ const SCENARIOS: Scenario[] = [
 
 export const DEMO_PHRASES: string[] = SCENARIOS.slice(0, 3).map((s) => s.phrase);
 
-/**
- * Backend integration switch:
- * Set VITE_LARISA_API_URL in .env (e.g. http://localhost:8000/api/larisa)
- * to route requests to the real local STT + normalization + decision-model API.
- * When empty/unset, the local mock fallback runs automatically.
- */
-const LARISA_API_URL = (import.meta.env.VITE_LARISA_API_URL ?? '').trim();
+const RAW_API_URL = (import.meta.env.VITE_LARISA_API_URL ?? '').trim();
+const API_BASE = RAW_API_URL.replace(/\/api\/larisa\/?$/, '').replace(/\/$/, '');
 
 export const LARISA_CONFIG = {
-  useMock: LARISA_API_URL.length === 0,
-  endpoint: LARISA_API_URL || '/api/larisa',
+  useMock: import.meta.env.VITE_LARISA_USE_MOCK === '1',
+  apiBase: API_BASE,
 };
+
+function apiUrl(path: string): string {
+  return `${LARISA_CONFIG.apiBase}${path}`;
+}
+
+function wsUrl(path: string): string {
+  if (LARISA_CONFIG.apiBase) {
+    return `${LARISA_CONFIG.apiBase.replace(/^http/, 'ws')}${path}`;
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${window.location.host}${path}`;
+}
+
+let currentSessionPromise: Promise<BackendSession> | null = null;
+let currentSessionId: string | null = null;
+const sessionListeners = new Set<(session: BackendSession) => void>();
+
+export function onCustomerSessionReady(cb: (session: BackendSession) => void): () => void {
+  sessionListeners.add(cb);
+  return () => {
+    sessionListeners.delete(cb);
+  };
+}
+
+function notifySession(session: BackendSession): void {
+  currentSessionId = session.id;
+  sessionListeners.forEach((cb) => cb(session));
+}
+
+export async function ensureCustomerSession(forceNew = false): Promise<BackendSession> {
+  if (forceNew) {
+    currentSessionPromise = null;
+    currentSessionId = null;
+  }
+  if (!currentSessionPromise) {
+    currentSessionPromise = fetch(apiUrl('/api/sessions'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({}),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new LarisaApiError(`Session creation failed (${res.status})`, res.status);
+        }
+        const session = (await res.json()) as BackendSession;
+        notifySession(session);
+        return session;
+      })
+      .catch((err) => {
+        currentSessionPromise = null;
+        throw err;
+      });
+  }
+  return currentSessionPromise;
+}
+
+export function getActiveCustomerSessionId(): string | null {
+  return currentSessionId;
+}
 
 export function makeDemoBlob(phrase: string): LarisaAudioBlob {
   const b = new Blob([new Uint8Array(1200)], { type: 'audio/webm' }) as LarisaAudioBlob;
   b.mockPhrase = phrase;
+  b.isSyntheticDemo = true;
   return b;
+}
+
+function matchContextualAction(text: string, department?: string | null): LarisaAction | null {
+  if (!department || department === 'FRAUD' || department === 'HUMAN' || department === 'NONE') {
+    return null;
+  }
+  const clean = stripDia(text);
+  const found = SCENARIOS.find((s) => s.department === department && s.test.test(clean));
+  return found ? found.action : null;
+}
+
+function mapTurnResponse(turn: BackendTurnResponse, totalElapsedMs: number): LarisaResponse {
+  const cm = turn.customer_message;
+  const display = cm.edited_text ?? cm.raw_text;
+  const normalized = cm.normalized_text ?? display;
+  const isAuto = cm.action === 'auto' && !turn.session.fraud_flag;
+  const cardAction = isAuto ? matchContextualAction(`${display} ${normalized}`, cm.department) : null;
+  const backendLatency = (cm.stt_ms ?? 0) + (cm.route_ms ?? 0);
+
+  notifySession(turn.session);
+
+  return {
+    messageId: cm.id,
+    sessionId: turn.session.id,
+    session: turn.session,
+    rawTranscript: display,
+    normalizedText: normalized,
+    intent: cm.department ?? turn.session.department ?? 'HUMAN',
+    confidence: cm.probability ?? 0,
+    allScores: cm.all_scores ?? null,
+    routeAction: cm.action ?? null,
+    fraudFlag: turn.session.fraud_flag,
+    sttMs: cm.stt_ms ?? null,
+    routeMs: cm.route_ms ?? null,
+    reply: turn.ai_message ? turn.ai_message.raw_text : null,
+    action: cardAction,
+    latencyMs: backendLatency > 0 ? backendLatency : totalElapsedMs,
+  };
+}
+
+async function readErrorDetail(res: Response): Promise<string> {
+  try {
+    const data = (await res.json()) as { detail?: string };
+    if (typeof data?.detail === 'string' && data.detail.trim()) {
+      return data.detail;
+    }
+  } catch {
+    // fall through
+  }
+  return `HTTP ${res.status}`;
 }
 
 export async function sendToLarisaBackend({
@@ -251,29 +441,189 @@ export async function sendToLarisaBackend({
   return realLarisaBackend({ audioBlob, text });
 }
 
-async function realLarisaBackend({ audioBlob, text }: LarisaRequest): Promise<LarisaResponse> {
-  const t0 = performance.now();
-  const body = new FormData();
-  if (audioBlob) {
-    const ext = audioBlob.type.includes('ogg') ? 'ogg' : audioBlob.type.includes('mp4') ? 'm4a' : 'webm';
+async function postCustomerTurn(
+  sessionId: string,
+  { audioBlob, text }: LarisaRequest,
+): Promise<Response> {
+  if (audioBlob && !audioBlob.isSyntheticDemo) {
+    const body = new FormData();
+    const ext = audioBlob.type.includes('ogg')
+      ? 'ogg'
+      : audioBlob.type.includes('mp4')
+        ? 'm4a'
+        : audioBlob.type.includes('wav')
+          ? 'wav'
+          : 'webm';
     body.append('audio', audioBlob, `speech.${ext}`);
+    return fetch(apiUrl(`/api/sessions/${sessionId}/voice`), {
+      method: 'POST',
+      credentials: 'include',
+      body,
+    });
   }
-  if (text) {
-    body.append('text', text);
+
+  const finalText = (text || audioBlob?.mockPhrase || '').trim();
+  return fetch(apiUrl(`/api/sessions/${sessionId}/text`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ text: finalText }),
+  });
+}
+
+async function realLarisaBackend(req: LarisaRequest): Promise<LarisaResponse> {
+  const t0 = performance.now();
+  let session = await ensureCustomerSession();
+  let res = await postCustomerTurn(session.id, req);
+
+  if (res.status === 401 || res.status === 403 || res.status === 404) {
+    session = await ensureCustomerSession(true);
+    res = await postCustomerTurn(session.id, req);
   }
-  const res = await fetch(LARISA_CONFIG.endpoint, { method: 'POST', body });
+
   if (!res.ok) {
-    throw new Error(`Larisa backend: HTTP ${res.status}`);
+    const detail = await readErrorDetail(res);
+    throw new LarisaApiError(detail, res.status);
   }
-  const j = (await res.json()) as Partial<LarisaResponse>;
-  return {
-    rawTranscript: j.rawTranscript ?? text ?? '',
-    normalizedText: j.normalizedText ?? j.rawTranscript ?? text ?? '',
-    intent: j.intent ?? 'NECLAR',
-    confidence: j.confidence ?? 0,
-    reply: j.reply ?? '',
-    action: j.action ?? null,
-    latencyMs: j.latencyMs ?? Math.round(performance.now() - t0),
+
+  const turn = (await res.json()) as BackendTurnResponse;
+  return mapTurnResponse(turn, Math.round(performance.now() - t0));
+}
+
+export async function editMessageTranscript(
+  messageId: string,
+  editedText: string,
+): Promise<LarisaResponse> {
+  const t0 = performance.now();
+  const res = await fetch(apiUrl(`/api/messages/${messageId}/transcript`), {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ edited_text: editedText }),
+  });
+  if (!res.ok) {
+    const detail = await readErrorDetail(res);
+    throw new LarisaApiError(detail, res.status);
+  }
+  const turn = (await res.json()) as BackendTurnResponse;
+  return mapTurnResponse(turn, Math.round(performance.now() - t0));
+}
+
+export function connectCustomerSocket(
+  sessionId: string,
+  onEvent: (payload: CustomerWsPayload) => void,
+): () => void {
+  if (LARISA_CONFIG.useMock) {
+    return () => {};
+  }
+  const ws = new WebSocket(wsUrl(`/ws/customer/${sessionId}`));
+  ws.onmessage = (ev) => {
+    try {
+      const data = JSON.parse(ev.data) as CustomerWsPayload;
+      onEvent(data);
+    } catch {
+      // ignore malformed frames
+    }
+  };
+  return () => {
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+      ws.close();
+    }
+  };
+}
+
+/* Operator API client */
+
+export async function operatorLogin(pin: string): Promise<void> {
+  const res = await fetch(apiUrl('/api/operator/login'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ pin }),
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+}
+
+export async function operatorLogout(): Promise<void> {
+  await fetch(apiUrl('/api/operator/logout'), {
+    method: 'POST',
+    credentials: 'include',
+  });
+}
+
+export async function operatorListSessions(): Promise<BackendSession[]> {
+  const res = await fetch(apiUrl('/api/operator/sessions'), {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSession[];
+}
+
+export async function operatorGetSession(sessionId: string): Promise<BackendSessionDetail> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}`), {
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSessionDetail;
+}
+
+export async function operatorTakeover(sessionId: string): Promise<BackendSession> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/takeover`), {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSession;
+}
+
+export async function operatorRelease(sessionId: string): Promise<BackendSession> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/release`), {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendSession;
+}
+
+export async function operatorReply(sessionId: string, text: string): Promise<BackendMessage> {
+  const res = await fetch(apiUrl(`/api/operator/sessions/${sessionId}/reply`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendMessage;
+}
+
+export function connectOperatorSocket(
+  onEvent: (payload: OperatorWsPayload) => void,
+): () => void {
+  const ws = new WebSocket(wsUrl('/ws/operator'));
+  ws.onmessage = (ev) => {
+    try {
+      const data = JSON.parse(ev.data) as OperatorWsPayload;
+      onEvent(data);
+    } catch {
+      // ignore malformed frames
+    }
+  };
+  return () => {
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+      ws.close();
+    }
   };
 }
 
@@ -290,8 +640,9 @@ async function mockLarisaBackend({ audioBlob, text = '' }: LarisaRequest): Promi
     return {
       rawTranscript: t,
       normalizedText: t ? t.charAt(0).toUpperCase() + t.slice(1) : t,
-      intent: 'NECLAR',
+      intent: 'HUMAN',
       confidence: 0.41,
+      routeAction: 'human',
       reply:
         'Nu sunt sigură că te-am înțeles. Mă poți întreba despre credite, carduri, depozite, plăți sau cursul valutar.',
       action: null,
@@ -309,6 +660,7 @@ async function mockLarisaBackend({ audioBlob, text = '' }: LarisaRequest): Promi
     normalizedText: exact ? found.normalized : spoken.trim().replace(/^./, (c) => c.toUpperCase()),
     intent: found.intent,
     confidence: found.confidence,
+    routeAction: 'auto',
     reply: found.reply,
     action: found.action,
     latencyMs: Math.round(performance.now() - t0),

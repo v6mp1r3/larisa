@@ -50,7 +50,9 @@ OPERATOR_PIN = os.getenv("OPERATOR_PIN", "2026")
 CUSTOMER_COOKIE = "bank_customer_session"
 OPERATOR_COOKIE = "bank_operator_auth"
 
-FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+_REPO_FRONTEND_DIST = Path(__file__).resolve().parents[3] / "frontend" / "dist"
+_LOCAL_FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+FRONTEND_DIST = _REPO_FRONTEND_DIST if _REPO_FRONTEND_DIST.parent.exists() else _LOCAL_FRONTEND_DIST
 
 
 def _sign_value(value: str) -> str:
@@ -123,7 +125,7 @@ async def security_headers_middleware(request: Request, call_next):
     response = await call_next(request)
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
-        "connect-src 'self' ws://127.0.0.1:8000 ws://localhost:8000; "
+        "connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; "
         "media-src 'self' blob:; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data: blob:"
@@ -139,6 +141,7 @@ async def _process_customer_turn(
     *,
     input_type: str,
     raw_text: str,
+    also_text: str = "",
     stt_ms: int | None = None,
 ) -> TurnResponse:
     safe_raw = mask_card_numbers(raw_text)
@@ -169,7 +172,7 @@ async def _process_customer_turn(
 
     t0 = time.perf_counter()
     normalized = adapters.normalize(safe_raw)
-    raw_route = adapters.route(normalized)
+    raw_route = adapters.route(normalized, also=also_text)
     route_result, fraud_flag = apply_safety_rules(raw_route)
     route_ms = int((time.perf_counter() - t0) * 1000)
 
@@ -320,6 +323,7 @@ async def post_voice_message(
         safe_unlink(wav_path)
 
     transcript = (stt_out.get("text") or "").strip()
+    also_text = (stt_out.get("also") or "").strip()
     if not transcript:
         raise HTTPException(status_code=422, detail="No speech detected in audio.")
 
@@ -327,6 +331,7 @@ async def post_voice_message(
         session,
         input_type="voice",
         raw_text=transcript,
+        also_text=also_text,
         stt_ms=stt_ms,
     )
 
@@ -366,6 +371,21 @@ async def edit_message_transcript(
     )
     assert updated_msg is not None
 
+    ai_msg: dict | None = None
+    if session["control_mode"] == "ai":
+        reply_text = build_department_reply(
+            route_result["department"],
+            route_result["action"],
+            fraud_flag,
+        )
+        ai_msg = db.add_message(
+            session_id=session_id,
+            sender="ai_agent",
+            input_type="text",
+            raw_text=reply_text,
+            department=route_result["department"],
+        )
+
     new_status = "escalated" if (fraud_flag or route_result["action"] == "human") else "active"
     updated_session = db.update_session_state(
         session_id,
@@ -390,15 +410,16 @@ async def edit_message_transcript(
 
     await ws_manager.broadcast_operator(
         {
-            "event": "resume_updated",
+            "event": "escalation_alert" if new_status == "escalated" else "resume_updated",
             "session": updated_session,
             "message": updated_msg,
+            "ai_message": ai_msg,
         }
     )
 
     return TurnResponse(
         customer_message=MessageOut(**updated_msg),
-        ai_message=None,
+        ai_message=MessageOut(**ai_msg) if ai_msg else None,
         session=SessionOut(**updated_session),
     )
 
@@ -571,4 +592,8 @@ if FRONTEND_DIST.exists():
     def serve_spa(full_path: str):
         if full_path.startswith("api/") or full_path.startswith("ws/"):
             raise HTTPException(status_code=404, detail="Not found.")
+        if full_path:
+            candidate = (FRONTEND_DIST / full_path).resolve()
+            if candidate.is_relative_to(FRONTEND_DIST.resolve()) and candidate.is_file():
+                return FileResponse(str(candidate))
         return FileResponse(str(FRONTEND_DIST / "index.html"))
