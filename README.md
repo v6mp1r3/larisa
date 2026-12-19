@@ -213,7 +213,18 @@ The cost of one person is the [average gross IT salary of 41,289 lei](https://st
 | Maintenance | Half-time specialist (assumption) | 25,600 |
 | **Total** | | **40,500** |
 
-**Capacity.** We measured 1 to 2.5 seconds per message on a MacBook with M1 Pro. The busiest hour would bring about 67 messages, or less than 3 minutes of processing. One computer is enough, and the second is the spare. We have not tested the speed on a Mac mini M4.
+**Capacity and scaling.** On a MacBook with M1 Pro, one model needs about 0.14 seconds for each second of audio. With two large models, a 30-second message would take about 9 seconds. One computer would then process about 200 messages an hour at half of its capacity.
+
+Every computer runs the same models. A small server would keep the messages in a queue and send the next one to the first free computer. When the volume grows, the bank adds a computer without retraining the models. If the queue gets too long, messages go to an operator.
+
+| Bank | Calls per month | Messages in the busiest hour | Computers | Monthly cost (lei) | Cost per call (lei) |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Small | 5,000 | 17 | 1 + 1 spare | 40,500 | 8.1 |
+| **Medium** | **20,000** | **67** | **1 + 1 spare** | **40,500** | **2** |
+| Large, like maib | 59,000 | 197 | 2 + 1 spare | 67,500 | 1.1 |
+| Very large | 150,000 | 500 | 3 + 1 spare | 68,800 | 0.5 |
+
+We assumed one message per call and 10% of the day's calls in the busiest hour. The last two rows include a full-time specialist. The queue is not built yet, and we have not tested the speed on a Mac mini M4 or with several messages at once.
 
 **Compared with an API.** Live transcription costs [$0.017 a minute](https://developers.openai.com/api/docs/models/gpt-live-transcribe.md). For 20,000 messages of 30 seconds, that is about 3,190 lei a month. The computers and electricity cost 2,740 lei. The difference is small, and a simpler API may be cheaper. Both options need development and maintenance, so the advantage of running locally is control, not price.
 
@@ -222,7 +233,7 @@ The cost of one person is the [average gross IT salary of 41,289 lei](https://st
 | Calls per month | Saving needed on each automatic call |
 | --- | --- |
 | 20,000 | At least 72 seconds |
-| 59,000, maib's volume | At least 24 seconds |
+| 59,000, maib's volume | At least 41 seconds |
 
 We assumed that an operator costs 22,300 lei and talks for 110 hours a month. The calculation does not subtract the time lost on messages sent to the wrong department.
 
