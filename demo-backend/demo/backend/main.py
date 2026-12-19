@@ -1,0 +1,574 @@
+import hashlib
+import hmac
+import os
+import secrets
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import (
+    Cookie,
+    FastAPI,
+    File,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from demo.backend import db
+from demo.backend.adapters import adapters
+from demo.backend.audio import AudioConversionError, convert_to_16k_mono_wav, safe_unlink
+from demo.backend.resume import (
+    apply_safety_rules,
+    build_department_reply,
+    mask_card_numbers,
+)
+from demo.backend.schemas import (
+    AuditEventOut,
+    CreateSessionRequest,
+    HealthOut,
+    MessageOut,
+    OperatorLoginRequest,
+    OperatorReplyRequest,
+    SessionDetailOut,
+    SessionOut,
+    TextMessageRequest,
+    TranscriptEditRequest,
+    TurnResponse,
+)
+from demo.backend.ws import ws_manager
+
+SECRET_KEY = os.getenv("DEMO_SECRET_KEY") or secrets.token_hex(32)
+OPERATOR_PIN = os.getenv("OPERATOR_PIN", "2026")
+CUSTOMER_COOKIE = "bank_customer_session"
+OPERATOR_COOKIE = "bank_operator_auth"
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+
+
+def _sign_value(value: str) -> str:
+    sig = hmac.new(SECRET_KEY.encode("utf-8"), value.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{value}.{sig}"
+
+
+def _verify_signed_value(token: str | None) -> str | None:
+    if not token or "." not in token:
+        return None
+    value, sig = token.rsplit(".", 1)
+    expected = hmac.new(SECRET_KEY.encode("utf-8"), value.encode("utf-8"), hashlib.sha256).hexdigest()
+    if hmac.compare_digest(sig, expected):
+        return value
+    return None
+
+
+def _require_operator(operator_token: str | None) -> None:
+    if _verify_signed_value(operator_token) != "operator":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Operator authentication required.",
+        )
+
+
+def _require_customer_or_operator(
+    session_id: str,
+    customer_token: str | None,
+    operator_token: str | None,
+) -> None:
+    if _verify_signed_value(operator_token) == "operator":
+        return
+    if _verify_signed_value(customer_token) == session_id:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied for this session.",
+    )
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    db.init_db()
+    db.seed_demo_sessions()
+    yield
+
+
+app = FastAPI(
+    title="Moldovan Sovereign Bank Router API",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+    ],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Content-Type"],
+)
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "connect-src 'self' ws://127.0.0.1:8000 ws://localhost:8000; "
+        "media-src 'self' blob:; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+async def _process_customer_turn(
+    session: dict,
+    *,
+    input_type: str,
+    raw_text: str,
+    stt_ms: int | None = None,
+) -> TurnResponse:
+    safe_raw = mask_card_numbers(raw_text)
+
+    if session["control_mode"] == "human":
+        customer_msg = db.add_message(
+            session_id=session["id"],
+            sender="customer",
+            input_type=input_type,
+            raw_text=safe_raw,
+            normalized_text=adapters.normalize(safe_raw),
+            stt_ms=stt_ms,
+        )
+        updated_session = db.update_session_state(session["id"])
+        assert updated_session is not None
+        await ws_manager.broadcast_operator(
+            {
+                "event": "message_added",
+                "session": updated_session,
+                "message": customer_msg,
+            }
+        )
+        return TurnResponse(
+            customer_message=MessageOut(**customer_msg),
+            ai_message=None,
+            session=SessionOut(**updated_session),
+        )
+
+    t0 = time.perf_counter()
+    normalized = adapters.normalize(safe_raw)
+    raw_route = adapters.route(normalized)
+    route_result, fraud_flag = apply_safety_rules(raw_route)
+    route_ms = int((time.perf_counter() - t0) * 1000)
+
+    customer_msg = db.add_message(
+        session_id=session["id"],
+        sender="customer",
+        input_type=input_type,
+        raw_text=safe_raw,
+        normalized_text=normalized,
+        department=route_result["department"],
+        probability=route_result["probability"],
+        all_scores=route_result["all"],
+        action=route_result["action"],
+        stt_ms=stt_ms,
+        route_ms=route_ms,
+    )
+
+    reply_text = build_department_reply(
+        route_result["department"],
+        route_result["action"],
+        fraud_flag,
+    )
+    ai_msg = db.add_message(
+        session_id=session["id"],
+        sender="ai_agent",
+        input_type="text",
+        raw_text=reply_text,
+        department=route_result["department"],
+    )
+
+    new_status = "escalated" if (fraud_flag or route_result["action"] == "human") else "active"
+    updated_session = db.update_session_state(
+        session["id"],
+        status=new_status,
+        department=route_result["department"],
+        fraud_flag=fraud_flag or session["fraud_flag"],
+    )
+    assert updated_session is not None
+
+    event_type = "fraud_escalated" if fraud_flag else "routed"
+    db.add_audit_event(
+        session["id"],
+        "system",
+        event_type,
+        {
+            "message_id": customer_msg["id"],
+            "department": route_result["department"],
+            "probability": route_result["probability"],
+            "action": route_result["action"],
+            "stt_ms": stt_ms,
+            "route_ms": route_ms,
+        },
+    )
+
+    await ws_manager.broadcast_operator(
+        {
+            "event": "escalation_alert" if new_status == "escalated" else "resume_updated",
+            "session": updated_session,
+            "message": customer_msg,
+            "ai_message": ai_msg,
+        }
+    )
+
+    return TurnResponse(
+        customer_message=MessageOut(**customer_msg),
+        ai_message=MessageOut(**ai_msg),
+        session=SessionOut(**updated_session),
+    )
+
+
+@app.get("/api/health", response_model=HealthOut)
+def health():
+    return HealthOut(
+        status="ok",
+        offline_only=True,
+        adapters=adapters.status,
+        db_path=str(db.get_db_path()),
+    )
+
+
+@app.post("/api/sessions", response_model=SessionOut, status_code=status.HTTP_201_CREATED)
+async def create_session(
+    response: Response,
+    payload: CreateSessionRequest | None = None,
+):
+    alias = payload.customer_alias if payload else None
+    session = db.create_session(customer_alias=alias, is_seeded=False)
+    response.set_cookie(
+        key=CUSTOMER_COOKIE,
+        value=_sign_value(session["id"]),
+        httponly=True,
+        samesite="lax",
+    )
+    await ws_manager.broadcast_operator({"event": "session_created", "session": session})
+    return SessionOut(**session)
+
+
+@app.get("/api/sessions/{session_id}", response_model=SessionDetailOut)
+def get_session_detail(
+    session_id: str,
+    customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_customer_or_operator(session_id, customer_token, operator_token)
+    session = db.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    messages = [MessageOut(**m) for m in db.get_messages(session_id)]
+    return SessionDetailOut(**session, messages=messages)
+
+
+@app.post("/api/sessions/{session_id}/text", response_model=TurnResponse)
+async def post_text_message(
+    session_id: str,
+    payload: TextMessageRequest,
+    customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_customer_or_operator(session_id, customer_token, operator_token)
+    session = db.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return await _process_customer_turn(session, input_type="text", raw_text=payload.text)
+
+
+@app.post("/api/sessions/{session_id}/voice", response_model=TurnResponse)
+async def post_voice_message(
+    session_id: str,
+    audio: UploadFile = File(...),
+    customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_customer_or_operator(session_id, customer_token, operator_token)
+    session = db.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    raw_bytes = await audio.read()
+    wav_path: str | None = None
+    try:
+        wav_path = convert_to_16k_mono_wav(raw_bytes, filename=audio.filename or "upload.webm")
+        t0 = time.perf_counter()
+        stt_out = adapters.transcribe(wav_path)
+        stt_ms = int((time.perf_counter() - t0) * 1000)
+    except AudioConversionError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        safe_unlink(wav_path)
+
+    transcript = (stt_out.get("text") or "").strip()
+    if not transcript:
+        raise HTTPException(status_code=422, detail="No speech detected in audio.")
+
+    return await _process_customer_turn(
+        session,
+        input_type="voice",
+        raw_text=transcript,
+        stt_ms=stt_ms,
+    )
+
+
+@app.patch("/api/messages/{message_id}/transcript", response_model=TurnResponse)
+async def edit_message_transcript(
+    message_id: str,
+    payload: TranscriptEditRequest,
+    customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    existing = db.get_message(message_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Message not found.")
+    session_id = existing["session_id"]
+    _require_customer_or_operator(session_id, customer_token, operator_token)
+    session = db.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    safe_edited = mask_card_numbers(payload.edited_text)
+    t0 = time.perf_counter()
+    normalized = adapters.normalize(safe_edited)
+    raw_route = adapters.route(normalized)
+    route_result, fraud_flag = apply_safety_rules(raw_route)
+    route_ms = int((time.perf_counter() - t0) * 1000)
+
+    updated_msg = db.update_message_transcript(
+        message_id=message_id,
+        edited_text=safe_edited,
+        normalized_text=normalized,
+        department=route_result["department"],
+        probability=route_result["probability"],
+        all_scores=route_result["all"],
+        action=route_result["action"],
+        route_ms=route_ms,
+    )
+    assert updated_msg is not None
+
+    new_status = "escalated" if (fraud_flag or route_result["action"] == "human") else "active"
+    updated_session = db.update_session_state(
+        session_id,
+        status=new_status,
+        department=route_result["department"],
+        fraud_flag=fraud_flag,
+    )
+    assert updated_session is not None
+
+    db.add_audit_event(
+        session_id,
+        "customer",
+        "transcript_edited",
+        {
+            "message_id": message_id,
+            "previous_text": existing["raw_text"],
+            "edited_text": safe_edited,
+            "new_department": route_result["department"],
+            "probability": route_result["probability"],
+        },
+    )
+
+    await ws_manager.broadcast_operator(
+        {
+            "event": "resume_updated",
+            "session": updated_session,
+            "message": updated_msg,
+        }
+    )
+
+    return TurnResponse(
+        customer_message=MessageOut(**updated_msg),
+        ai_message=None,
+        session=SessionOut(**updated_session),
+    )
+
+
+@app.post("/api/operator/login")
+def operator_login(payload: OperatorLoginRequest, response: Response):
+    if not hmac.compare_digest(payload.pin, OPERATOR_PIN):
+        raise HTTPException(status_code=401, detail="Invalid operator PIN.")
+    response.set_cookie(
+        key=OPERATOR_COOKIE,
+        value=_sign_value("operator"),
+        httponly=True,
+        samesite="lax",
+    )
+    return {"status": "authenticated"}
+
+
+@app.post("/api/operator/logout")
+def operator_logout(response: Response):
+    response.delete_cookie(OPERATOR_COOKIE)
+    return {"status": "logged_out"}
+
+
+@app.get("/api/operator/sessions", response_model=list[SessionOut])
+def operator_list_sessions(
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_operator(operator_token)
+    return [SessionOut(**s) for s in db.list_sessions()]
+
+
+@app.get("/api/operator/sessions/{session_id}", response_model=SessionDetailOut)
+def operator_get_session(
+    session_id: str,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_operator(operator_token)
+    session = db.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    messages = [MessageOut(**m) for m in db.get_messages(session_id)]
+    return SessionDetailOut(**session, messages=messages)
+
+
+@app.get("/api/operator/sessions/{session_id}/audit", response_model=list[AuditEventOut])
+def operator_get_audit(
+    session_id: str,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_operator(operator_token)
+    if not db.get_session(session_id):
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return [AuditEventOut(**e) for e in db.get_audit_events(session_id)]
+
+
+@app.post("/api/operator/sessions/{session_id}/takeover", response_model=SessionOut)
+async def operator_takeover(
+    session_id: str,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_operator(operator_token)
+    updated = db.update_session_state(session_id, control_mode="human", status="active")
+    if not updated:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    db.add_audit_event(session_id, "operator", "operator_takeover", {"control_mode": "human"})
+    await ws_manager.send_to_customer(
+        session_id,
+        {"event": "operator_joined", "session": updated},
+    )
+    await ws_manager.broadcast_operator(
+        {"event": "control_mode_changed", "session": updated},
+    )
+    return SessionOut(**updated)
+
+
+@app.post("/api/operator/sessions/{session_id}/release", response_model=SessionOut)
+async def operator_release(
+    session_id: str,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_operator(operator_token)
+    updated = db.update_session_state(session_id, control_mode="ai")
+    if not updated:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    db.add_audit_event(session_id, "operator", "operator_release", {"control_mode": "ai"})
+    await ws_manager.send_to_customer(
+        session_id,
+        {"event": "operator_left", "session": updated},
+    )
+    await ws_manager.broadcast_operator(
+        {"event": "control_mode_changed", "session": updated},
+    )
+    return SessionOut(**updated)
+
+
+@app.post("/api/operator/sessions/{session_id}/reply", response_model=MessageOut)
+async def operator_reply(
+    session_id: str,
+    payload: OperatorReplyRequest,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    _require_operator(operator_token)
+    session = db.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+
+    if session["control_mode"] != "human":
+        session = db.update_session_state(session_id, control_mode="human")
+        assert session is not None
+
+    msg = db.add_message(
+        session_id=session_id,
+        sender="operator",
+        input_type="text",
+        raw_text=mask_card_numbers(payload.text),
+        department=session["department"],
+    )
+    updated_session = db.update_session_state(session_id)
+    assert updated_session is not None
+
+    await ws_manager.send_to_customer(
+        session_id,
+        {"event": "operator_message", "message": msg, "session": updated_session},
+    )
+    await ws_manager.broadcast_operator(
+        {"event": "message_added", "message": msg, "session": updated_session},
+    )
+    return MessageOut(**msg)
+
+
+@app.websocket("/ws/customer/{session_id}")
+async def ws_customer(websocket: WebSocket, session_id: str):
+    cust_cookie = websocket.cookies.get(CUSTOMER_COOKIE)
+    op_cookie = websocket.cookies.get(OPERATOR_COOKIE)
+    if _verify_signed_value(cust_cookie) != session_id and _verify_signed_value(op_cookie) != "operator":
+        await websocket.close(code=1008)
+        return
+
+    await ws_manager.connect_customer(session_id, websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect_customer(session_id, websocket)
+
+
+@app.websocket("/ws/operator")
+async def ws_operator(websocket: WebSocket):
+    op_cookie = websocket.cookies.get(OPERATOR_COOKIE)
+    if _verify_signed_value(op_cookie) != "operator":
+        await websocket.close(code=1008)
+        return
+
+    await ws_manager.connect_operator(websocket)
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        ws_manager.disconnect_operator(websocket)
+
+
+if FRONTEND_DIST.exists():
+    assets_dir = FRONTEND_DIST / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/") or full_path.startswith("ws/"):
+            raise HTTPException(status_code=404, detail="Not found.")
+        return FileResponse(str(FRONTEND_DIST / "index.html"))
