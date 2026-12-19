@@ -241,14 +241,44 @@ export function makeDemoBlob(phrase: string): LarisaAudioBlob {
   return b;
 }
 
+export const LARISA_SYNC_CHANNEL = 'nistru-larisa-sync';
+
+export interface LarisaSyncEvent {
+  type: 'LARISA_NEW_INTERACTION';
+  payload: LarisaResponse & {
+    isVoice: boolean;
+    timestamp: string;
+  };
+}
+
+function broadcastLarisaInteraction(response: LarisaResponse, isVoice: boolean): void {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return;
+  try {
+    const channel = new BroadcastChannel(LARISA_SYNC_CHANNEL);
+    const event: LarisaSyncEvent = {
+      type: 'LARISA_NEW_INTERACTION',
+      payload: {
+        ...response,
+        isVoice,
+        timestamp: new Date().toISOString(),
+      },
+    };
+    channel.postMessage(event);
+    channel.close();
+  } catch {
+    // Ignore BroadcastChannel errors in restricted contexts.
+  }
+}
+
 export async function sendToLarisaBackend({
   audioBlob = null,
   text = '',
 }: LarisaRequest = {}): Promise<LarisaResponse> {
-  if (LARISA_CONFIG.useMock) {
-    return mockLarisaBackend({ audioBlob, text });
-  }
-  return realLarisaBackend({ audioBlob, text });
+  const response = LARISA_CONFIG.useMock
+    ? await mockLarisaBackend({ audioBlob, text })
+    : await realLarisaBackend({ audioBlob, text });
+  broadcastLarisaInteraction(response, Boolean(audioBlob));
+  return response;
 }
 
 async function realLarisaBackend({ audioBlob, text }: LarisaRequest): Promise<LarisaResponse> {
