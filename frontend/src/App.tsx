@@ -29,8 +29,11 @@ const WELCOME: ChatMessage = {
   action: null,
 };
 
-export function App() {
-  const [routePath, setRoutePath] = useState(() => window.location.pathname);
+function isOperatorPath(pathname: string): boolean {
+  return pathname === '/operator' || pathname.startsWith('/operator/');
+}
+
+function PublicBankSite() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [busy, setBusy] = useState(false);
@@ -270,6 +273,22 @@ export function App() {
       />
     </div>
   );
+}
+
+export function App() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  if (isOperatorPath(pathname)) {
+    return <OperatorPortal />;
+  }
+
+  return <PublicBankSite />;
 }
 
 export default App;
