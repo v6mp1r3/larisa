@@ -12,7 +12,8 @@ All situations are invented (`situations.txt`, written with an AI assistant). Th
 
 The mixed form of 16 situations was rewritten by Claude Sonnet to fix errors. Say this when
 presenting: the training data is not only from an open model. All text is raw, without `normalize()`.
-No native speaker has finished checking it yet.
+A team member reviewed 100 random lines (`check.py`, seed 1) and accepted them. The other lines
+were not reviewed.
 
 In every odd-numbered situation, `mixed` has at least one Russian word with a Romanian ending
 (`pogasesc`, `am perevedit`). `mixed_nodiacritics` is made from `mixed` by code (`latin.py`):
