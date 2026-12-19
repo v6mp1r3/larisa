@@ -5,16 +5,25 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 from backend.resume import build_live_resume
 
-DEFAULT_DB_PATH = Path(__file__).resolve().parent / "data" / "bank_demo.db"
+DATA_DIR = Path(__file__).resolve().parent / "data"
+# Separate files, so numbers invented in practice mode never show up next to real ones.
+STUB_DB_PATH = DATA_DIR / "bank_demo.db"
+LIVE_DB_PATH = DATA_DIR / "bank_live.db"
+
+
+def is_stub_mode() -> bool:
+    return os.getenv("DEMO_STUB_MODE", "1").strip() == "1"
 
 
 def get_db_path() -> Path:
     env_path = os.getenv("DEMO_DB_PATH")
-    return Path(env_path) if env_path else DEFAULT_DB_PATH
+    if env_path:
+        return Path(env_path)
+    return STUB_DB_PATH if is_stub_mode() else LIVE_DB_PATH
 
 
 def utc_now() -> str:
@@ -380,8 +389,12 @@ def get_audit_events(session_id: str) -> list[dict]:
     return [_row_to_audit(r) for r in rows]
 
 
-def seed_demo_sessions() -> None:
-    """Seeds 3 realistic background sessions if the DB is empty (invented data only)."""
+def seed_demo_sessions(score: Callable[[str], dict] | None = None) -> None:
+    """Seeds 3 example sessions if the DB is empty (invented customers and messages only).
+
+    score: in live mode, the real pipeline. It replaces every invented result below
+    (department, probability, action, reply, timing) with what the models really answer.
+    """
     if list_sessions():
         return
 
@@ -427,19 +440,29 @@ def seed_demo_sessions() -> None:
     ]
 
     for item in seeds:
+        item = {
+            "normalized": item["text"],
+            "all": {item["dept"]: item["prob"]},
+            "input_type": "voice",
+            "stt_ms": 820,
+            "route_ms": 95,
+            **item,
+        }
+        if score:
+            item.update(score(item["text"]), input_type="text", stt_ms=None)  # nobody spoke
         sess = create_session(customer_alias=item["alias"], is_seeded=True)
         add_message(
             session_id=sess["id"],
             sender="customer",
-            input_type="voice",
+            input_type=item["input_type"],
             raw_text=item["text"],
-            normalized_text=item["text"],
+            normalized_text=item["normalized"],
             department=item["dept"],
             probability=item["prob"],
-            all_scores={item["dept"]: item["prob"]},
+            all_scores=item["all"],
             action=item["action"],
-            stt_ms=820,
-            route_ms=95,
+            stt_ms=item["stt_ms"],
+            route_ms=item["route_ms"],
         )
         add_message(
             session_id=sess["id"],
@@ -469,7 +492,9 @@ def reset_db() -> None:
         if p.exists():
             p.unlink()
     init_db()
-    seed_demo_sessions()
+    if is_stub_mode():
+        seed_demo_sessions()
+    # In live mode the server adds the examples at its next start, scored by the real models.
 
 
 if __name__ == "__main__":
@@ -477,8 +502,11 @@ if __name__ == "__main__":
 
     if "--reset" in sys.argv:
         reset_db()
-        print(f"Reset and seeded database at {get_db_path()}")
+        print(f"Reset database at {get_db_path()}")
+        if not is_stub_mode():
+            print("Restart the server to add the example clients, scored by the real models.")
     else:
         init_db()
-        seed_demo_sessions()
+        if is_stub_mode():
+            seed_demo_sessions()
         print(f"Initialized database at {get_db_path()}")

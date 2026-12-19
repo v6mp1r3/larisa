@@ -21,10 +21,11 @@ Built for the XMAS FAF Hackathon 2026, Sigmoid challenge [Sovereign AI on a budg
 
 This README describes the full product concept. The code on `main` is an early demo:
 
-- **Backend:** sessions, text and voice endpoints, escalation and operator takeover. Speech, cleanup and routing use stubs by default.
+- **Backend:** sessions, text and voice endpoints, escalation and operator takeover. It starts in practice mode with stubs. Live mode (`DEMO_STUB_MODE=0`) uses our trained speech, cleanup and routing models, see the [backend guide](backend/README.md).
 - **Frontend:** a demo bank page with the Larisa widget, connected to the backend.
 - **Operator page:** a login and a live queue at `/operator`, where an operator can take over a case.
-- **Not on `main` yet:** the trained speech and routing models, document search (RAG) and the generated answers described below.
+- **Not built yet:** document search (RAG) and the generated answers described below. Larisa's replies are fixed texts for each department.
+- **Example values:** product offers and exchange rates belong to a fictional bank and are labelled as demo values. In live mode, scores, times and counts come from the models and the backend.
 
 See the [architecture](docs/logic/architecture.md), [tech stack](docs/logic/tech_stack.md) and [implementation plans](docs/plans/README.md) for the design being built.
 

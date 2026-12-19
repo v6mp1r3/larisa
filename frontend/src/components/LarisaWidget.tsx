@@ -56,6 +56,7 @@ function InfoCard({ payload, onFollow }: InfoCardProps) {
           </div>
         ))}
       </dl>
+      <div className="mt-2 text-[11px] text-muted">Valori demo, bancă fictivă.</div>
       {payload.cta && (
         <button
           type="button"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { IArrow, IMic, ISend, Mark } from '../components/Icons';
 import {
   buildTicketFromSyncEvent,
@@ -11,6 +11,7 @@ import {
   INITIAL_AI_RESOLVED_BASE,
   INITIAL_OPERATOR_TICKETS,
   OPERATOR_CONFIG,
+  refreshTicketAge,
   resolveOperatorTicket,
   sendOperatorMessage,
   subscribeToLarisaSync,
@@ -188,8 +189,12 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  const [tickets, setTickets] = useState<OperatorTicket[]>(INITIAL_OPERATOR_TICKETS);
-  const [selectedTicketId, setSelectedTicketId] = useState<string>(INITIAL_OPERATOR_TICKETS[0].id);
+  const [tickets, setTickets] = useState<OperatorTicket[]>(
+    OPERATOR_CONFIG.useMock ? INITIAL_OPERATOR_TICKETS : [],
+  );
+  const [selectedTicketId, setSelectedTicketId] = useState<string>(
+    OPERATOR_CONFIG.useMock ? INITIAL_OPERATOR_TICKETS[0].id : '',
+  );
 
   // Conversations workspace filters & composer
   const [queueFilter, setQueueFilter] = useState<QueueFilter>('all');
@@ -208,10 +213,14 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
     FRAUD: true,
     ACCOUNT: true,
     APP: true,
+    HUMAN: false,
+    NONE: false,
   });
   const [liveSyncEnabled, setLiveSyncEnabled] = useState(true);
   const [liveEventsCount, setLiveEventsCount] = useState(0);
+  const seenLiveMessageIds = useRef(new Set<string>());
   const [backendConnected, setBackendConnected] = useState(false);
+  const [ticketsLoaded, setTicketsLoaded] = useState(false);
 
   // Load real sessions from FastAPI backend (or fallback cleanly to initial mock tickets)
   useEffect(() => {
@@ -223,12 +232,13 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
         onLogout();
         return;
       }
-      if (res.tickets.length > 0) {
-        setTickets(res.tickets);
-        setSelectedTicketId((prev) =>
-          res.tickets.some((t) => t.id === prev) ? prev : res.tickets[0].id,
-        );
-      }
+      setTicketsLoaded(true);
+      // Connection lost: keep the last known queue under the warning, do not show it as empty.
+      if (!res.connectedToBackend && !OPERATOR_CONFIG.useMock) return;
+      setTickets(res.tickets);
+      setSelectedTicketId((prev) =>
+        res.tickets.some((t) => t.id === prev) ? prev : (res.tickets[0]?.id ?? ''),
+      );
     });
     return () => {
       mounted = false;
@@ -249,10 +259,21 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
             ? prev.map((t) => (t.id === updated.id ? updated : t))
             : [updated, ...prev];
         });
-        setLiveEventsCount((c) => c + 1);
       });
+      // Count customer messages, each once: takeovers, replies and corrections are not new messages.
+      const msg = payload.message;
+      if (msg?.sender === 'customer' && !seenLiveMessageIds.current.has(msg.id)) {
+        seenLiveMessageIds.current.add(msg.id);
+        setLiveEventsCount(seenLiveMessageIds.current.size);
+      }
     });
   }, [backendConnected, confidenceThreshold]);
+
+  // Keep "acum N min" and "cel mai vechi" counting while the page is open
+  useEffect(() => {
+    const t = window.setInterval(() => setTickets((prev) => prev.map(refreshTicketAge)), 15000);
+    return () => window.clearInterval(t);
+  }, []);
 
   // Subscribe to same-browser BroadcastChannel fallback (used when running in mock mode)
   useEffect(() => {
@@ -281,18 +302,28 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
     [tickets],
   );
 
-  const resolvedByLarisaTotal = INITIAL_AI_RESOLVED_BASE + aiResolvedTickets.length;
-  const totalHandledToday =
-    INITIAL_AI_RESOLVED_BASE + tickets.length + 5; // keeps initial ratio crisp at 84%
-  const autoPct = Math.min(99, Math.round((resolvedByLarisaTotal / Math.max(1, totalHandledToday)) * 100));
+  // Live: real counts only. The invented starting numbers are for practice mode.
+  const resolvedByLarisaTotal =
+    (OPERATOR_CONFIG.useMock ? INITIAL_AI_RESOLVED_BASE : 0) + aiResolvedTickets.length;
+  const totalHandled = OPERATOR_CONFIG.useMock
+    ? INITIAL_AI_RESOLVED_BASE + tickets.length + 5 // keeps initial ratio crisp at 84%
+    : tickets.length;
+  const autoPct =
+    totalHandled === 0 ? '—' : Math.round((resolvedByLarisaTotal / totalHandled) * 100);
+  const deptAutoPct = (dept: (typeof DEPARTMENTS)[number]): number | null => {
+    if (OPERATOR_CONFIG.useMock) return dept.automationPct;
+    const all = tickets.filter((t) => t.department === dept.code);
+    if (all.length === 0) return null;
+    return Math.round((all.filter((t) => t.resolvedByAi).length / all.length) * 100);
+  };
 
   const avgLatencyMs = useMemo(() => {
-    if (tickets.length === 0) return 290;
+    if (tickets.length === 0) return '—';
     const sum = tickets.reduce((acc, t) => acc + t.latencyMs, 0);
     return Math.round(sum / tickets.length);
   }, [tickets]);
 
-  const oldestWaitingMin = waitingTickets.length > 0 ? waitingTickets[0].createdAgoMin : 0;
+  const oldestWaitingMin = Math.max(0, ...waitingTickets.map((t) => t.createdAgoMin));
 
   const selectedTicket =
     tickets.find((t) => t.id === selectedTicketId) ?? tickets[0] ?? null;
@@ -668,6 +699,12 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                   </div>
                 </div>
 
+                {ticketsLoaded && !backendConnected && !OPERATOR_CONFIG.useMock && (
+                  <div className="mt-5 rounded-[12px] border border-[#F5DFA6] bg-[#FFFBEB] px-4 py-3 text-[13.5px] text-[#B45309]">
+                    Fără conexiune la server. Cifrele de mai jos nu sunt actualizate.
+                  </div>
+                )}
+
                 {/* 4 KPI Cards Row */}
                 <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <div className="rounded-[16px] border border-line bg-white p-5 shadow-[0_8px_24px_-18px_rgba(11,11,13,0.12)]">
@@ -709,7 +746,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                     </div>
                     <div className="mt-3 flex items-center gap-1.5 text-[12.5px] text-muted">
                       <IconSparkles />
-                      <span>{autoPct}% automat azi</span>
+                      <span>{autoPct}% automat</span>
                     </div>
                   </div>
 
@@ -833,7 +870,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
 
                         <div className="mt-4 text-[12px] text-[#9A6B26]">
                           Client: {primaryEscalation.clientName} · Conversație activă de{' '}
-                          {primaryEscalation.larisaActiveMin ?? 1} min
+                          {primaryEscalation.larisaActiveMin ?? primaryEscalation.createdAgoMin} min
                         </div>
                       </div>
                     ) : (
@@ -1304,7 +1341,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                             placeholder={
                               replyMode === 'client'
                                 ? 'Scrie un răspuns direct către client…'
-                                : 'Trimite o instrucțiune pentru Larisa (ex: comision SWIFT 0,15%)…'
+                                : 'Trimite o instrucțiune pentru Larisa…'
                             }
                             className="flex-1 rounded-[10px] border border-line bg-warm/50 px-3.5 py-2.5 text-[13.5px] text-ink placeholder:text-muted/70 focus:border-ruby focus:bg-white focus:outline-none"
                           />
@@ -1440,7 +1477,10 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                             <span className="rounded-full bg-[#FDF1F3] px-2.5 py-0.5 f-mono text-[11.5px] font-bold text-ruby">
                               {dept.code}
                             </span>
-                            <span className="text-[12px] text-muted">SLA {dept.slaTarget}</span>
+                            {/* Nothing measures an SLA yet, so it is shown in practice mode only */}
+                            {OPERATOR_CONFIG.useMock && (
+                              <span className="text-[12px] text-muted">SLA {dept.slaTarget}</span>
+                            )}
                           </div>
                           <h2 className="f-head mt-3 text-[19px] font-bold text-ink">
                             {dept.name}
@@ -1457,7 +1497,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                               <strong className="text-ink">{count}</strong>
                             </span>
                             <span className="f-mono font-semibold text-ruby">
-                              {dept.automationPct}% AI
+                              {deptAutoPct(dept) ?? '—'}% AI
                             </span>
                           </div>
                           <button
@@ -1537,13 +1577,13 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                               {dept.code} · {dept.name}
                             </span>
                             <span className="f-mono text-[12px] text-muted">
-                              {deptTickets.length} tichete · {dept.automationPct}% automat
+                              {deptTickets.length} tichete · {deptAutoPct(dept) ?? '—'}% automat
                             </span>
                           </div>
                           <div className="h-2 w-full overflow-hidden rounded-full bg-[#F3F1EE]">
                             <div
                               className="h-full rounded-full bg-ruby"
-                              style={{ width: `${dept.automationPct}%` }}
+                              style={{ width: `${deptAutoPct(dept) ?? 0}%` }}
                             />
                           </div>
                         </div>
@@ -1647,7 +1687,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                       <span className="f-mono text-ink">
                         {backendConnected
                           ? `Conectat live (${OPERATOR_CONFIG.endpoint} + WS /ws/operator)`
-                          : 'Fallback local (pornește backend-ul pe :8000 pentru mod live)'}
+                          : 'Fără conexiune (pornește backend-ul pe :8000)'}
                       </span>
                     </div>
                   </div>

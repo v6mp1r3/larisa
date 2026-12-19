@@ -52,11 +52,12 @@ def apply_safety_rules(route_result: dict) -> tuple[dict, bool]:
 
     fraud_flag = False
     if fraud_prob >= FRAUD_THRESHOLD or dept == "FRAUD":
+        prob = max(fraud_prob, prob) if dept == "FRAUD" else fraud_prob
         dept = "FRAUD"
-        prob = max(fraud_prob, prob if dept == "FRAUD" else fraud_prob)
         action = "human"
         fraud_flag = True
-    elif dept == "HUMAN" or prob < AUTO_THRESHOLD:
+    elif dept == "HUMAN" or action != "auto" or prob < AUTO_THRESHOLD:
+        # The router's own limit is stricter than AUTO_THRESHOLD and was chosen on real recordings.
         action = "human"
     else:
         action = "auto"

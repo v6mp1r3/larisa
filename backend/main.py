@@ -18,6 +18,7 @@ from fastapi import (
     WebSocketDisconnect,
     status,
 )
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -91,10 +92,29 @@ def _require_customer_or_operator(
     )
 
 
+def _score_example(text: str) -> dict:
+    """What the real pipeline answers for an example message, in the shape db.py seeds."""
+    t0 = time.perf_counter()
+    normalized = adapters.normalize(text)
+    result, fraud_flag = apply_safety_rules(adapters.route(normalized))
+    return {
+        "normalized": normalized,
+        "dept": result["department"],
+        "prob": result["probability"],
+        "all": result["all"],
+        "action": result["action"],
+        "status": "escalated" if result["action"] == "human" else "active",
+        "fraud_flag": fraud_flag,
+        "reply": build_department_reply(result["department"], result["action"], fraud_flag),
+        "route_ms": int((time.perf_counter() - t0) * 1000),
+    }
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db.init_db()
-    db.seed_demo_sessions()
+    await run_in_threadpool(adapters.warm_up)
+    await run_in_threadpool(db.seed_demo_sessions, None if db.is_stub_mode() else _score_example)
     yield
 
 
@@ -171,7 +191,7 @@ async def _process_customer_turn(
 
     t0 = time.perf_counter()
     normalized = adapters.normalize(safe_raw)
-    raw_route = adapters.route(normalized, also=also_text)
+    raw_route = await run_in_threadpool(adapters.route, normalized, also_text)
     route_result, fraud_flag = apply_safety_rules(raw_route)
     route_ms = int((time.perf_counter() - t0) * 1000)
 
@@ -202,7 +222,9 @@ async def _process_customer_turn(
         department=route_result["department"],
     )
 
-    new_status = "escalated" if (fraud_flag or route_result["action"] == "human") else "active"
+    # Once a person is needed, the session waits for a person: a later easy message must not close it.
+    needs_human = fraud_flag or route_result["action"] == "human" or session["status"] == "escalated"
+    new_status = "escalated" if needs_human else "active"
     updated_session = db.update_session_state(
         session["id"],
         status=new_status,
@@ -312,9 +334,9 @@ async def post_voice_message(
     raw_bytes = await audio.read()
     wav_path: str | None = None
     try:
-        wav_path = convert_to_16k_mono_wav(raw_bytes, filename=audio.filename or "upload.webm")
+        wav_path = await run_in_threadpool(convert_to_16k_mono_wav, raw_bytes, audio.filename or "upload.webm")
         t0 = time.perf_counter()
-        stt_out = adapters.transcribe(wav_path)
+        stt_out = await run_in_threadpool(adapters.transcribe, wav_path)
         stt_ms = int((time.perf_counter() - t0) * 1000)
     except AudioConversionError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -354,7 +376,7 @@ async def edit_message_transcript(
     safe_edited = mask_card_numbers(payload.edited_text)
     t0 = time.perf_counter()
     normalized = adapters.normalize(safe_edited)
-    raw_route = adapters.route(normalized)
+    raw_route = await run_in_threadpool(adapters.route, normalized)
     route_result, fraud_flag = apply_safety_rules(raw_route)
     route_ms = int((time.perf_counter() - t0) * 1000)
 
@@ -385,12 +407,19 @@ async def edit_message_transcript(
             department=route_result["department"],
         )
 
-    new_status = "escalated" if (fraud_flag or route_result["action"] == "human") else "active"
+    # Correcting one message may lift its own alarm, but not an alarm raised by another message.
+    others = [
+        m
+        for m in db.get_messages(session_id)
+        if session["status"] == "escalated" and m["id"] != message_id and m.get("action") == "human"
+    ]
+    needs_human = fraud_flag or route_result["action"] == "human" or bool(others)
+    new_status = "escalated" if needs_human else "active"
     updated_session = db.update_session_state(
         session_id,
         status=new_status,
         department=route_result["department"],
-        fraud_flag=fraud_flag,
+        fraud_flag=fraud_flag or any(m.get("department") == "FRAUD" for m in others),
     )
     assert updated_session is not None
 
