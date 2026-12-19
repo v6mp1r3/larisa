@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { ILock } from './components/Icons';
@@ -11,6 +11,7 @@ import { Products } from './components/Products';
 import { RateStrip } from './components/RateStrip';
 import { TryBand } from './components/TryBand';
 import { PRODUCTS } from './data/products';
+import { OperatorPortal } from './operator/OperatorPortal';
 import { makeDemoBlob, sendToLarisaBackend } from './services/larisaBackend';
 
 const WELCOME: ChatMessage = {
@@ -20,7 +21,11 @@ const WELCOME: ChatMessage = {
   action: null,
 };
 
-export function App() {
+function isOperatorPath(pathname: string): boolean {
+  return pathname === '/operator' || pathname.startsWith('/operator/');
+}
+
+function PublicBankSite() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [busy, setBusy] = useState(false);
@@ -113,6 +118,22 @@ export function App() {
       />
     </div>
   );
+}
+
+export function App() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  if (isOperatorPath(pathname)) {
+    return <OperatorPortal />;
+  }
+
+  return <PublicBankSite />;
 }
 
 export default App;
