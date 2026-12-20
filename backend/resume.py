@@ -121,7 +121,10 @@ def _build_focused_card_reply(query: str) -> str | None:
     lowered = query.lower()
     is_lost_or_block = any(
         k in lowered
-        for k in ("pierd", "bloc", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок")
+        for k in (
+            "pierd", "pater", "poter", "prăpăd", "prapad", "uitat card", "uitat карточка", "uitat cart",
+            "bloc", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок",
+        )
     ) and not any(k in lowered for k in ("debloc", "разблок"))
     is_debit_vs_credit = (
         "debit" in lowered
