@@ -1,0 +1,1012 @@
+{
+ "d1-2B": {
+  "bank_mixed": {
+   "right": 91,
+   "n": 115,
+   "range": [
+    0.7082200439609929,
+    0.8555556036236912
+   ],
+   "brier": 0.3158036072135572,
+   "log_loss": 0.6714797360571698,
+   "sure": 43,
+   "sure_but_wrong": 0,
+   "automatic": [
+    55,
+    2
+   ],
+   "milliseconds": 278,
+   "fraud": [
+    6,
+    16
+   ],
+   "false_alarms": 1,
+   "fraud_with_our_rule": [
+    6,
+    3
+   ],
+   "fraud_order": 0.9595959595959596,
+   "chance_if_equal_to_ours": 0.0009105205535888672
+  },
+  "bank_ro": {
+   "right": 86,
+   "n": 115,
+   "range": [
+    0.6613282654375594,
+    0.8183017631046345
+   ],
+   "brier": 0.3634862356539295,
+   "log_loss": 0.7652987109415864,
+   "sure": 36,
+   "sure_but_wrong": 0,
+   "automatic": [
+    56,
+    2
+   ],
+   "milliseconds": 280,
+   "fraud": [
+    3,
+    16
+   ],
+   "false_alarms": 1,
+   "fraud_with_our_rule": [
+    7,
+    3
+   ],
+   "fraud_order": 0.9362373737373737,
+   "chance_if_equal_to_ours": 0.00032491423189640045
+  },
+  "bank_ru": {
+   "right": 92,
+   "n": 115,
+   "range": [
+    0.7177344541772502,
+    0.8628703172159321
+   ],
+   "brier": 0.27370817590432317,
+   "log_loss": 0.5317746348191893,
+   "sure": 50,
+   "sure_but_wrong": 0,
+   "automatic": [
+    70,
+    3
+   ],
+   "milliseconds": 281,
+   "fraud": [
+    10,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    12,
+    2
+   ],
+   "fraud_order": 0.9772727272727273,
+   "chance_if_equal_to_ours": 0.001543879508972168
+  },
+  "bank_real": {
+   "right": 19,
+   "n": 40,
+   "range": [
+    0.32935229550181694,
+    0.6250289314607026
+   ],
+   "brier": 0.6636047743214364,
+   "log_loss": 1.4264287012470327,
+   "sure": 2,
+   "sure_but_wrong": 0,
+   "automatic": [
+    5,
+    0
+   ],
+   "milliseconds": 282,
+   "fraud": [
+    1,
+    8
+   ],
+   "false_alarms": 0,
+   "fraud_with_our_rule": [
+    5,
+    1
+   ],
+   "fraud_order": 0.84375,
+   "chance_if_equal_to_ours": 0.03468966484069824
+  },
+  "town": {
+   "right": 55,
+   "n": 64,
+   "range": [
+    0.7538349160536257,
+    0.9242151299358556
+   ],
+   "brier": 0.20353888220224556,
+   "log_loss": 0.4362564821787216,
+   "sure": 35,
+   "sure_but_wrong": 1,
+   "automatic": [
+    49,
+    2
+   ],
+   "milliseconds": 210
+  },
+  "massive_ro": {
+   "right": 99,
+   "n": 150,
+   "range": [
+    0.5810413820559243,
+    0.7309678534174459
+   ],
+   "brier": 0.4797415370975695,
+   "log_loss": 1.3965225526108445,
+   "sure": 48,
+   "sure_but_wrong": 4,
+   "automatic": [
+    43,
+    2
+   ],
+   "milliseconds": 356
+  },
+  "banking77_en": {
+   "right": 139,
+   "n": 154,
+   "range": [
+    0.8455154205321458,
+    0.940082292618253
+   ],
+   "brier": 0.17674440896075877,
+   "log_loss": 0.45491243335114523,
+   "sure": 92,
+   "sure_but_wrong": 3,
+   "automatic": [
+    124,
+    6
+   ],
+   "milliseconds": 465
+  }
+ },
+ "gliner-multi, descriptions only": {
+  "bank_mixed": {
+   "right": 71,
+   "n": 115,
+   "range": [
+    0.5261307170981497,
+    0.7010624543165737
+   ],
+   "brier": 0.56552204282734,
+   "log_loss": 1.2565551011615572,
+   "sure": 11,
+   "sure_but_wrong": 1,
+   "automatic": [
+    9,
+    0
+   ],
+   "milliseconds": 54,
+   "fraud": [
+    1,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    1,
+    4
+   ],
+   "fraud_order": 0.6401515151515151,
+   "chance_if_equal_to_ours": 1.4551915228366852e-10
+  },
+  "bank_ro": {
+   "right": 69,
+   "n": 115,
+   "range": [
+    0.5086281361395727,
+    0.6849067876581547
+   ],
+   "brier": 0.5656269255139822,
+   "log_loss": 1.25637357075888,
+   "sure": 10,
+   "sure_but_wrong": 0,
+   "automatic": [
+    11,
+    0
+   ],
+   "milliseconds": 54,
+   "fraud": [
+    1,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    1,
+    5
+   ],
+   "fraud_order": 0.6300505050505051,
+   "chance_if_equal_to_ours": 1.4551915228366852e-10
+  },
+  "bank_ru": {
+   "right": 68,
+   "n": 115,
+   "range": [
+    0.4999188778213167,
+    0.6767869221679127
+   ],
+   "brier": 0.5567092577297741,
+   "log_loss": 1.2226454911931062,
+   "sure": 10,
+   "sure_but_wrong": 0,
+   "automatic": [
+    10,
+    0
+   ],
+   "milliseconds": 54,
+   "fraud": [
+    1,
+    16
+   ],
+   "false_alarms": 4,
+   "fraud_with_our_rule": [
+    3,
+    5
+   ],
+   "fraud_order": 0.6912878787878788,
+   "chance_if_equal_to_ours": 1.9554136088117957e-11
+  },
+  "bank_real": {
+   "right": 20,
+   "n": 40,
+   "range": [
+    0.35199278797099753,
+    0.6480072120290025
+   ],
+   "brier": 0.6865030178286794,
+   "log_loss": 1.5669714848021838,
+   "sure": 1,
+   "sure_but_wrong": 0,
+   "automatic": [
+    5,
+    0
+   ],
+   "milliseconds": 56,
+   "fraud": [
+    0,
+    8
+   ],
+   "false_alarms": 1,
+   "fraud_with_our_rule": [
+    0,
+    1
+   ],
+   "fraud_order": 0.52734375,
+   "chance_if_equal_to_ours": 0.04138946533203125
+  },
+  "town": {
+   "right": 32,
+   "n": 64,
+   "range": [
+    0.3810188849321495,
+    0.6189811150678505
+   ],
+   "brier": 0.6479078622560721,
+   "log_loss": 1.383340734284745,
+   "sure": 1,
+   "sure_but_wrong": 0,
+   "automatic": [
+    2,
+    0
+   ],
+   "milliseconds": 47
+  },
+  "massive_ro": {
+   "right": 81,
+   "n": 150,
+   "range": [
+    0.46023676745464287,
+    0.6177655414136997
+   ],
+   "brier": 0.639200690562951,
+   "log_loss": 1.9012098252043013,
+   "sure": 19,
+   "sure_but_wrong": 4,
+   "automatic": [
+    2,
+    0
+   ],
+   "milliseconds": 113
+  },
+  "banking77_en": {
+   "right": 92,
+   "n": 154,
+   "range": [
+    0.5184859386543994,
+    0.671578024204568
+   ],
+   "brier": 0.5237031429601828,
+   "log_loss": 1.5785889397879478,
+   "sure": 55,
+   "sure_but_wrong": 4,
+   "automatic": [
+    50,
+    2
+   ],
+   "milliseconds": 259
+  }
+ },
+ "gliner-multi": {
+  "bank_mixed": {
+   "right": 49,
+   "n": 115,
+   "range": [
+    0.33953548042937687,
+    0.5174169671983897
+   ],
+   "brier": 0.6596014872652445,
+   "log_loss": 1.4963384509281055,
+   "sure": 3,
+   "sure_but_wrong": 0,
+   "automatic": [
+    11,
+    0
+   ],
+   "milliseconds": 89,
+   "fraud": [
+    1,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    6,
+    8
+   ],
+   "fraud_order": 0.6881313131313131,
+   "chance_if_equal_to_ours": 3.469446951953614e-18
+  },
+  "bank_ro": {
+   "right": 50,
+   "n": 115,
+   "range": [
+    0.3477375476536349,
+    0.5260440237826297
+   ],
+   "brier": 0.6356353504949032,
+   "log_loss": 1.439977816729844,
+   "sure": 5,
+   "sure_but_wrong": 0,
+   "automatic": [
+    11,
+    0
+   ],
+   "milliseconds": 88,
+   "fraud": [
+    1,
+    16
+   ],
+   "false_alarms": 3,
+   "fraud_with_our_rule": [
+    4,
+    13
+   ],
+   "fraud_order": 0.6603535353535354,
+   "chance_if_equal_to_ours": 2.7755575615628914e-17
+  },
+  "bank_ru": {
+   "right": 52,
+   "n": 115,
+   "range": [
+    0.36422244366457945,
+    0.5432173753886812
+   ],
+   "brier": 0.6413097214788268,
+   "log_loss": 1.4547663180966126,
+   "sure": 4,
+   "sure_but_wrong": 0,
+   "automatic": [
+    22,
+    1
+   ],
+   "milliseconds": 89,
+   "fraud": [
+    0,
+    16
+   ],
+   "false_alarms": 4,
+   "fraud_with_our_rule": [
+    6,
+    9
+   ],
+   "fraud_order": 0.7045454545454546,
+   "chance_if_equal_to_ours": 4.0939474033052647e-16
+  },
+  "bank_real": {
+   "right": 13,
+   "n": 40,
+   "range": [
+    0.20084316962661727,
+    0.4798254191110202
+   ],
+   "brier": 0.7667729258713859,
+   "log_loss": 1.7314188385556881,
+   "sure": 1,
+   "sure_but_wrong": 0,
+   "automatic": [
+    3,
+    0
+   ],
+   "milliseconds": 96,
+   "fraud": [
+    1,
+    8
+   ],
+   "false_alarms": 0,
+   "fraud_with_our_rule": [
+    4,
+    9
+   ],
+   "fraud_order": 0.51171875,
+   "chance_if_equal_to_ours": 0.00048828125
+  },
+  "town": {
+   "right": 35,
+   "n": 64,
+   "range": [
+    0.4257338252067978,
+    0.6627074851396563
+   ],
+   "brier": 0.6696907666851557,
+   "log_loss": 1.3504819961771455,
+   "sure": 3,
+   "sure_but_wrong": 1,
+   "automatic": [
+    2,
+    0
+   ],
+   "milliseconds": 57
+  },
+  "massive_ro": {
+   "right": 80,
+   "n": 150,
+   "range": [
+    0.4536610487975692,
+    0.6113408752593829
+   ],
+   "brier": 0.6246777911375471,
+   "log_loss": 1.8606024597596593,
+   "sure": 25,
+   "sure_but_wrong": 6,
+   "automatic": [
+    2,
+    0
+   ],
+   "milliseconds": 123
+  },
+  "banking77_en": {
+   "right": 93,
+   "n": 154,
+   "range": [
+    0.5250244217036346,
+    0.6777104720125974
+   ],
+   "brier": 0.5312768384862924,
+   "log_loss": 1.5887394117094211,
+   "sure": 65,
+   "sure_but_wrong": 6,
+   "automatic": [
+    52,
+    2
+   ],
+   "milliseconds": 274
+  }
+ },
+ "larisa-decider": {
+  "bank_mixed": {
+   "right": 104,
+   "n": 115,
+   "range": [
+    0.8368062165713755,
+    0.9457480405237829
+   ],
+   "brier": 0.16008801471709108,
+   "log_loss": 0.34947154797576696,
+   "sure": 81,
+   "sure_but_wrong": 2,
+   "automatic": [
+    95,
+    4
+   ],
+   "milliseconds": 67,
+   "fraud": [
+    13,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    15,
+    5
+   ],
+   "fraud_order": 0.9880050505050505,
+   "chance_if_equal_to_ours": 0.3876953125
+  },
+  "bank_ro": {
+   "right": 102,
+   "n": 115,
+   "range": [
+    0.8161594465142678,
+    0.9327365629638946
+   ],
+   "brier": 0.1886205889378055,
+   "log_loss": 0.41014697040900455,
+   "sure": 78,
+   "sure_but_wrong": 2,
+   "automatic": [
+    88,
+    4
+   ],
+   "milliseconds": 67,
+   "fraud": [
+    13,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    13,
+    8
+   ],
+   "fraud_order": 0.9816919191919192,
+   "chance_if_equal_to_ours": 0.34375
+  },
+  "bank_ru": {
+   "right": 106,
+   "n": 115,
+   "range": [
+    0.857929739211848,
+    0.9582827655003067
+   ],
+   "brier": 0.1281002895584425,
+   "log_loss": 0.2550129808474984,
+   "sure": 84,
+   "sure_but_wrong": 0,
+   "automatic": [
+    103,
+    5
+   ],
+   "milliseconds": 68,
+   "fraud": [
+    14,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    15,
+    4
+   ],
+   "fraud_order": 0.9949494949494949,
+   "chance_if_equal_to_ours": 0.7265625
+  },
+  "bank_real": {
+   "right": 24,
+   "n": 40,
+   "range": [
+    0.44595619827393507,
+    0.7365188938759865
+   ],
+   "brier": 0.5131619584004999,
+   "log_loss": 1.091010860383808,
+   "sure": 11,
+   "sure_but_wrong": 0,
+   "automatic": [
+    11,
+    0
+   ],
+   "milliseconds": 67,
+   "fraud": [
+    6,
+    8
+   ],
+   "false_alarms": 9,
+   "fraud_with_our_rule": [
+    7,
+    10
+   ],
+   "fraud_order": 0.8046875,
+   "chance_if_equal_to_ours": 0.14599609375
+  },
+  "town": {
+   "right": 47,
+   "n": 64,
+   "range": [
+    0.615168937427648,
+    0.8270376143046224
+   ],
+   "brier": 0.37608877071642083,
+   "log_loss": 0.6947620536634391,
+   "sure": 24,
+   "sure_but_wrong": 0,
+   "automatic": [
+    26,
+    1
+   ],
+   "milliseconds": 47
+  },
+  "massive_ro": {
+   "right": 88,
+   "n": 150,
+   "range": [
+    0.5066570942317349,
+    0.6623479083163406
+   ],
+   "brier": 0.5646734748597237,
+   "log_loss": 1.573207452182354,
+   "sure": 12,
+   "sure_but_wrong": 0,
+   "automatic": [
+    45,
+    2
+   ],
+   "milliseconds": 87
+  },
+  "banking77_en": {
+   "right": 116,
+   "n": 154,
+   "range": [
+    0.6795430976326048,
+    0.8146232058007107
+   ],
+   "brier": 0.36758064848395217,
+   "log_loss": 0.9455103177997414,
+   "sure": 44,
+   "sure_but_wrong": 0,
+   "automatic": [
+    63,
+    3
+   ],
+   "milliseconds": 111
+  }
+ },
+ "ours": {
+  "bank_mixed": {
+   "right": 108,
+   "n": 115,
+   "range": [
+    0.8796654890506387,
+    0.9702052632785119
+   ],
+   "brier": 0.09119809572763916,
+   "log_loss": 0.1762529052869316,
+   "sure": 95,
+   "sure_but_wrong": 1,
+   "automatic": [
+    113,
+    5
+   ],
+   "milliseconds": 16,
+   "fraud": [
+    15,
+    16
+   ],
+   "false_alarms": 4,
+   "fraud_with_our_rule": [
+    15,
+    4
+   ],
+   "fraud_order": 0.9911616161616161
+  },
+  "bank_ro": {
+   "right": 106,
+   "n": 115,
+   "range": [
+    0.857929739211848,
+    0.9582827655003067
+   ],
+   "brier": 0.10306013151635082,
+   "log_loss": 0.193871196608002,
+   "sure": 93,
+   "sure_but_wrong": 1,
+   "automatic": [
+    111,
+    5
+   ],
+   "milliseconds": 16,
+   "fraud": [
+    16,
+    16
+   ],
+   "false_alarms": 3,
+   "fraud_with_our_rule": [
+    16,
+    3
+   ],
+   "fraud_order": 0.9943181818181818
+  },
+  "bank_ru": {
+   "right": 108,
+   "n": 115,
+   "range": [
+    0.8796654890506387,
+    0.9702052632785119
+   ],
+   "brier": 0.08104268372014474,
+   "log_loss": 0.1657218250625337,
+   "sure": 94,
+   "sure_but_wrong": 2,
+   "automatic": [
+    112,
+    5
+   ],
+   "milliseconds": 16,
+   "fraud": [
+    16,
+    16
+   ],
+   "false_alarms": 3,
+   "fraud_with_our_rule": [
+    16,
+    3
+   ],
+   "fraud_order": 0.9981060606060606
+  },
+  "bank_real": {
+   "right": 30,
+   "n": 40,
+   "range": [
+    0.5980574093302989,
+    0.8581303210445049
+   ],
+   "brier": 0.2647714529810141,
+   "log_loss": 0.5249952544277323,
+   "sure": 19,
+   "sure_but_wrong": 1,
+   "automatic": [
+    21,
+    1
+   ],
+   "milliseconds": 16,
+   "fraud": [
+    8,
+    8
+   ],
+   "false_alarms": 6,
+   "fraud_with_our_rule": [
+    8,
+    6
+   ],
+   "fraud_order": 0.9765625
+  }
+ },
+ "pplx-decider-v1.3": {
+  "bank_mixed": {
+   "right": 112,
+   "n": 115,
+   "range": [
+    0.9260981308647812,
+    0.9910891166983617
+   ],
+   "brier": 0.04291422238379442,
+   "log_loss": 0.1011115602342626,
+   "sure": 98,
+   "sure_but_wrong": 0,
+   "automatic": [
+    115,
+    3
+   ],
+   "milliseconds": 533,
+   "fraud": [
+    16,
+    16
+   ],
+   "false_alarms": 1,
+   "fraud_with_our_rule": [
+    16,
+    2
+   ],
+   "fraud_order": 0.9993686868686869,
+   "chance_if_equal_to_ours": 0.21875
+  },
+  "bank_ro": {
+   "right": 113,
+   "n": 115,
+   "range": [
+    0.9387986235183484,
+    0.9952177478532923
+   ],
+   "brier": 0.04103738336165776,
+   "log_loss": 0.10359955106830916,
+   "sure": 100,
+   "sure_but_wrong": 0,
+   "automatic": [
+    115,
+    2
+   ],
+   "milliseconds": 535,
+   "fraud": [
+    16,
+    16
+   ],
+   "false_alarms": 1,
+   "fraud_with_our_rule": [
+    16,
+    3
+   ],
+   "fraud_order": 0.9993686868686869,
+   "chance_if_equal_to_ours": 0.015625
+  },
+  "bank_ru": {
+   "right": 113,
+   "n": 115,
+   "range": [
+    0.9387986235183484,
+    0.9952177478532923
+   ],
+   "brier": 0.041768383849447976,
+   "log_loss": 0.09988911667975692,
+   "sure": 102,
+   "sure_but_wrong": 0,
+   "automatic": [
+    115,
+    2
+   ],
+   "milliseconds": 588,
+   "fraud": [
+    16,
+    16
+   ],
+   "false_alarms": 1,
+   "fraud_with_our_rule": [
+    16,
+    2
+   ],
+   "fraud_order": 1.0,
+   "chance_if_equal_to_ours": 0.125
+  },
+  "bank_real": {
+   "right": 38,
+   "n": 40,
+   "range": [
+    0.834958291820748,
+    0.9861796228538989
+   ],
+   "brier": 0.1414478006151866,
+   "log_loss": 0.33215865283068874,
+   "sure": 22,
+   "sure_but_wrong": 0,
+   "automatic": [
+    40,
+    2
+   ],
+   "milliseconds": 1693,
+   "fraud": [
+    8,
+    8
+   ],
+   "false_alarms": 0,
+   "fraud_with_our_rule": [
+    8,
+    1
+   ],
+   "fraud_order": 1.0,
+   "chance_if_equal_to_ours": 0.021484375
+  },
+  "town": {
+   "right": 63,
+   "n": 64,
+   "range": [
+    0.9166570109970937,
+    0.9972365292495987
+   ],
+   "brier": 0.0347255093430235,
+   "log_loss": 0.08899656709258533,
+   "sure": 61,
+   "sure_but_wrong": 1,
+   "automatic": [
+    64,
+    1
+   ],
+   "milliseconds": 1072
+  },
+  "massive_ro": {
+   "right": 135,
+   "n": 150,
+   "range": [
+    0.8415639255193983,
+    0.9384591631640268
+   ],
+   "brier": 0.1273536212180222,
+   "log_loss": 0.31518934224288114,
+   "sure": 126,
+   "sure_but_wrong": 4,
+   "automatic": [
+    142,
+    7
+   ],
+   "milliseconds": 1016
+  },
+  "banking77_en": {
+   "right": 144,
+   "n": 154,
+   "range": [
+    0.8846025303151187,
+    0.9643498371216026
+   ],
+   "brier": 0.09402958115487171,
+   "log_loss": 0.22233111290294527,
+   "sure": 129,
+   "sure_but_wrong": 1,
+   "automatic": [
+    150,
+    7
+   ],
+   "milliseconds": 842
+  }
+ },
+ "qwen-27b-one-step": {
+  "bank_mixed": {
+   "right": 112,
+   "n": 115,
+   "range": [
+    0.9260981308647812,
+    0.9910891166983617
+   ],
+   "brier": 0.04230242715909137,
+   "log_loss": 0.13001440754745994,
+   "sure": 107,
+   "sure_but_wrong": 1,
+   "automatic": [
+    115,
+    3
+   ],
+   "milliseconds": 4409,
+   "fraud": [
+    16,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    16,
+    3
+   ],
+   "fraud_order": 1.0,
+   "chance_if_equal_to_ours": 0.125
+  },
+  "bank_real": {
+   "right": 37,
+   "n": 40,
+   "range": [
+    0.8013546984090248,
+    0.9741644432281419
+   ],
+   "brier": 0.10589467400313402,
+   "log_loss": 0.25381739151738886,
+   "sure": 33,
+   "sure_but_wrong": 0,
+   "automatic": [
+    38,
+    1
+   ],
+   "milliseconds": 4403,
+   "fraud": [
+    7,
+    8
+   ],
+   "false_alarms": 1,
+   "fraud_with_our_rule": [
+    7,
+    1
+   ],
+   "fraud_order": 0.99609375,
+   "chance_if_equal_to_ours": 0.0654296875
+  },
+  "town": {
+   "right": 63,
+   "n": 64,
+   "range": [
+    0.9166570109970937,
+    0.9972365292495987
+   ],
+   "brier": 0.024409856536043485,
+   "log_loss": 0.044041903105488146,
+   "sure": 62,
+   "sure_but_wrong": 0,
+   "automatic": [
+    64,
+    1
+   ],
+   "milliseconds": 3092
+  }
+ }
+}
