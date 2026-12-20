@@ -37,6 +37,8 @@ Then open `http://localhost:8000` (bank page) and `http://localhost:8000/operato
    Optional backup: `python -m router.train` once. It is used only if the file above is missing, and the health page then shows `live (backup model)`.
 3. The base Whisper and FraPiz models in the local Hugging Face cache. Our trained parts are in `speech/joint/`.
 
+4. Larisa's voice (optional): `ro_RO-raluca-high.onnx` (114 MB) and `ro_RO-raluca-high.onnx.json` in `backend/tts_models/`. They are not in git: get both from a teammate. `http://localhost:8000/api/tts/voices` must list `raluca`. Without them Larisa answers in text only.
+
 If a model is missing, live mode stops at start-up and says which one. It never falls back to stubs, so invented transcripts cannot appear in a live demo. `http://localhost:8000/api/health` must show `live` three times.
 
 **What Larisa does with a message** (`backend/dialogue.py`, tests in `backend/test_dialogue.py`):
