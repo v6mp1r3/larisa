@@ -44,6 +44,20 @@ export interface BackendMessage {
   created_at: string;
 }
 
+export interface ConversationSummary {
+  headline: string;
+  department: string;
+  department_name: string;
+  risk_level: 'high' | 'medium' | 'normal';
+  status_note: string;
+  topics_discussed: string[];
+  key_points: string[];
+  extracted_facts: string[];
+  recommended_action: string;
+  turn_count: number;
+  updated_at: string;
+}
+
 export interface BackendSession {
   id: string;
   customer_alias: string;
@@ -52,6 +66,7 @@ export interface BackendSession {
   department?: string | null;
   fraud_flag: boolean;
   live_resume: string;
+  conversation_summary?: ConversationSummary | null;
   is_seeded: boolean;
   created_at: string;
   updated_at: string;
@@ -89,7 +104,7 @@ export interface LarisaResponse {
 }
 
 export interface CustomerWsPayload {
-  event: 'operator_joined' | 'operator_left' | 'operator_message' | string;
+  event: 'operator_joined' | 'operator_left' | 'operator_message' | 'session_resolved' | string;
   session?: BackendSession;
   message?: BackendMessage;
 }
@@ -374,6 +389,11 @@ export async function ensureCustomerSession(forceNew = false): Promise<BackendSe
   return currentSessionPromise;
 }
 
+export function resetCustomerSession(): void {
+  currentSessionPromise = null;
+  currentSessionId = null;
+}
+
 export function getActiveCustomerSessionId(): string | null {
   return currentSessionId;
 }
@@ -523,7 +543,7 @@ async function realLarisaBackend(req: LarisaRequest): Promise<LarisaResponse> {
   let session = await ensureCustomerSession();
   let res = await postCustomerTurn(session.id, req);
 
-  if (res.status === 401 || res.status === 403 || res.status === 404) {
+  if (res.status === 401 || res.status === 403 || res.status === 404 || res.status === 409) {
     session = await ensureCustomerSession(true);
     res = await postCustomerTurn(session.id, req);
   }

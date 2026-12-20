@@ -252,10 +252,13 @@ class PipelineAdapters:
         if len(pcm) == 0 or float(np.sqrt(np.mean(pcm * pcm))) < 0.003:
             return {"text": "", "also": "", "seconds": round(time.perf_counter() - start, 2)}
 
+        # IMPORTANT: Keep hotwords strictly Latin script! Cyrillic hotwords bias Whisper
+        # into transliterating the entire Romanian sentence into Cyrillic letters.
+        # cleanup/normalize.py converts Latin Russian loanwords (cartocika, spravcă, etc.)
+        # cleanly into Cyrillic right after transcription.
         moldovan_hotwords = (
-            "карточка, справка, наличка, соседка, короче, перевод, кредит, "
-            "выписка, пароль, приложение, банкомат, мошенники, срочно, деньги, "
-            "штраф, процент, счёт, пин-код, Nistru Banca, MIA, FGDSB, BNM, IBAN, CVV, MDL, Chișinău"
+            "cartocika, spravcă, nalicica, sosedka, bancomat, "
+            "Nistru Banca, MIA, FGDSB, BNM, IBAN, CVV, MDL, Chișinău"
         )
         with self._stt_lock:
             self._load_faster_whisper()

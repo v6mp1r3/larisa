@@ -55,6 +55,7 @@ SECRET_KEY = os.getenv("DEMO_SECRET_KEY") or secrets.token_hex(32)
 OPERATOR_PIN = os.getenv("OPERATOR_PIN", "2026")
 CUSTOMER_COOKIE = "bank_customer_session"
 OPERATOR_COOKIE = "bank_operator_auth"
+MAX_COOKIE_SESSIONS = 10
 
 FRONTEND_DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 
@@ -74,6 +75,21 @@ def _verify_signed_value(token: str | None) -> str | None:
     return None
 
 
+def _extract_customer_sessions(customer_token: str | None) -> list[str]:
+    """Extracts up to MAX_COOKIE_SESSIONS authorized session IDs for this browser."""
+    verified = _verify_signed_value(customer_token)
+    if not verified:
+        return []
+    return [sid for sid in verified.split(",") if sid]
+
+
+def _append_customer_session_cookie(existing_token: str | None, new_session_id: str) -> str:
+    existing = [sid for sid in _extract_customer_sessions(existing_token) if sid != new_session_id]
+    existing.append(new_session_id)
+    trimmed = existing[-MAX_COOKIE_SESSIONS:]
+    return _sign_value(",".join(trimmed))
+
+
 def _require_operator(operator_token: str | None) -> None:
     if _verify_signed_value(operator_token) != "operator":
         raise HTTPException(
@@ -89,7 +105,7 @@ def _require_customer_or_operator(
 ) -> None:
     if _verify_signed_value(operator_token) == "operator":
         return
-    if _verify_signed_value(customer_token) == session_id:
+    if session_id in _extract_customer_sessions(customer_token):
         return
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -175,6 +191,12 @@ async def _process_customer_turn(
     also_text: str = "",
     stt_ms: int | None = None,
 ) -> TurnResponse:
+    if session["status"] == "resolved":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Session is already resolved. Start a new session.",
+        )
+
     safe_raw = mask_card_numbers(raw_text)
 
     if session["control_mode"] == "human":
@@ -323,12 +345,13 @@ def health():
 async def create_session(
     response: Response,
     payload: CreateSessionRequest | None = None,
+    customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
 ):
     alias = payload.customer_alias if payload else None
     session = db.create_session(customer_alias=alias, is_seeded=False)
     response.set_cookie(
         key=CUSTOMER_COOKIE,
-        value=_sign_value(session["id"]),
+        value=_append_customer_session_cookie(customer_token, session["id"]),
         httponly=True,
         samesite="lax",
     )
@@ -376,6 +399,11 @@ async def post_voice_message(
     session = db.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    if session["status"] == "resolved":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Session is already resolved. Start a new session.",
+        )
 
     raw_bytes = await audio.read()
     wav_path: str | None = None
@@ -599,31 +627,6 @@ async def operator_takeover(
     return SessionOut(**updated)
 
 
-@app.post("/api/operator/sessions/{session_id}/resolve", response_model=SessionOut)
-async def operator_resolve(
-    session_id: str,
-    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
-):
-    _require_operator(operator_token)
-    existing = db.get_session(session_id)
-    if not existing:
-        raise HTTPException(status_code=404, detail="Session not found.")
-    was_human = existing["control_mode"] == "human"
-    updated = db.update_session_state(session_id, status="resolved", control_mode="ai")
-    assert updated is not None
-
-    db.add_audit_event(session_id, "operator", "operator_resolved", {"status": "resolved"})
-    if was_human:
-        await ws_manager.send_to_customer(
-            session_id,
-            {"event": "operator_left", "session": updated},
-        )
-    await ws_manager.broadcast_operator(
-        {"event": "control_mode_changed", "session": updated},
-    )
-    return SessionOut(**updated)
-
-
 @app.post("/api/operator/sessions/{session_id}/release", response_model=SessionOut)
 async def operator_release(
     session_id: str,
@@ -654,16 +657,14 @@ async def operator_resolve(
     existing = db.get_session(session_id)
     if not existing:
         raise HTTPException(status_code=404, detail="Session not found.")
-    was_human = existing["control_mode"] == "human"
     updated = db.update_session_state(session_id, status="resolved", control_mode="ai")
     assert updated is not None
 
     db.add_audit_event(session_id, "operator", "operator_resolved", {"status": "resolved"})
-    if was_human:
-        await ws_manager.send_to_customer(
-            session_id,
-            {"event": "operator_left", "session": updated},
-        )
+    await ws_manager.send_to_customer(
+        session_id,
+        {"event": "session_resolved", "session": updated},
+    )
     await ws_manager.broadcast_operator(
         {"event": "control_mode_changed", "session": updated},
     )
@@ -709,7 +710,7 @@ async def operator_reply(
 async def ws_customer(websocket: WebSocket, session_id: str):
     cust_cookie = websocket.cookies.get(CUSTOMER_COOKIE)
     op_cookie = websocket.cookies.get(OPERATOR_COOKIE)
-    if _verify_signed_value(cust_cookie) != session_id and _verify_signed_value(op_cookie) != "operator":
+    if session_id not in _extract_customer_sessions(cust_cookie) and _verify_signed_value(op_cookie) != "operator":
         await websocket.close(code=1008)
         return
 

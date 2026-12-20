@@ -136,10 +136,13 @@ async def _run_checks() -> None:
                 assert st == 200, f"{route} -> {st}"
                 assert '<div id="root"></div>' in html
 
-        # 2. Create customer session + test all demo & product phrases
+        # 2. Create customer session + test all demo & product phrases + live structured summary
         st, body, _ = await cust.request("POST", "/api/sessions", json_body={})
         assert st == 201, body
-        session_id = json.loads(body)["id"]
+        created = json.loads(body)
+        session_id = created["id"]
+        assert created["conversation_summary"] is not None
+        assert created["conversation_summary"]["turn_count"] == 0
 
         cases = [
             ("Vreau să blochez cardul, l-am pierdut la piață", "CARD", "auto", None),
@@ -149,7 +152,7 @@ async def _run_checks() -> None:
             ("Cât costă un transfer între conturi?", "TRANSFER", "auto", None),
             ("Care e cursul euro azi?", "ACCOUNT", "auto", None),
         ]
-        for phrase, dept, action, norm_word in cases:
+        for idx, (phrase, dept, action, norm_word) in enumerate(cases, start=1):
             st, body, _ = await cust.request(
                 "POST", f"/api/sessions/{session_id}/text", json_body={"text": phrase}
             )
@@ -161,8 +164,13 @@ async def _run_checks() -> None:
             if norm_word:
                 assert norm_word in cm["normalized_text"], cm["normalized_text"]
             assert turn["ai_message"] is not None
+            summary = turn["session"]["conversation_summary"]
+            assert summary is not None
+            assert summary["turn_count"] == idx
+            assert summary["headline"]
+            assert summary["recommended_action"]
 
-        # 3. Voice upload via ffmpeg + transcript correction -> FRAUD escalation + new AI reply
+        # 3. Voice upload via ffmpeg + transcript correction -> FRAUD escalation + live summary update
         mp_body, mp_ct = _multipart_audio("speech.wav", _make_wav_bytes(), "audio/wav")
         st, body, _ = await cust.request(
             "POST", f"/api/sessions/{session_id}/voice", raw_body=mp_body, content_type=mp_ct
@@ -181,15 +189,23 @@ async def _run_checks() -> None:
         assert edited["session"]["fraud_flag"] is True
         assert edited["session"]["status"] == "escalated"
         assert edited["ai_message"] is not None
+        fraud_summary = edited["session"]["conversation_summary"]
+        assert fraud_summary is not None
+        assert fraud_summary["risk_level"] == "high"
+        assert fraud_summary["department"] == "FRAUD"
+        assert len(fraud_summary["key_points"]) >= 1
+        assert len(fraud_summary["topics_discussed"]) >= 2
 
-        # 4. Operator login + live WebSocket push to customer on takeover, reply, release
+        # 4. Operator login + live WebSocket push to customer on takeover, reply, release, resolve
         op = AsgiSession(app)
         st, body, _ = await op.request("POST", "/api/operator/login", json_body={"pin": "2026"})
         assert st == 200, body
 
         st, body, _ = await op.request("GET", "/api/operator/sessions")
         assert st == 200, body
-        assert len(json.loads(body)) >= 4
+        op_sessions = json.loads(body)
+        assert len(op_sessions) >= 4
+        assert all(s.get("conversation_summary") is not None for s in op_sessions)
 
         in_q: asyncio.Queue = asyncio.Queue()
         out_q: asyncio.Queue = asyncio.Queue()
@@ -228,7 +244,7 @@ async def _run_checks() -> None:
         ev3 = json.loads((await asyncio.wait_for(out_q.get(), timeout=3))["text"])
         assert ev3["event"] == "operator_left"
 
-        # 5. Corporate email login + resolve session endpoint
+        # 5. Corporate email login + resolve session endpoint + session_resolved WS event
         op_corp = AsgiSession(app)
         st, body, _ = await op_corp.request(
             "POST",
@@ -239,9 +255,44 @@ async def _run_checks() -> None:
         st, body, _ = await op_corp.request("POST", f"/api/operator/sessions/{session_id}/resolve")
         assert st == 200, body
         assert json.loads(body)["status"] == "resolved"
+        ev4 = json.loads((await asyncio.wait_for(out_q.get(), timeout=3))["text"])
+        assert ev4["event"] == "session_resolved"
 
         await in_q.put({"type": "websocket.disconnect", "code": 1000})
         await asyncio.wait_for(ws_task, timeout=3)
+
+        # 6. Resolved session rejects new customer turns (409) & new session on same device stays isolated
+        st, body, _ = await cust.request(
+            "POST",
+            f"/api/sessions/{session_id}/text",
+            json_body={"text": "O întrebare nouă după rezolvare"},
+        )
+        assert st == 409, f"Expected 409 for resolved session, got {st}: {body}"
+
+        st, body, _ = await cust.request("POST", "/api/sessions", json_body={})
+        assert st == 201, body
+        session_id_2 = json.loads(body)["id"]
+        assert session_id_2 != session_id
+
+        st, body, _ = await cust.request(
+            "POST",
+            f"/api/sessions/{session_id_2}/text",
+            json_body={"text": "Care e cursul euro azi?"},
+        )
+        assert st == 200, body
+        turn2 = json.loads(body)
+        assert turn2["session"]["id"] == session_id_2
+        assert turn2["session"]["conversation_summary"]["turn_count"] == 1
+
+        # Both sessions remain readable from the same device cookie, and messages did not leak across them
+        st, body1, _ = await cust.request("GET", f"/api/sessions/{session_id}")
+        assert st == 200, body1
+        st, body2, _ = await cust.request("GET", f"/api/sessions/{session_id_2}")
+        assert st == 200, body2
+        msgs1 = json.loads(body1)["messages"]
+        msgs2 = json.loads(body2)["messages"]
+        assert not any("O întrebare nouă după rezolvare" in m["raw_text"] for m in msgs1)
+        assert len([m for m in msgs2 if m["sender"] == "customer"]) == 1
 
 
 def main() -> None:

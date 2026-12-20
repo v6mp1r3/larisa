@@ -29,6 +29,20 @@ class CreateSessionRequest(BaseModel):
     customer_alias: str | None = Field(default=None, max_length=80)
 
 
+class ConversationSummaryOut(BaseModel):
+    headline: str
+    department: str
+    department_name: str
+    risk_level: Literal["high", "medium", "normal"]
+    status_note: str
+    topics_discussed: list[str] = Field(default_factory=list)
+    key_points: list[str] = Field(default_factory=list)
+    extracted_facts: list[str] = Field(default_factory=list)
+    recommended_action: str
+    turn_count: int
+    updated_at: str
+
+
 class MessageOut(BaseModel):
     id: str
     session_id: str
@@ -54,6 +68,7 @@ class SessionOut(BaseModel):
     department: str | None = None
     fraud_flag: bool
     live_resume: str
+    conversation_summary: ConversationSummaryOut | None = None
     is_seeded: bool
     created_at: str
     updated_at: str
