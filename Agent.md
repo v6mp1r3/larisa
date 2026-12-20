@@ -23,6 +23,10 @@ audio -> transcribe() -> text -> normalize() -> route() -> department, or a huma
 | [docs/plans/](docs/plans/) | The three plans |
 | [docs/research/](docs/research/moldovan-speech-decision-tokenizer.md) | Sources and measurements |
 | [docs/recording/](docs/recording/moldovan-texts-to-read.md) | Texts to read aloud |
+| [docs/results.md](docs/results.md) | Current numbers. Update it when a model changes |
+| [benchmark/](benchmark/README.md) | Comparison with other models |
+| [router/teach/](router/teach/README.md) | How our decision model was trained |
+| [docs/Larisa_Explained.html](docs/Larisa_Explained.html) | Visual explanation, open in a browser |
 | [Challenge brief](docs/XMAS_FAF_Hackathon_2026_Sigmoid_Challenge.md) | What the jury scores |
 
 ## Who does what
@@ -41,6 +45,7 @@ audio -> transcribe() -> text -> normalize() -> route() -> department, or a huma
 ## Data and privacy
 
 - **Never commit voice recordings, API keys or tokens.** Share recordings by AirDrop or USB.
+- `router/own/model.safetensors` (302 MB) is not in git: GitHub refuses files over 100 MB. Share it by AirDrop, USB or Telegram, or train it again in 4 minutes ([router/teach/](router/teach/README.md)).
 - Invented situations only. No real customers, names, card numbers or calls.
 - Send nothing private to NVIDIA Build or any other online service.
 - FraPiz and WorldSpeech data are non-commercial: demo only.

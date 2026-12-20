@@ -1,3 +1,8 @@
+# Speech results
+
+**Current result (20 December 2026):** our two trained models writing together get **14.8%** of words wrong on mixed speech,
+with a new voice and new phrases. The best open model we started from gets 42.8%. Sections below are in the order the work was done.
+
 # Speech model comparison, before any training
 
 Measured on 19 December 2026 on a MacBook with M1 Pro, offline.
@@ -106,7 +111,7 @@ Fair test: three rounds. In each, one of the three voices and a third of the phr
 
 "Writing together": at every word piece, the opinions of both models are averaged and the best piece is written. The vote is slightly better, but needs more models for a difference that could be chance.
 
-Right department, 115 bank recordings, phrase and voice unseen by the router too:
+Right department, 115 bank recordings, phrase and voice unseen by the router too. These are scores of the **first router**; with our newer decision model the same transcripts get 107 of 115 (93%), see [docs/results.md](../docs/results.md):
 
 | Text from | Right department | Fraud caught | Automatic |
 |---|---|---|---|
@@ -123,4 +128,43 @@ Right department, 115 bank recordings, phrase and voice unseen by the router too
 
 - **Setup in the demo: A and B writing together** (`speech/joint.py`). About 1.5 seconds per message on the M1 Pro. The older three-model setup remains as a fallback.
 - About 1 word in 7 is wrong on read mixed speech from a new voice.
-- B starts from FraPiz, which was trained on non-commercial recordings: fine for the demo, not for a bank product. A alone has no such limit and gets 17.6%.
+- B starts from FraPiz, which was trained on non-commercial recordings: fine for the demo, not for a bank product. A alone, searching four versions, gets 17.6% without FraPiz. But both models also trained on 347 ROMPAR clips, and ROMPAR states no licence. A product needs our own recordings.
+
+## Uncertainty
+
+95% ranges from resampling the 136 recordings:
+
+| Setup | Words wrong | 95% range | Recordings without a mistake |
+|---|---|---|---|
+| Original Whisper, `ro` | 69.9% | 59-83% | 0 of 136 |
+| Original FraPiz | 42.8% | 40-46% | 0 |
+| First demo: FraPiz + Parakeet merged | 33.1% | 31-36% | 7 |
+| A alone | 19.9% | 17-23% | 21 |
+| B alone | 17.5% | 15-20% | 31 |
+| A and B averaged into one model | 16.9% | 15-19% | 29 |
+| **A and B writing together** | **14.8%** | 13-17% | **39** |
+
+Writing together beats B alone by 2.8 points (range 1.2 to 4.3) and the averaged model by 2.1 (0.3 to 3.9).
+
+## Speed and memory
+
+M1 Pro, one recording at a time, both models together: 1.4 s for 5 s of speech, 1.6 s for 10 s, 1.8 s for 20 s, 2.1 s for 28 s.
+The whole server (both speech models, the decision model and the website) uses 7.6 GB of memory.
+
+## Comparison with other models on 20 new sentences
+
+20 sentences written on 20 December, in no training set, spoken by a **synthetic voice**. 203 words.
+
+| Model | Words wrong |
+|---|---|
+| Whisper large-v3-turbo, original | 85.2% |
+| Nemotron 3 Nano Omni 30B (NVIDIA-hosted, accepts audio) | 81.8% |
+| Parakeet v3 | 63.1% |
+| FraPiz, original | 59.6% |
+| First demo: FraPiz + Parakeet merged | 42.9% |
+| A alone / B alone | 10.8% / 10.3% |
+| **A and B writing together** | **7.4%** |
+
+- **This flatters our models:** they trained on the same family of synthetic voices. Use 14.8% as our real number.
+- Nemotron Omni ran with its "thinking" switched off, because with it on it gave no transcript. It is a general model, not a speech recogniser.
+- No real recordings were sent to any online service, so there is no comparison with a commercial speech service.

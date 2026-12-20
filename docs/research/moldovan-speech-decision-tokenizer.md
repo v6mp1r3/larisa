@@ -1,6 +1,6 @@
 # Research: decision model, speech-to-text and tokenizer for Moldovan speech
 
-Researched 19 December 2026. This is the input for three separate plans, not a plan itself.
+Researched 19 December 2026, **before** anything was built. This is the input for three separate plans, not a plan itself. What we built and measured since then is in [docs/results.md](../results.md).
 
 **Evidence labels**
 - **Measured**: I ran it on this Mac.

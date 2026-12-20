@@ -1,5 +1,7 @@
 # Plan 1: decision model
 
+> **What happened (20 December 2026): first the baseline, then our own model.** The baseline (frozen BGE-M3 + logistic regression) got 83% on exact text and 80.5% from speech, and lost the [benchmark](../../benchmark/README.md) against large models. So we trained the upper half of BGE-M3 ourselves, with the open model Qwen3.6-27B as the teacher: [router/teach/](../../router/teach/README.md). Right department now: **94%** on exact text, **93%** from speech, **31 of 40** on real messages, about 20 ms per message. The baseline stays as a backup. GLiNER and Valen were not trained. The Tune and Test sets with new people were not collected. The text below is the original plan.
+
 **Goal:** a text message in Romanian, Russian or a mix goes to one of 8 departments, with a probability. Unsure cases go to a human.
 **Time:** 10 hours. **Cost:** free on Colab, or about $1-5 on an AWS L4 (estimate).
 **Done when:** `route(text)` runs offline on the Mac and beats the baseline on the Tune set.

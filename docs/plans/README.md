@@ -1,5 +1,7 @@
 # Shared rules for the three plans
 
+> **Status (20 December 2026):** all three parts are built and connected. Each plan starts with what really happened. Current numbers: [docs/results.md](../results.md).
+
 Read this first. Each technique has its own plan, at most 10 hours:
 
 1. [Decision model](1-decision-model.md)
@@ -19,7 +21,7 @@ Agree on these in the first 15 minutes, so nobody waits for anyone:
 
 | Function | Input | Output |
 |---|---|---|
-| `transcribe(wav_path)` | 16 kHz mono WAV | `{"text": str, "seconds": float}` |
+| `transcribe(wav_path)` | 16 kHz mono WAV | `{"text": str, "also": str, "seconds": float}` |
 | `normalize(text)` | any text | cleaned text |
 | `route(text)` | cleaned text | `{"department": str, "probability": float, "all": {label: float}, "action": "auto" or "human"}` |
 
@@ -76,13 +78,17 @@ The codes match the recording file.
 
 ## Final table for the jury
 
-Fill it from the Test set, once.
+**Not the planned final test.** The 200 messages from 10 new people were never collected. These are our best honest numbers as of 20 December 2026: the same 115 bank phrases, always with a new phrase and, for speech, a new voice.
 
-| Setup | Routing accuracy | Fraud caught | Sent automatically | Errors among those |
+| Setup | Routing accuracy | Fraud caught | Sure enough to act alone | Errors among those |
 |---|---|---|---|---|
-| Human transcript -> our model (upper limit) | | | | |
-| Original Whisper -> baseline (before) | | | | |
-| Our speech-to-text -> our model (after) | | | | |
-| Closed model on the same transcripts | | | | |
+| First demo: two merged speech models -> first router (before) | 74.6% | 15 of 16 | 52 of 115 | 2 |
+| Our speech-to-text -> first router | 80.5% | 15 of 16 | 62 of 115 | 3 |
+| **Our speech-to-text -> our decision model (after)** | **93.0%** | 15 of 16 | 93 of 115 | 2 |
+| Human transcript -> our decision model (upper limit) | 93.9% | 15 of 16 | 95 of 115 | 1 |
+| Qwen3.6-27B, offline, on our speech-to-text (its teacher) | 95.7% | 16 of 16 | 99 of 115 | 0 |
+| Closed model on the human transcripts (Claude Haiku, Sonnet, Opus 5.5) | 99-100% | 16 of 16 | | |
 
-With 200 messages, differences under about 5 points are not proof. Show counts next to percentages.
+On 40 real typed messages: ours 31 right, the first router 29, Qwen3.6-27B 37, Claude 37-40. Claude helped to write our phrases and the answer key, which favours it. See the [benchmark](../../benchmark/README.md).
+
+Differences under about 5 points are not proof.

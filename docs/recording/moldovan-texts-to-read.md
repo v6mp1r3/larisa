@@ -1,5 +1,7 @@
 # Texts to read aloud: Romanian mixed with Russian
 
+> **Status:** recorded by three people, 408 recordings in total (34 minutes). They were used for training, so these three voices and these phrases can no longer test the final models.
+
 All situations are invented.
 
 **How to record**

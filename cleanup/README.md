@@ -14,4 +14,6 @@ LibreOffice `ro_RO` dictionary and a 50,000-word Romanian frequency list
 `raza`, `viza`, `voda`, `tipa`, `balans`, `jaloba`, `svet`, `tri`, `den`. The plan suggests a
 `servicii.gov.md` text; that comparison has **not** been done.
 
-Not measured yet: whether cleanup changes routing.
+**Effect on routing** (measured 20 December 2026, details in [results.md](results.md)): when Russian words are
+typed in Latin letters, the right department goes from 85% to 91% (first router: 74% to 80%). On text that already follows our spelling,
+and on 40 real messages, it changes nothing. The list is too small for how people really write.

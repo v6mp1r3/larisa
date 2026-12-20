@@ -1,5 +1,7 @@
 # Plan 2: speech-to-text
 
+> **What happened (20 December 2026): done, with changes.** We trained two models instead of one, with ordinary LoRA (rank 16) on the writing layers and the top 8 listening layers, plus plain Romanian clips against forgetting. They write together, piece by piece. Words wrong on mixed speech: **14.8%**, from 42.8%. Plain Romanian did not get worse: 14.7%, from 24.8%. The final Test set with new people was not collected. Numbers: [speech/results.md](../../speech/results.md). The text below is the original plan.
+
 **Goal:** turn mixed Romanian-Russian speech into text that keeps the words needed for routing.
 **Time:** 10 hours. **Cost:** free on Colab T4 if it is enough, or about $5-10 on an AWS L4 (estimate).
 **Done when:** `transcribe(wav)` runs offline on the Mac, and the choice of model is backed by numbers.

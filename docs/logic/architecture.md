@@ -22,11 +22,15 @@ The web server imports the shared functions defined in `docs/plans/README.md` di
 
 | Stage | Module & Function | Input | Output |
 |---|---|---|---|
-| 1. Speech-to-text | `speech.transcribe(wav_path)` | 16 kHz mono WAV path | `{"text": str, "seconds": float}` |
-| 2. Text cleanup | `cleanup.normalize(text)` | Raw transcript or typed text | Cleaned text (`ș ț`, known Latin-Russian words in Cyrillic) |
-| 3. Decision model | `router.route(text)` | Cleaned text | `{"department": str, "probability": float, "all": {label: float}, "action": "auto" \| "human"}` |
+| 1. Speech-to-text | `speech.transcribe.transcribe(wav_path)` | audio file path | `{"text": str, "also": str, "seconds": float}` |
+| 2. Text cleanup | `cleanup.normalize.normalize(text)` | Raw transcript or typed text | Cleaned text (`ș ț`, known Latin-Russian words in Cyrillic) |
+| 3. Decision model | `router.route.route(text, also="")` | Cleaned text | `{"department": str, "probability": float, "all": {label: float}, "action": "auto" \| "human"}` |
 
-From hour 0, `demo/backend/adapters.py` provides stub fallbacks when real model weights are not yet present, allowing frontend and backend development to run in parallel with model training.
+`text` is written by two trained Whisper models that choose every word piece together (`speech/joint.py`). `also` is a second transcript that only the older fallback setup fills; only the backup router uses it.
+
+`route()` uses our own decision model (`router/own.py`, file `router/own/model.safetensors`, shared outside git because of its size). If that file is missing, the first router takes over and `/api/health` shows `live (backup model)`.
+
+`backend/adapters.py` has two modes. **Practice mode** (`DEMO_STUB_MODE=1`, the default) uses stubs, so the website can be developed without models. **Live mode** (`DEMO_STUB_MODE=0`) loads all real models at start-up and stops with the reason if one is missing. It never falls back to stubs.
 
 ## 2. Two-View Application Design
 
@@ -43,7 +47,7 @@ The primary demo screen, styled as a local Moldovan bank web assistant.
 
 The secondary demo screen showing supervisor oversight across concurrent sessions.
 
-- **Multi-session grid:** Displays 2–3 pre-seeded realistic active sessions alongside the live demo session so the jury sees multiple department agents handling multiple customers at once.
+- **Multi-session grid:** Displays 3 example sessions (invented customers, marked "exemplu"; in live mode the real models score them at start-up) alongside the live demo session so the jury sees multiple department agents handling multiple customers at once.
 - **Live resumes:** Each session card displays a continuously updated structured summary (`live_resume`) showing the customer alias, active department, top confidence scores, turn count, key issue snippet, and any escalation or fraud flags.
 - **Fraud & escalation alerts:** Sessions where `action == "human"` or `P(FRAUD) >= 0.20` are pinned to the top with a priority indicator.
 - **Human takeover:** Clicking **Takeover** switches `control_mode` from `"ai"` to `"human"`. While in `"human"` mode, new customer messages bypass automated department replies and stream directly to the operator console; operator replies stream live to the customer view. Clicking **Release** returns control to `"ai"`.
@@ -55,9 +59,10 @@ The secondary demo screen showing supervisor oversight across concurrent session
 1. If `session.control_mode == "human"`, skip automated AI replies: store the message, run `transcribe()` if voice, update `live_resume`, and push to `/ws/operator`.
 2. If `session.control_mode == "ai"`, run `normalize()` then `route()`.
 3. Apply the safety rules from Plan 1:
-   - **Fraud rule:** If `all["FRAUD"] >= 0.20` (tuned threshold), force `department = "FRAUD"`, `fraud_flag = true`, and `action = "human"` regardless of whether another label scored higher.
-   - **Confidence threshold:** If the top probability is below the Tune-set threshold (targeting at most 5% errors among automatic answers), set `action = "human"`.
+   - **Fraud rule:** If `all["FRAUD"] >= 0.20` (fixed limit from Plan 1), force `department = "FRAUD"`, `fraud_flag = true`, and `action = "human"` regardless of whether another label scored higher.
+   - **Confidence threshold:** The router sets `action = "human"` when its top probability is below its own limit (0.85). Above it, the model disagreed with its teacher on at most 2% of the training messages kept apart for this. `ROUTER_AUTO_THRESHOLD` (0.65) is only an extra floor.
    - **Explicit human request:** If `department == "HUMAN"`, set `action = "human"`.
+   - **Stays open:** Once a session needs a person, later easy messages do not close it. Only an operator does.
 4. When `action == "auto"`, generate a deterministic, department-specific acknowledgement and next-step response (for example, card freeze confirmation flow for `CARD`, loan terms checklist for `CREDIT`) and log it as `sender = "ai_agent"`.
 5. When `action == "human"`, set `session.status = "escalated"`, inform the customer a human specialist is joining, and emit an `escalation_alert` event over `/ws/operator`.
 
@@ -65,12 +70,12 @@ The secondary demo screen showing supervisor oversight across concurrent session
 
 To keep response times snappy and avoid loading an extra generative LLM into the M1 Pro's 32 GB memory alongside Whisper and the decision model, `live_resume` is computed deterministically after every turn from verified session data:
 
-- **Format:** Active department + confidence, escalation/fraud status, language form detected, latest normalized customer request, and a compact bullet trail of prior turns.
+- **Format:** Active department + confidence, escalation/fraud status, number of turns, and the last three customer messages.
 - **Advantage:** Zero extra RAM, sub-millisecond computation, and zero risk of hallucinating account details or bank policies.
 
 ## 4. Local Database Schema (SQLite)
 
-Stored at `demo/data/bank_demo.db` in WAL mode for concurrent reads and writes. This file is strictly gitignored.
+Stored in `backend/data/` in WAL mode: `bank_demo.db` in practice mode and `bank_live.db` in live mode, so invented scores never mix with real ones. Both are gitignored.
 
 ### `sessions`
 
@@ -113,7 +118,7 @@ Stored at `demo/data/bank_demo.db` in WAL mode for concurrent reads and writes. 
 | `id` | `TEXT PRIMARY KEY` | UUID for the audit record |
 | `session_id` | `TEXT NOT NULL` | Foreign key to `sessions.id` |
 | `actor` | `TEXT NOT NULL` | `system`, `customer`, or `operator` |
-| `event_type` | `TEXT NOT NULL` | `routed`, `fraud_escalated`, `operator_takeover`, `operator_release`, `transcript_edited` |
+| `event_type` | `TEXT NOT NULL` | `routed`, `fraud_escalated`, `operator_takeover`, `operator_release`, `operator_resolved`, `transcript_edited` |
 | `details_json` | `TEXT NOT NULL` | Structured metadata (thresholds, previous vs. edited text, latencies) |
 | `created_at` | `TEXT NOT NULL` | ISO-8601 UTC timestamp |
 
@@ -133,16 +138,19 @@ Stored at `demo/data/bank_demo.db` in WAL mode for concurrent reads and writes. 
 
 | Method & Path | Purpose | Request / Response |
 |---|---|---|
-| `POST /api/operator/login` | Local operator authentication | `{"pin": "..."}` -> sets HTTP-only operator cookie |
+| `POST /api/operator/login` | Local operator authentication | `{"pin": "..."}` or a `@nistrubanca.md` email with any password (prototype only) -> sets HTTP-only operator cookie |
 | `GET /api/operator/sessions` | List all active sessions | Returns all sessions ordered by fraud/escalation priority + `live_resume` |
 | `POST /api/operator/sessions/{id}/takeover` | Take control of a session | Flips `control_mode` to `"human"`, logs audit event, broadcasts to customer WS |
 | `POST /api/operator/sessions/{id}/release` | Return session to AI routing | Flips `control_mode` to `"ai"`, logs audit event, broadcasts to customer WS |
+| `POST /api/operator/sessions/{id}/resolve` | Close a case | Sets `status` to `resolved`, returns the chat to `"ai"`, logs audit event |
+| `GET /api/operator/sessions/{id}/audit` | Read the audit log of a session | Returns the list of events |
+| `POST /api/operator/logout` | Sign out | Deletes the operator cookie |
 | `POST /api/operator/sessions/{id}/reply` | Send human operator message | `{"text": "..."}` -> saves message, pushes live to customer WS |
-| `GET /api/health` | Offline readiness check | Returns loaded model names, stub vs. live status, and DB health |
+| `GET /api/health` | Offline readiness check | Returns `live` or `stub` for speech, cleanup and router, and the database path |
 
 ### WebSocket Channels
 
-- **`WS /ws/customer/{session_id}`**: Pushes `operator_joined`, `operator_left`, `operator_message`, and `status_update` events to the customer browser.
+- **`WS /ws/customer/{session_id}`**: Pushes `operator_joined`, `operator_left`, and `operator_message` events to the customer browser.
 - **`WS /ws/operator`**: Pushes `session_created`, `message_added`, `resume_updated`, `escalation_alert`, and `control_mode_changed` events to the operator console.
 
 ## 6. Security & Privacy Architecture
@@ -157,22 +165,26 @@ Designed around realistic banking constraints while remaining practical for a lo
 
 ## 7. Repository Layout Alignment
 
-Matches the branch and folder ownership rules in `Agent.md`:
+Folder ownership is in `Agent.md`.
 
 ```text
 .
-├── router/                  # Main Mac (router-speech branch): route(text)
-├── speech/                  # Main Mac (router-speech branch): transcribe(wav_path)
-├── cleanup/                 # Smaller Mac (cleanup-data-demo branch): normalize(text)
-├── data/                    # Smaller Mac: synthetic training data (no audio committed)
-└── demo/                    # Smaller Mac: web application
-    ├── backend/
-    │   ├── main.py          # FastAPI app, static file serving, security headers
-    │   ├── adapters.py      # Imports speech/cleanup/router with hour-0 stub fallbacks
-    │   ├── audio.py         # ffmpeg WebM/Opus -> 16 kHz mono WAV converter
-    │   ├── db.py            # SQLite WAL connection, schema init, seed sessions
-    │   ├── resume.py        # Deterministic live resume builder + fraud rules
-    │   └── ws.py            # WebSocket connection manager (customer + operator)
-    ├── frontend/            # React + Vite + TypeScript + Tailwind (builds to dist/)
-    └── data/                # Gitignored local SQLite DB (bank_demo.db)
+├── speech/                  # transcribe(): two trained Whisper models, training, tests
+│   └── joint/A, joint/B     # the trained layers, 20 MB each
+├── cleanup/                 # normalize(): spelling cleanup and word list
+├── router/                  # route(): our decision model, and the first router as a backup
+│   ├── own/model.safetensors  # the layers we trained, 302 MB, not in git
+│   └── teach/               # how it learned from Qwen3.6-27B
+├── data/                    # 1,920 generated messages and 3,063 judged by the teacher (no audio)
+├── benchmark/               # comparison with NVIDIA-hosted models and Claude
+├── backend/                 # FastAPI app
+│   ├── main.py              # endpoints, safety flow, serves the built site
+│   ├── adapters.py          # practice mode (stubs) or live mode (real models)
+│   ├── audio.py             # ffmpeg WebM/Opus -> 16 kHz mono WAV converter
+│   ├── db.py                # SQLite, example sessions, reset
+│   ├── resume.py            # live resume, fraud and confidence rules, fixed replies
+│   ├── ws.py                # WebSocket connections (customer + operator)
+│   └── data/                # gitignored local databases
+├── frontend/                # React + Vite + TypeScript + Tailwind (builds to dist/)
+└── demo/                    # the first, simple demo page, kept as a backup
 ```

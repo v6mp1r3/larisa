@@ -1,71 +1,122 @@
-# Results so far
+# Results
 
-Draft for the pitch, 19 December 2026. Everything here was measured by us, on a MacBook with M1 Pro (32 GB), offline. Training ran on a free Colab GPU.
+Updated 20 December 2026. Everything here was measured by us. Our own models ran on a MacBook with M1 Pro (32 GB), offline. Training ran on a free Colab GPU.
 
-**Not final:** the test on 200 real messages from new people has not been done. Do not call any number below "the final accuracy".
+**Not final:** the planned test with 200 messages from new people has not been done. Do not call any number below "the final accuracy".
 
-## What we built
+## In short
 
-A person speaks in Romanian mixed with Russian. The system writes it down, picks one of 8 bank departments, and passes the message to a human when it is not sure. No internet and no paid service while running.
-
-## 1. Routing: does the message reach the right department?
-
-| Setup | Right department | Fraud caught | Tested on |
-|---|---|---|---|
-| Exact text, no training | 59% | | 115 written messages |
-| Exact text, first version | 76% | 13 of 16 | same |
-| Exact text, with 1,920 generated messages | **83%** | 16 of 16 | same |
-| Speech, best single existing model | 64% | 23 of 32 | 229 recordings, 2 voices |
-| Speech, our system, voices kept apart | **74%** | 30 of 32 | same |
-| Speech, **new trained models**, voice and phrases unseen | **80%** | 15 of 16 | 115 recordings, 3 voices |
-| Speech, our system, **a voice never used for anything** | **75%** | 14 of 16 | 115 recordings, third voice |
-
-On the never-used voice, half of the messages were handled automatically, with 4 mistakes in 58. The rest went to a human.
-
-### First test on real Moldovan messages
-
-40 messages that people wrote themselves after reading our [situation cards](recording/situation-cards.md). Nothing was changed before this test, and the router had never seen them. They are full of slang, swearing and Russian words in Latin letters, without diacritics: *"neam facut o cartocica novia"*, *"am platit arenda prin banca vostra, da hozeainul zase ca n-a prinit nica"*.
-
-| | |
+| Question | Answer |
 |---|---|
-| Right department | **29 of 40** |
-| Fraud caught | **8 of 8**, with 3 false alarms |
-| Handled automatically | 17 of 40, **0 mistakes** |
-| Sent to a human | 23, including all 11 wrong guesses |
+| How many words are wrong in mixed speech? | **14.8%**, from 42.8% with the best open model we started from |
+| Does a spoken message reach the right department? | **107 of 115 (93%)**, for a voice and phrases never heard before. It was 80.5% with our first router |
+| And real messages that people typed? | **31 of 40**, from 29. Too few to prove a gain |
+| Are our models better than large ones? | **Speech: yes**, in a small test with a synthetic voice. **Choosing the department:** close on our phrases (94%, the best 97 to 100%), clearly behind on real messages |
+| What is our advantage then? | Weights we trained ourselves, offline on one laptop, about 20 ms per decision, and no message leaves the bank |
 
-With 40 messages the true accuracy could be about 14 points higher or lower. These are written messages, so they test routing, not speech.
-
-**Reviews, also not written by AI:** on 58 random critical reviews of Moldovan bank apps (App Store, public), the router was right on 50. It was sure about 37 of them and made no mistake there. Almost all reviews are about apps, so always answering "app" would score 51. This shows it copes with real **Romanian and Russian** as people write it. It says nothing about mixed speech: no review mixes the two alphabets, and only about 12 of 468 Romanian reviews contain a Russian-origin word, mostly swearing. Labels: one person's judgement (Claude), set before seeing the answers.
-
-## 2. Transcript: how many words are wrong?
+## 1. Transcript: how many words are wrong?
 
 | Setup | Mixed speech | Plain Moldovan Romanian |
 |---|---|---|
-| Original Whisper | 76% | 18% |
+| Original Whisper | 70% | 22% |
 | FraPiz (Whisper tuned on Moldovan lessons) | 43% | 25% |
-| Our first demo: two existing models merged | 33% | 25% |
-| **Our two trained models writing together** | **15%** | **15%** |
+| Our first demo: two existing models merged | 33% | |
+| Model A alone (trained, from Whisper) | 20% | 19% |
+| Model B alone (trained, from FraPiz) | 18% | 17% |
+| **A and B writing together** | **15%** | **15%** |
 
-Mixed speech: the last three rows use the same 136 recordings; in each round, one of three voices and a third of the phrases were kept out of training. The original Whisper was measured on all 408. Plain Romanian: 643 clips from the Moldovan Parliament for the first three rows, and 150 of them for our trained models. On those same 150, FraPiz also gets 25%.
+Mixed speech: 136 recordings. In each of three rounds, one of three voices and a third of the phrases were kept out of training. Plain Romanian: 150 clips from the Moldovan Parliament. The 95% range for the last row is 13 to 17%. Details: [speech/results.md](../speech/results.md).
 
-## 3. Cost
+## 2. Routing: does the message reach the right department?
+
+**The decision model changed on 20 December 2026.** Before, only the last layer was ours, on top of the frozen open model BGE-M3. Now half of the model is trained by us (151 million numbers). It learned from a larger open model, Qwen3.6-27B, which ran offline on our Mac and is not needed any more. How: [router/teach/](../router/teach/README.md).
+
+| Setup | Right department | Fraud caught | False alarms | Tested on |
+|---|---|---|---|---|
+| Exact text, no training | 59% | | | 115 written phrases |
+| Exact text, first router | 83% | 16 of 16 | 7 | same |
+| Exact text, **our decision model** | **94% (108)** | 15 of 16 | 4 | same |
+| Speech, first router | 80.5% | 15 of 16 | 7 | 115 recordings, new voice and phrases |
+| Speech, **our decision model** | **93% (107)** | 15 of 16 | 3 | same |
+
+- **The gain is far larger than chance:** compared with the first router, two runs averaged fix 13 phrases and break none; on speech they fix 14 and break 1.
+- **It can do more alone:** it is sure about 93 of 115 spoken messages, with 2 mistakes. The first router was sure about 62, with 3.
+- **The one scam it does not recognise goes to a person,** because the model is unsure about it (45%). The same happens on exact text.
+- **The test phrases are tidy, like the training messages.** That helps the new model.
+
+**Spelling cleanup** still helps: with Russian words typed in Latin letters it raises the right department from 85% to 91%. On the real messages it changes nothing. Details: [cleanup/results.md](../cleanup/results.md).
+
+### 40 real Moldovan messages
+
+People read our [situation cards](recording/situation-cards.md) and typed an answer in their own words. They are full of slang, swearing and Russian words in Latin letters, without diacritics: *"neam facut o cartocica novia"*, *"am platit arenda prin banca vostra, da hozeainul zase ca n-a prinit nica"*.
+
+| | First router | Our decision model |
+|---|---|---|
+| Right department | 29 of 40 | **31 of 40** |
+| Fraud caught | 8 of 8 | 8 of 8 |
+| False fraud alarms | 3 | 5 |
+| Sure, and right | 17 | 18 |
+| Sure, but wrong | 0 | 1 (a card message taken for fraud, so a person gets it anyway) |
+
+- 31 against 29 is **not** a proven gain, and with 40 messages the true accuracy could be about 13 points higher or lower.
+- The first router saw them once, unchanged. Since then we have looked at these 40 several times while comparing ideas, although the winner was not chosen with them. **A clean test needs new people.**
+- These are written messages, so they test routing, not speech.
+
+**Reviews, also not written by AI:** on 58 random critical reviews of Moldovan bank apps (App Store, public), the first router was right on 50. Almost all reviews are about apps, so always answering "app" would score 51. Only about 12 of 468 Romanian reviews contain a Russian-origin word, so this says nothing about mixed speech. Labels: one person's judgement (Claude), set before seeing the answers.
+
+## 3. Compared with large models
+
+Full tables, questions and code: [benchmark/](../benchmark/README.md). All models got the same written instructions. Ours was trained for the task; the others were not.
+
+| Model | Our 115 phrases | 40 real messages |
+|---|---|---|
+| **Ours, the new decision model** | 94% (108/115) | 75% (30/40) |
+| Qwen3.6-27B, offline on our Mac (its teacher) | 97% (112/115) | 92% (37/40) |
+| Ours, the first router | 83% (96/115) | 70% (28/40) |
+| Claude Opus 5.5 | 99% (114/115) | 100% (40/40) |
+| Claude Sonnet 5.5 | 100% (115/115) | 98% (39/40) |
+| Claude Haiku 5.5 | 99% (114/115) | 92% (37/40) |
+| Nemotron 3.5 Super 120B | 98% (113/115) | 95% (38/40) |
+| Nemotron 3.5 Lightning 30B | 92% (106/115) | 82% (33/40) |
+| Inkling 2 Small | 98% (113/115) | 100% (40/40) |
+| Inkling 2 Mini | 93% (107/115) | 72% (29/40) |
+| Nemotron 3 Nano Omni 30B | 91% (105/115) | 70% (28/40) |
+| Laguna XS 2.1 | 90% (104/115) | 68% (27/40) |
+
+**What this means**
+- **On our mixed phrases, our small model now beats the four smaller hosted models** and comes close to the largest ones.
+- **On real messages the largest models are still clearly better:** 37 to 40 of 40, against 31.
+- **Language is not our problem:** 108 mixed, 106 Romanian and 108 Russian of the same 115 phrases.
+- **A large model can run on our own laptop too.** Qwen3.6-27B gets 37 of the 40 real messages offline, in about 1 second each, but needs 17 GB of memory. It is our teacher, and a possible fallback.
+- **This comparison favours Claude:** it helped to write our phrases and the answer key.
+
+On speech, 20 new sentences with a synthetic voice: ours 7.4% of words wrong, an NVIDIA-hosted model that accepts audio 81.8%, the open models on this Mac 60 to 85%. That flatters us, because we trained on the same family of voices.
+
+## 4. Speed and cost
 
 | | |
 |---|---|
 | Training | Free Colab GPU |
-| Running | One laptop, no fee per call |
-| Time per message | 1 to 2.5 seconds after the person stops speaking |
+| Running | One laptop, no fee per message |
+| Writing down 5 s of speech | 1.4 s |
+| Choosing the department | about 20 ms |
+| Memory, whole server | 7.6 GB |
+
+One message at a time. Several customers at once has not been tested.
 
 ## What we must say openly
 
 - Every phrase was **read aloud** from a list. Free speech will be harder.
 - Three voices are few.
-- The phrases and the situations behind the training messages were written with AI. 294 of the 480 situations were worded by a closed model (Claude Haiku), and 16 were corrected by Claude Sonnet. The organisers allowed this.
-- FraPiz was trained on non-commercial recordings, so the current demo is not ready for a commercial bank product.
+- Several setups were compared on the same recordings, so the winner is slightly flattered.
+- The phrases and the situations behind the training messages were written with AI. 294 of the 480 situations were worded by a closed model (Claude Haiku), and 16 were corrected by Claude Sonnet. The organisers allowed this. The decision model also learned from 1,417 messages written by Qwen and 847 public ones, and all its training answers come from Qwen, an open model. A version without any Claude text gets 105 of 115 phrases and 103 of 115 spoken messages, but misses more fraud.
+- FraPiz was trained on non-commercial recordings, and ROMPAR, which we also trained on, states no licence. The current speech models are for a demo, not for a commercial bank product.
+- On real messages, the largest models choose the department better than ours.
+- Our decision model starts from BGE-M3, an open model (MIT licence). We trained its upper half.
 - Differences of a few points between setups are not proof.
 
 ## Still to do
 
-- [ ] 60 messages in people's own words, for choosing settings
-- [ ] 200 messages from at least 10 new people, for the one final test
-- [ ] A closed model on the same 200 messages, for comparison
+- [ ] 200 messages from at least 10 new people, **spoken freely**, for the one final test
+- [ ] Real messages from other people, to teach the decision model slang and grow the word list
+- [x] Closed and open large models on the same messages, for comparison

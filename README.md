@@ -19,15 +19,30 @@ Built for the XMAS FAF Hackathon 2026, Sigmoid challenge [Sovereign AI on a budg
 
 ## Project status
 
-This README describes the full product concept. The code on `main` is an early demo:
+This README describes the full product concept. What exists today is a working prototype:
 
+- **Speech and decision models:** trained and running offline on one Mac. Two Whisper models write the message down together, a word list cleans the spelling, and our own decision model picks one of 8 departments or a person. It learned from a larger open model that ran offline on the same Mac, see [how it was trained](router/teach/README.md).
 - **Backend:** sessions, text and voice endpoints, escalation and operator takeover. It starts in practice mode with stubs. Live mode (`DEMO_STUB_MODE=0`) uses our trained speech, cleanup and routing models, see the [backend guide](backend/README.md).
 - **Frontend:** a demo bank page with the Larisa widget, connected to the backend.
 - **Operator page:** a login and a live queue at `/operator`, where an operator can take over a case.
 - **Not built yet:** document search (RAG) and the generated answers described below. Larisa's replies are fixed texts for each department.
 - **Example values:** product offers and exchange rates belong to a fictional bank and are labelled as demo values. In live mode, scores, times and counts come from the models and the backend.
 
-See the [architecture](docs/logic/architecture.md), [tech stack](docs/logic/tech_stack.md) and [implementation plans](docs/plans/README.md) for the design being built.
+### Current results
+
+Measured on 20 December 2026 on a MacBook with M1 Pro, offline. Details: [results](docs/results.md) and [benchmark](benchmark/README.md). For a visual explanation, open [docs/Larisa_Explained.html](docs/Larisa_Explained.html) in a browser.
+
+| | Result | Tested on |
+| --- | --- | --- |
+| Words wrong, mixed speech | **14.8%** (best open model before training: 42.8%) | 136 read recordings, new voice and phrases |
+| Right department, exact text | **94%** (first version: 83%) | 115 phrases |
+| Right department, from speech | **93%** (first version: 80.5%), 15 of 16 fraud cases caught | 115 recordings, new voice and phrases |
+| Right department, real typed messages | **31 of 40** (first version: 29), 8 of 8 fraud cases | 40 messages written by people |
+| Time per voice message | 1.4 s for 5 s of speech | one message at a time |
+
+**Compared with large models:** on our mixed phrases, our small model gets 94% and the largest models 97 to 100%. On the 40 real messages they are still clearly better: Inkling 2 Small got 40 right, Nemotron 3.5 Super 120B 38 and three Claude models 37 to 40, against 30 for ours in the same test. Qwen3.6-27B, the open model that taught ours, gets 37 and can run offline on the same Mac as a fallback, but needs 17 GB of memory. Free speech and more than three voices have not been tested.
+
+See the [architecture](docs/logic/architecture.md), [tech stack](docs/logic/tech_stack.md) and [implementation plans](docs/plans/README.md) for how it is built.
 
 ## Getting started
 
@@ -40,6 +55,8 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt
 DEMO_STUB_MODE=1 uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
+
+**With the real models:** our decision model (302 MB) is too big for GitHub. Get `model.safetensors` from a teammate and save it as `router/own/model.safetensors`, or train it yourself in about 4 minutes on an M1 Pro: `python -m router.teach.train`. See [live mode](backend/README.md#2-run-locally) for the packages and models it needs, then use `DEMO_STUB_MODE=0`.
 
 **Frontend, in a second terminal:**
 
@@ -80,6 +97,8 @@ Larisa takes questions by chat or audio message. It understands Romanian, Russia
 
 ### How it works
 
+Built today: speech to text, the glossary and the choice of department or person. The document search and the generated answers are planned.
+
 ```mermaid
 flowchart TD
     Chat[Chat message] --> Prep[Prepare text<br/>language, glossary, tokenization]
@@ -96,11 +115,11 @@ flowchart TD
 ```
 
 1. An audio message is turned into text.
-2. Larisa replaces local terms using a glossary. For example, "sciot" becomes "cont" (account).
+2. Larisa replaces local terms using a glossary. For example, "sciot" becomes "счёт" (account), the spelling the models were trained on.
 3. The model splits the text into tokens, and the RAG system looks for the right document.
 4. Larisa checks three things: the message is clear, the document is relevant, and the answer appears in the document.
 
-The model does not grade its own confidence. If the message is unclear, Larisa asks one question. If doubt remains, the case goes to an operator. Fraud, personal account, credit and blocked card cases go straight to an operator.
+In the planned product, the model that writes answers does not grade its own confidence. In today's prototype, the decision model gives a probability, and anything below 85% goes to a person. If the message is unclear, Larisa asks one question. If doubt remains, the case goes to an operator. Fraud, personal account, credit and blocked card cases go straight to an operator.
 
 ### Operator interface
 
@@ -116,9 +135,11 @@ Larisa never asks for a PIN, CVV or SMS code.
 
 ### Technology and hardware
 
-The concept targets a Mac with an M1 chip, Metal and 8 GB of memory. It starts with compressed Gemma 4 E2B, a 3.1 GB file, and compressed Whisper turbo. The models take turns so they fit in memory.
+**Built:** two trained Whisper models, our decision model (BGE-M3 with its upper half trained by us) and the website use 7.6 GB of memory together on a Mac with M1 Pro and 32 GB. They have not been tested on 8 GB.
 
-- **Speech:** one user reported that Whisper turbo processes [about 5 seconds of audio per second](https://github.com/ggml-org/whisper.cpp/discussions/2645) on an 8 GB M1. The full speed still has to be measured on the team's computer.
+**Planned:** the full product, with answers, targets a Mac with an M1 chip and 8 GB of memory. It starts with compressed Gemma 4 E2B, a 3.1 GB file, and compressed Whisper turbo. The models take turns so they fit in memory.
+
+- **Speech:** one user reported that Whisper turbo processes [about 5 seconds of audio per second](https://github.com/ggml-org/whisper.cpp/discussions/2645) on an 8 GB M1. On our M1 Pro, both models together need 1.4 seconds for 5 seconds of speech and 2.1 seconds for 28.
 - **Chat without a graphics card:** on a two-core server, Gemma 4 E2B took about 7 seconds per text message. A small model can handle simple chat on an ordinary computer, but voice needs acceleration.
 - **Model choice:** among the open models we checked in [GMTW-Ro](https://pmc.ncbi.nlm.nih.gov/articles/PMC13372750/), gpt-oss 20B scored 90.7% on Romanian tasks and Llama 3.1 8B scored 85.9%. Both are too large for this setup. We chose Gemma 4 E2B for its memory use and lower token count in Romanian.
 
@@ -170,6 +191,8 @@ The buyer is the bank. It wants to respond faster without losing control of its 
 | H4 | The summary helps operators take over a case faster | Comparison with and without a summary | 20% less time |
 | H5 | A bank prefers local control even if it requires maintenance | Interview with an IT or contact centre employee | Interest in a pilot |
 
+**First evidence for H2:** with Russian words typed in Latin letters, the glossary raised the share of right decisions from 85% to 91%, less than the proposed 15 points. On 40 real messages it changed nothing, because people used words that are not in it yet.
+
 ## Business and market
 
 ### Business model
@@ -214,7 +237,7 @@ The cost of one person is the [average gross IT salary of 41,289 lei](https://st
 | Maintenance | Half-time specialist (assumption) | 25,600 |
 | **Total** | | **40,500** |
 
-**Capacity and scaling.** On a MacBook with M1 Pro, one model needs about 0.14 seconds for each second of audio. With two large models, a 30-second message would take about 9 seconds. One computer would then process about 200 messages an hour at half of its capacity.
+**Capacity and scaling.** On a MacBook with M1 Pro, our two models together need 2.1 seconds for a 28-second message (measured). One computer could then process about 800 messages an hour at half of its capacity (estimate).
 
 Every computer runs the same models. A small server would keep the messages in a queue and send the next one to the first free computer. When the volume grows, the bank adds a computer without retraining the models. If the queue gets too long, messages go to an operator.
 
@@ -222,19 +245,19 @@ Every computer runs the same models. A small server would keep the messages in a
 | --- | ---: | ---: | --- | ---: | ---: |
 | Small | 5,000 | 17 | 1 + 1 spare | 40,500 | 8.1 |
 | **Medium** | **20,000** | **67** | **1 + 1 spare** | **40,500** | **2** |
-| Large, like maib | 59,000 | 197 | 2 + 1 spare | 67,500 | 1.1 |
-| Very large | 150,000 | 500 | 3 + 1 spare | 68,800 | 0.5 |
+| Large, like maib | 59,000 | 197 | 1 + 1 spare | 66,100 | 1.1 |
+| Very large | 150,000 | 500 | 1 + 1 spare | 66,100 | 0.4 |
 
 We assumed one message per call and 10% of the day's calls in the busiest hour. The last two rows include a full-time specialist. The queue is not built yet, and we have not tested the speed on a Mac mini M4 or with several messages at once.
 
 **Compared with an API.** Live transcription costs [$0.017 a minute](https://developers.openai.com/api/docs/models/gpt-live-transcribe.md). For 20,000 messages of 30 seconds, that is about 3,190 lei a month. The computers and electricity cost 2,740 lei. The difference is small, and a simpler API may be cheaper. Both options need development and maintenance, so the advantage of running locally is control, not price.
 
-**When it pays for itself.** In the [test with a new voice](https://github.com/v6mp1r3/larisa/blob/router-speech/docs/results.md), Larisa routed 58 of 115 messages automatically, with 4 mistakes. At a rate of 50%:
+**When it pays for itself.** In our [latest test](docs/results.md), with a new voice and new phrases, Larisa was sure about 93 of 115 spoken messages, with 2 mistakes. On 40 real typed messages it was 19, with 1 mistake. The estimate below keeps a careful rate of 50%:
 
 | Calls per month | Saving needed on each automatic call |
 | --- | --- |
 | 20,000 | At least 72 seconds |
-| 59,000, maib's volume | At least 41 seconds |
+| 59,000, maib's volume | At least 40 seconds |
 
 We assumed that an operator costs 22,300 lei and talks for 110 hours a month. The calculation does not subtract the time lost on messages sent to the wrong department.
 
@@ -249,11 +272,11 @@ We assumed that an operator costs 22,300 lei and talks for 110 hours a month. Th
 | Chat | Yes | [Yes](https://www.maib.md/en/maib-people/galina-vasilita-cum-transforma-ai-suportul-pentru-clienti-la-maib) | [Conversational channel](https://www.druidai.com/news/victoria-bank-druid-ai-chatbot-in-republic-of-moldova) | Depends on the bank |
 | Voice | Yes | Not published | Not published | Yes |
 | Romanian and Russian | Yes | [Yes, and English](https://www.maib.md/en/noutati/maib-lanseaza-ami-primul-asistent-virtual-inteligent-al-bancii) | Not published | Depends on the operator |
-| Languages mixed in one phrase | Yes, to be proven | Not published | Not published | Depends on the operator |
+| Languages mixed in one phrase | Yes: 15% of words wrong on read recordings | Not published | Not published | Depends on the operator |
 | Shows the source of the answer | Yes | Not published | Not published | On request |
 | Handover to a person | Yes, with a summary | Yes | Not published | Already a person |
 | Runs on the bank's server | Yes | Not published | Not published | Not applicable |
-| Stage | Concept | In use | Announced in 2023 | In use |
+| Stage | Working prototype | In use | Announced in 2023 | In use |
 
 **Conclusion:** maib already has a mature product that handles [almost 75% of requests](https://www.maib.md/en/maib-people/galina-vasilita-cum-transforma-ai-suportul-pentru-clienti-la-maib) in business support. Larisa stands out through voice, mixed languages and local control, not simply because it is a chatbot.
 
@@ -261,7 +284,7 @@ We assumed that an operator costs 22,300 lei and talks for 110 hours a month. Th
 
 | Strengths | Weaknesses |
 | --- | --- |
-| Local control of data and models | Small team, and a product not yet tested with customers |
+| Local control of data and models | Small team, and a product not yet tested with customers. On real messages our decision model is weaker than large models |
 | Glossary adapted to how people speak in Moldova | The glossary does not cover every expression |
 | Risky cases go to a person | More handovers at the beginning |
 
@@ -313,16 +336,16 @@ We assumed that an operator costs 22,300 lei and talks for 110 hours a month. Th
 
 ### Non-functional requirements
 
-| ID | Requirement | Proposed target |
-| --- | --- | --- |
-| NFR1 | Local operation | The demo works with the internet turned off |
-| NFR2 | Memory | Runs on a Mac M1 with 8 GB |
-| NFR3 | Speed | At most 6 seconds in chat and 10 seconds for a short audio message |
-| NFR4 | Safety | Every fraud case in the test reaches an operator |
-| NFR5 | Accuracy | At least 90% correct answers to covered questions |
-| NFR6 | Data | The demo uses only synthetic data |
-| NFR7 | Traceability | The model version, document and decision are recorded |
-| NFR8 | Accessibility | Every voice answer also appears as text |
+| ID | Requirement | Proposed target | Today |
+| --- | --- | --- | --- |
+| NFR1 | Local operation | The demo works with the internet turned off | Yes, no outside connections |
+| NFR2 | Memory | Runs on a Mac M1 with 8 GB | 7.6 GB used, tested only on 32 GB |
+| NFR3 | Speed | At most 6 seconds in chat and 10 seconds for a short audio message | Under 2 seconds for a short audio message |
+| NFR4 | Safety | Every fraud case in the test reaches an operator | Yes in our tests: from speech, 15 of 16 were recognised as fraud and the last one went to a person as unsure; 8 of 8 in real messages |
+| NFR5 | Accuracy | At least 90% correct answers to covered questions | No answers yet. Right department: 94% on our phrases, 31 of 40 on real messages |
+| NFR6 | Data | The demo uses only synthetic data | The demo does. The models were also trained on recordings of three people who agreed |
+| NFR7 | Traceability | The model version, document and decision are recorded | Decisions are recorded |
+| NFR8 | Accessibility | Every voice answer also appears as text | Answers are text only |
 
 ## Sources
 
@@ -341,7 +364,7 @@ We assumed that an operator costs 22,300 lei and talks for 110 hours a month. Th
 - [Whisper for Romanian and English](https://huggingface.co/eek/whisper-turbo-ro-en)
 - [whisper.cpp: speed on M1](https://github.com/ggml-org/whisper.cpp/discussions/2645)
 - [GMTW-Ro benchmark](https://pmc.ncbi.nlm.nih.gov/articles/PMC13372750/) (read in part)
-- [Team results, measured so far](https://github.com/v6mp1r3/larisa/blob/router-speech/docs/results.md) (draft, final test not done)
+- [Team results, measured so far](docs/results.md) and [benchmark](benchmark/README.md) (final test not done)
 - [Ultra.md: Mac mini M4 price](https://ultra.md/tehnica-computer/mini-pc-uri/apple-mac-mini-a3238-m4-10cpu10gpu-32-gb-m4-10-core-gpu-512-gb-argintiu)
 - [Apple: Mac mini power use](https://support.apple.com/en-my/103253)
 - [OpenAI: live transcription price](https://developers.openai.com/api/docs/models/gpt-live-transcribe.md)

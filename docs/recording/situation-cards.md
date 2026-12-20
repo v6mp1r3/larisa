@@ -1,5 +1,7 @@
 # Situation cards for the real test
 
+> **Status (20 December 2026):** 40 answers received, **typed, not spoken**. Our decision model gets 31 of 40 right and all 8 fraud cases (first router: 29), see [docs/results.md](../results.md). Nobody has recorded the cards yet, so real free speech is still untested.
+
 **For the team.** These recordings are the only honest test we have, so the rules matter.
 
 - Each person does **one set of 20 cards**: A or B. It takes about 5 minutes.

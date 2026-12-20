@@ -1,5 +1,7 @@
 # Plan 3: tokenizer and text cleanup
 
+> **What happened (20 December 2026): cleanup done, token experiment skipped.** `normalize()` knows 543 spellings. When Russian words are typed in Latin letters, routing goes from 85% to 91% with our decision model (74% to 80% with the first router). On 40 real messages it changed nothing: the list is too small. Numbers: [cleanup/results.md](../../cleanup/results.md). The text below is the original plan.
+
 **Goal:** the same word should reach the model in the same form, however it was written or transcribed.
 **Time:** 10 hours, including assembling the demo. **Cost:** $0, or under $2 for the optional experiment (estimate).
 **Done when:** `normalize(text)` is used by plan 1, and its effect on routing has been measured.
