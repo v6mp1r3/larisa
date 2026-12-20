@@ -16,6 +16,8 @@ const PANEL_LABEL: Record<BankingTab, string> = {
   credit_close: 'Închide un credit',
   deposit_open: 'Deschide un depozit',
   payment: 'Trimite bani',
+  bill: 'Plătește factura',
+  exchange: 'Schimbă valută',
 };
 
 export interface MessageMeta {

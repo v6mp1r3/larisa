@@ -2,6 +2,7 @@
 
 Nothing here moves real money. All values are demo values of a fictional bank.
 """
+import hashlib
 import random
 import re
 import unicodedata
@@ -17,6 +18,14 @@ CARD_TYPES = {
 BRANCHES = ["Chișinău, bd. Ștefan cel Mare", "Bălți, str. Independenței", "Orhei, str. Vasile Lupu", "Cahul, str. Ștefan cel Mare"]
 MAX_ACTIVE_CARDS = 3
 CARD_PRODUCTION_SECONDS = 15  # demo: a real card takes days
+
+# card controls
+DAILY_LIMIT = {"nistru": 10_000, "nistru_gold": 30_000}      # default per day, MDL
+MAX_DAILY_LIMIT = {"nistru": 15_000, "nistru_gold": 50_000}  # the customer may raise it up to this, with an SMS code
+MIN_DAILY_LIMIT = 500
+ATM_MAX_PER_OPERATION = 5_000
+ATM_STEP = 50
+MERCHANTS = ["Supermarket Nistru", "Benzinărie Rapid", "Farmacia Sănătate", "Restaurant Prund", "Magazin online (demo)"]
 
 # ---- credits ----
 BASE_RATE = 9.8  # % per year, same as "Credit Simplu" on the bank page
@@ -167,6 +176,55 @@ def banking_hint(department: str | None, text: str) -> str | None:
         return "card_open"
     if department == "ACCOUNT" and any(s in t for s in ("depozit", "вклад", "депозит")) and any(s in t for s in _OPEN):
         return "deposit_open"
+    if department == "TRANSFER" and any(s in t for s in ("factur", "счет", "счёт", "коммунал")):
+        return "bill"
     if department == "TRANSFER" and any(s in t for s in ("trimit", "platesc", "перев", "оплат", "отправ")):
         return "payment"
+    if department == "ACCOUNT" and "curs" not in t and any(s in t for s in ("schimb", "cumpar euro", "cumpar dolar", "обменя", "купить валют", "valut")):
+        return "exchange"
     return None
+
+
+# ---- currency exchange: the same fixed demo rates as the rate strip on the page ----
+FX = {"EUR": (19.70, 19.94), "USD": (18.12, 18.36), "RON": (3.94, 4.02)}  # (bank buys, bank sells) in MDL
+CURRENCIES = ["MDL", *FX]
+
+
+def fx_convert(src: str, dst: str, amount: float) -> tuple[float, str]:
+    """Returns (amount received, rate used). The bank buys at the lower rate and sells at the higher one."""
+    if src == dst or src not in CURRENCIES or dst not in CURRENCIES:
+        raise ValueError("currency")
+    if src == "MDL":
+        rate = FX[dst][1]
+        return round(amount / rate, 2), f"1 {dst} = {rate:.2f} MDL (vânzare)"
+    if dst == "MDL":
+        rate = FX[src][0]
+        return round(amount * rate, 2), f"1 {src} = {rate:.2f} MDL (cumpărare)"
+    mdl = amount * FX[src][0]
+    return round(mdl / FX[dst][1], 2), f"{src} → MDL {FX[src][0]:.2f}, MDL → {dst} {FX[dst][1]:.2f}"
+
+
+# ---- bills ----
+PROVIDERS = {
+    "energie": {"name": "Electricitate Nord", "category": "Electricitate", "low": 150, "high": 900},
+    "gaz": {"name": "Gaz Sud", "category": "Gaz", "low": 100, "high": 1200},
+    "apa": {"name": "Apă Canal Metropol", "category": "Apă", "low": 60, "high": 250},
+    "internet": {"name": "Internet Fibră", "category": "Internet și TV", "low": 150, "high": 350},
+}
+_MONTHS = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"]
+
+
+def bill_period(d: date | None = None) -> str:
+    d = d or date.today()
+    return f"{_MONTHS[d.month - 1]} {d.year}"
+
+
+def bill_due(provider: str, ref: str) -> dict:
+    """Invented bill: the same contract number always gives the same amount for a month."""
+    p = PROVIDERS[provider]
+    h = int(hashlib.sha256(f"{provider}:{ref}:{bill_period()}".encode()).hexdigest(), 16)
+    cents = p["low"] * 100 + h % ((p["high"] - p["low"]) * 100)
+    return {
+        "provider": provider, "provider_name": p["name"], "ref": ref, "period": bill_period(),
+        "due": round(cents / 100, 2), "holder": f"Client ***{ref[-3:]}",
+    }

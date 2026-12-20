@@ -60,7 +60,7 @@ export interface BackendSessionDetail extends BackendSession {
   messages: BackendMessage[];
 }
 
-export type BankingTab = 'card_open' | 'credit_open' | 'credit_close' | 'deposit_open' | 'payment';
+export type BankingTab = 'card_open' | 'credit_open' | 'credit_close' | 'deposit_open' | 'payment' | 'bill' | 'exchange';
 
 export interface BackendTurnResponse {
   customer_message: BackendMessage;
@@ -618,6 +618,11 @@ export interface BankCard {
   expires: string;
   branch: string;
   status: 'preparing' | 'ready' | 'active' | 'blocked';
+  daily_limit: number;
+  max_limit: number;
+  spent_today: number;
+  online_enabled: boolean;
+  atm_enabled: boolean;
 }
 
 export interface BankCredit {
@@ -650,6 +655,7 @@ export interface BankDeposit {
 
 export interface BankTransaction {
   kind: string;
+  currency: string;
   amount: number;
   balance_after: number;
   description: string;
@@ -657,13 +663,14 @@ export interface BankTransaction {
 }
 
 export interface BankOverview {
-  profile: { complete: boolean; phone: string | null; idnp: string | null };
+  profile: { complete: boolean; phone: string | null; idnp: string | null; employment_status: string | null };
   account: { iban: string; balance: number; currency: string };
   transactions: BankTransaction[];
   cards: BankCard[];
   credits: BankCredit[];
   deposits: BankDeposit[];
-  limits: { branches: string[] };
+  wallets: { currency: string; balance: number }[];
+  limits: { branches: string[]; merchants: string[] };
 }
 
 export interface ScheduleRow {
@@ -696,7 +703,7 @@ export interface CreditApplication {
   purpose: 'consum' | 'renovare' | 'auto' | 'educatie' | 'altele';
 }
 
-async function bankRequest<T>(path: string, method: 'GET' | 'POST' = 'POST', body?: unknown): Promise<T> {
+async function bankRequest<T>(path: string, method: 'GET' | 'POST' | 'PUT' = 'POST', body?: unknown): Promise<T> {
   const res = await fetch(apiUrl(`/api/customer${path}`), {
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
@@ -710,27 +717,127 @@ async function bankRequest<T>(path: string, method: 'GET' | 'POST' = 'POST', bod
   return (await res.json()) as T;
 }
 
+export type OtpAction =
+  | 'transfer'
+  | 'credit_accept'
+  | 'credit_close'
+  | 'deposit_open'
+  | 'card_activate'
+  | 'card_limit'
+  | 'exchange'
+  | 'bill'
+  | 'profile_phone';
+
+export interface OtpGrant {
+  id: string;
+  code: string;
+}
+
+export interface OtpChallenge {
+  id: string;
+  phone: string;
+  expires_minutes: number;
+  sms: string;
+}
+
+export interface BillInfo {
+  provider: string;
+  provider_name: string;
+  ref: string;
+  period: string;
+  due: number;
+  holder: string;
+  paid: boolean;
+}
+
+export interface ContractDoc {
+  title: string;
+  number: string;
+  date: string;
+  sections: { heading: string; lines: string[] }[];
+  signed: string;
+}
+
+export interface StatementDoc {
+  holder: string;
+  iban: string;
+  currency: string;
+  date_from: string;
+  date_to: string;
+  opening: number;
+  closing: number;
+  credits: number;
+  debits: number;
+  rows: { amount: number; balance_after: number; description: string; created_at: string }[];
+  generated_at: string;
+}
+
+export const FX_RATES: Record<string, { buy: number; sell: number }> = Object.fromEntries(
+  FX_BASE.map((f) => [f.code, { buy: f.buy, sell: f.sell }]),
+);
+
+export interface CustomerProfile {
+  name: string;
+  email: string;
+  complete: boolean;
+  phone: string | null;
+  idnp: string | null;
+  birth_date: string | null;
+  citizenship: string | null;
+  id_doc: string | null;
+  city: string | null;
+  street: string | null;
+  postal_code: string | null;
+  employment_status: string | null;
+  employer: string | null;
+  position: string | null;
+  lang: 'ro' | 'ru';
+  notify_sms: boolean;
+  notify_email: boolean;
+}
+
+export type ProfileDetails = Omit<CustomerProfile, 'email' | 'complete' | 'phone' | 'idnp'>;
+
 export const bank = {
+  profile: () => bankRequest<CustomerProfile>('/profile', 'GET'),
+  updateProfile: (d: ProfileDetails) => bankRequest<CustomerProfile>('/profile', 'PUT', d),
+  changePhone: (phone: string, otp: OtpGrant) => bankRequest<CustomerProfile>('/profile/phone', 'POST', { phone, otp }),
+  changeEmail: (email: string, password: string) => bankRequest<CustomerProfile>('/profile/email', 'POST', { email, password }),
+  changePassword: (current: string, next: string) => bankRequest<unknown>('/profile/password', 'POST', { current, new: next }),
   overview: () => bankRequest<BankOverview>('/bank', 'GET'),
   saveProfile: (phone: string, idnp: string) => bankRequest<unknown>('/profile', 'POST', { phone, idnp }),
   deposit: (amount: number) => bankRequest<unknown>('/account/deposit', 'POST', { amount }),
+  startOtp: (action: OtpAction, params: Record<string, unknown>) => bankRequest<OtpChallenge>('/otp', 'POST', { action, params }),
   requestCard: (card_type: BankCard['card_type'], branch: string) =>
     bankRequest<unknown>('/cards', 'POST', { card_type, branch }),
-  activateCard: (id: string, pin: string) => bankRequest<unknown>(`/cards/${id}/activate`, 'POST', { pin }),
+  activateCard: (id: string, pin: string, otp: OtpGrant) => bankRequest<unknown>(`/cards/${id}/activate`, 'POST', { pin, otp }),
   blockCard: (id: string) => bankRequest<unknown>(`/cards/${id}/block`),
   unblockCard: (id: string) => bankRequest<unknown>(`/cards/${id}/unblock`),
+  cardControls: (id: string, c: { daily_limit?: number; online?: boolean; atm?: boolean; otp?: OtpGrant }) =>
+    bankRequest<unknown>(`/cards/${id}/controls`, 'POST', c),
+  cardPay: (id: string, channel: 'pos' | 'online' | 'atm', merchant: string, amount: number) =>
+    bankRequest<{ spent_today: number; daily_limit: number }>(`/cards/${id}/pay`, 'POST', { channel, merchant, amount }),
   applyCredit: (a: CreditApplication) => bankRequest<BankCredit>('/credits/apply', 'POST', a),
-  acceptCredit: (id: string) => bankRequest<unknown>(`/credits/${id}/accept`),
+  acceptCredit: (id: string, otp: OtpGrant) => bankRequest<unknown>(`/credits/${id}/accept`, 'POST', { otp }),
   declineCredit: (id: string) => bankRequest<unknown>(`/credits/${id}/decline`),
   schedule: (id: string) => bankRequest<ScheduleRow[]>(`/credits/${id}/schedule`, 'GET'),
   payInstallment: (id: string) => bankRequest<unknown>(`/credits/${id}/pay-installment`),
   earlyQuote: (id: string) => bankRequest<EarlyQuote>(`/credits/${id}/early-quote`, 'GET'),
-  closeCredit: (id: string) => bankRequest<EarlyQuote>(`/credits/${id}/close`),
-  openDeposit: (amount: number, months: number) => bankRequest<unknown>('/deposits', 'POST', { amount, months }),
+  closeCredit: (id: string, otp: OtpGrant) => bankRequest<EarlyQuote>(`/credits/${id}/close`, 'POST', { otp }),
+  openDeposit: (amount: number, months: number, otp: OtpGrant) =>
+    bankRequest<unknown>('/deposits', 'POST', { amount, months, otp }),
   depositInterest: (id: string) => bankRequest<unknown>(`/deposits/${id}/interest`),
   closeDeposit: (id: string) => bankRequest<unknown>(`/deposits/${id}/close`),
-  transfer: (iban: string, amount: number, description: string) =>
-    bankRequest<{ amount: number; fee: number; internal: boolean }>('/transfer', 'POST', { iban, amount, description }),
+  transfer: (iban: string, amount: number, description: string, otp: OtpGrant) =>
+    bankRequest<{ amount: number; fee: number; internal: boolean }>('/transfer', 'POST', { iban, amount, description, otp }),
+  exchange: (sell: string, buy: string, amount: number, otp: OtpGrant) =>
+    bankRequest<{ sold: number; from: string; received: number; to: string; rate: string }>('/exchange', 'POST', { sell, buy, amount, otp }),
+  billLookup: (provider: string, ref: string) =>
+    bankRequest<BillInfo>(`/bills/lookup?provider=${encodeURIComponent(provider)}&ref=${encodeURIComponent(ref)}`, 'GET'),
+  billPay: (provider: string, ref: string, otp: OtpGrant) => bankRequest<BillInfo>('/bills/pay', 'POST', { provider, ref, otp }),
+  contract: (kind: 'credit' | 'card' | 'deposit', id: string) => bankRequest<ContractDoc>(`/contracts/${kind}/${id}`, 'GET'),
+  statement: (currency: string, from: string, to: string) =>
+    bankRequest<StatementDoc>(`/statement?currency=${currency}&date_from=${from}&date_to=${to}`, 'GET'),
 };
 
 export async function logoutCustomer(): Promise<void> {

@@ -6,7 +6,8 @@ export interface ProductItem {
   unit: string;
   text: string;
   ask: string;
-  action?: { label: string; tab: 'card_open' | 'credit_open' | 'deposit_open' | 'payment' };
+  action?: { label: string; tab: 'card_open' | 'credit_open' | 'deposit_open' | 'payment' | 'bill' | 'exchange' };
+  secondary?: { label: string; tab: 'bill' | 'exchange' };
 }
 
 export const PRODUCTS: ProductItem[] = [
@@ -49,5 +50,6 @@ export const PRODUCTS: ProductItem[] = [
     text: 'Facturi, transferuri și plăți recurente într-un singur loc.',
     ask: 'Cât costă un transfer între conturi?',
     action: { label: 'Trimite bani', tab: 'payment' },
+    secondary: { label: 'Plătește facturi', tab: 'bill' },
   },
 ];

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccountPanel, type PanelTab } from './components/AccountPanel';
+import { ProfileModal } from './components/ProfileModal';
 import { ServiceModal, type Service } from './components/ServiceModal';
 import { AuthModal } from './components/AuthModal';
 import { Header } from './components/Header';
@@ -51,6 +52,7 @@ function PublicBankSite() {
   const [authOpen, setAuthOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<PanelTab | null>(null);
   const [service, setService] = useState<Service | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const pendingTab = useRef<BankingTab | null>(null);
 
   const idRef = useRef(1);
@@ -272,12 +274,13 @@ function PublicBankSite() {
         openLarisa={() => setOpen(true)}
         customer={customer}
         onAuth={() => setAuthOpen(true)}
+        onProfile={() => setProfileOpen(true)}
         onAccount={() => setPanelTab('account')}
         onLogout={handleLogout}
       />
       <main>
         <Hero openLarisa={() => setOpen(true)} go={go} tryPhrase={tryPhrase} />
-        <RateStrip />
+        <RateStrip onExchange={() => openService('exchange')} />
         <Products flash={flash} ask={ask} openService={openService} />
         <TryBand tryPhrase={tryPhrase} />
       </main>
@@ -301,6 +304,13 @@ function PublicBankSite() {
         onPanel={openService}
         onEditTranscript={handleEditTranscript}
       />
+      {customer && profileOpen && (
+        <ProfileModal
+          onClose={() => setProfileOpen(false)}
+          onUpdated={(a) => setCustomer((c) => (c ? { ...c, name: a.name, email: a.email } : c))}
+          onDone={() => undefined}
+        />
+      )}
       {customer && service && (
         <ServiceModal
           service={service}

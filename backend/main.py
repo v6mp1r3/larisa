@@ -124,6 +124,8 @@ BANKING_HINT_REPLIES = {
     "credit_close": "Poți închide creditul chiar acum. Apasă butonul.",
     "deposit_open": "Poți deschide depozitul chiar acum. Apasă butonul.",
     "payment": "Poți trimite banii chiar acum. Apasă butonul.",
+    "bill": "Poți plăti factura chiar acum. Apasă butonul.",
+    "exchange": "Poți schimba valuta chiar acum. Apasă butonul.",
 }
 
 

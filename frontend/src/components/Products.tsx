@@ -4,7 +4,7 @@ import { IArrow, Mark } from './Icons';
 interface ProductsProps {
   flash: string | null;
   ask: (question: string) => void;
-  openService: (tab: 'card_open' | 'credit_open' | 'deposit_open' | 'payment') => void;
+  openService: (tab: 'card_open' | 'credit_open' | 'deposit_open' | 'payment' | 'bill' | 'exchange') => void;
 }
 
 export function Products({ flash, ask, openService }: ProductsProps) {
@@ -42,6 +42,11 @@ export function Products({ flash, ask, openService }: ProductsProps) {
                 className="btn btn-ruby mt-auto !py-2.5 !text-[14px]"
               >
                 {p.action.label}
+              </button>
+            )}
+            {p.secondary && (
+              <button type="button" onClick={() => openService(p.secondary!.tab)} className="mt-3 flex items-center gap-2 text-[14.5px] font-bold text-ruby">
+                {p.secondary.label} <IArrow size={16} />
               </button>
             )}
             <button
