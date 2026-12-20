@@ -30,7 +30,7 @@ This README describes the full product concept. What exists today is a working p
 
 ### Current results
 
-Measured on 20 December 2026 on a MacBook with M1 Pro, offline. Details: [results](docs/results.md) and [benchmark](benchmark/README.md). For a visual explanation, open [docs/Larisa_Explained.html](docs/Larisa_Explained.html) in a browser.
+Measured on 20 December 2026 on a MacBook with M1 Pro, offline. Details: [results](docs/results.md) and [benchmark](benchmark/README.md).
 
 | | Result | Tested on |
 | --- | --- | --- |

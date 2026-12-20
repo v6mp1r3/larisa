@@ -26,7 +26,6 @@ audio -> transcribe() -> text -> normalize() -> route() -> department, or a huma
 | [docs/results.md](docs/results.md) | Current numbers. Update it when a model changes |
 | [benchmark/](benchmark/README.md) | Comparison with other models |
 | [router/teach/](router/teach/README.md) | How our decision model was trained |
-| [docs/Larisa_Explained.html](docs/Larisa_Explained.html) | Visual explanation, open in a browser |
 | [Challenge brief](docs/XMAS_FAF_Hackathon_2026_Sigmoid_Challenge.md) | What the jury scores |
 
 ## Who does what

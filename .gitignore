@@ -37,3 +37,6 @@ frontend/tsconfig.tsbuildinfo
 
 # our decision model: 302 MB, over GitHub's limit. Copy it from a teammate or run router.teach.train
 router/own/*.safetensors
+
+# visual explanation, kept only on our computers
+docs/Larisa_Explained.html
