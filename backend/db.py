@@ -112,6 +112,9 @@ def init_db() -> None:
             conn.execute("ALTER TABLE sessions ADD COLUMN customer_id TEXT;")
         if "topic" not in cols:
             conn.execute("ALTER TABLE sessions ADD COLUMN topic TEXT;")
+        # Where Larisa is in a request she does for the customer (JSON), or empty.
+        if "agent_state" not in cols:
+            conn.execute("ALTER TABLE sessions ADD COLUMN agent_state TEXT;")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_customer ON sessions(customer_id, updated_at);")
 
 
@@ -388,6 +391,20 @@ def delete_session(session_id: str) -> bool:
     with _connect() as conn:
         cur = conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
         return cur.rowcount > 0
+
+
+def get_agent_state(session_id: str) -> dict | None:
+    with _connect() as conn:
+        row = conn.execute("SELECT agent_state FROM sessions WHERE id = ?", (session_id,)).fetchone()
+    return json.loads(row["agent_state"]) if row and row["agent_state"] else None
+
+
+def set_agent_state(session_id: str, state: dict | None) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "UPDATE sessions SET agent_state = ? WHERE id = ?",
+            (json.dumps(state, ensure_ascii=False) if state else None, session_id),
+        )
 
 
 def session_owner(session_id: str) -> str | None:

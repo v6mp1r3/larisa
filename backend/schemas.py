@@ -106,6 +106,7 @@ class TurnResponse(BaseModel):
     login_required: bool = False
     banking_hint: Literal["card_open", "credit_open", "credit_close", "deposit_open", "payment", "bill", "exchange"] | None = None
     quick_replies: list[str] = Field(default_factory=list)  # buttons under Larisa's reply
+    sms: str | None = None  # a confirmation code Larisa just sent to the customer's phone. Shown, never saved.
 
 
 class CustomerRegisterRequest(BaseModel):
