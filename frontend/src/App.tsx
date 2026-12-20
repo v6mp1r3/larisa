@@ -49,6 +49,7 @@ function PublicBankSite() {
   const [flash, setFlash] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [humanMode, setHumanMode] = useState(false);
+  const [clientName, setClientName] = useState<string | null>(null);
   const [customer, setCustomer] = useState<CustomerAccount | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<PanelTab | null>(null);
@@ -70,6 +71,7 @@ function PublicBankSite() {
     resetCustomerSession();
     return onCustomerSessionReady((session) => {
       setSessionId(session.id);
+      setClientName(session.customer_alias);
       setHumanMode(session.control_mode === 'human');
     });
   }, []);
@@ -131,6 +133,17 @@ function PublicBankSite() {
     setMessages((m) => [...m, { id: nid(), role: 'larisa', text, action: null }]);
   };
 
+  // The customer said that it is solved: the next message starts a new conversation.
+  const endConversation = () => {
+    resetCustomerSession();
+    setSessionId(null);
+    setHumanMode(false);
+    setMessages((m) => [
+      ...m,
+      { id: nid(), role: 'system', text: 'Conversație rezolvată. Următorul mesaj deschide una nouă.' },
+    ]);
+  };
+
   const handleSend = async ({ text, voicePhrase, audioBlob }: SendMessageInput) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -182,10 +195,12 @@ function PublicBankSite() {
             action: res.action,
             loginPrompt: res.loginRequired,
             panelTab: res.bankingHint ?? undefined,
+            quickReplies: res.quickReplies,
           });
         }
         return updated;
       });
+      if (res.session?.status === 'resolved') endConversation();
     } catch (err) {
       const errMsg =
         err instanceof LarisaApiError && err.status === 422
@@ -242,10 +257,12 @@ function PublicBankSite() {
             spokenTextEn: res.spokenTextEn ?? null,
             audioUrl: res.audioUrl ?? null,
             action: res.action,
+            quickReplies: res.quickReplies,
           });
         }
         return updated;
       });
+      if (res.session?.status === 'resolved') endConversation();
     } catch {
       pushLarisa('Nu am putut actualiza transcrierea. Încearcă din nou.');
     }
@@ -291,6 +308,7 @@ function PublicBankSite() {
     seenOperatorMsgIds.current.clear();
     setSessionId(null);
     setHumanMode(false);
+    setClientName(null);
     setMessages([WELCOME]);
   };
 
@@ -328,6 +346,7 @@ function PublicBankSite() {
         messages={messages}
         busy={busy}
         humanMode={humanMode}
+        clientName={clientName}
         onSend={handleSend}
         onFollow={pushLarisa}
         onLogin={() => setAuthOpen(true)}

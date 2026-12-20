@@ -29,6 +29,7 @@ from backend.adapters import adapters
 from backend.audio import AudioConversionError, convert_to_16k_mono_wav, safe_unlink
 from backend.knowledge_retriever import retriever
 from backend.resume import (
+    AUTO_THRESHOLD,
     apply_safety_rules,
     build_department_reply,
     build_english_voice_reply,
@@ -51,7 +52,7 @@ from backend.schemas import (
     TtsRequest,
     TurnResponse,
 )
-from backend import bankdb, banking
+from backend import bankdb, banking, dialogue
 from backend.accounts import LOGIN_REQUIRED_REPLY, hash_password, needs_account, verify_password
 from backend.bank_routes import make_router
 from backend.tts import is_tts_available, list_available_voices, synthesize_romanian_wav, warm_up_tts
@@ -171,7 +172,7 @@ def _score_example(text: str) -> dict:
     """What the real pipeline answers for an example message, in the shape db.py seeds."""
     t0 = time.perf_counter()
     normalized = adapters.normalize(text)
-    result, fraud_flag = apply_safety_rules(adapters.route(normalized), text=normalized)
+    result, fraud_flag = apply_safety_rules(adapters.route(normalized))
     return {
         "normalized": normalized,
         "dept": result["department"],
@@ -238,6 +239,55 @@ async def security_headers_middleware(request: Request, call_next):
     return response
 
 
+async def _decide(session: dict, safe_text: str, history: list[dict], also_text: str = "", signed_in: bool = False) -> dict:
+    """The model's judgement of one message, and what Larisa does next. history: the messages before this one."""
+    t0 = time.perf_counter()
+    normalized = full = adapters.normalize(safe_text)
+    route_result, fraud_flag = apply_safety_rules(await run_in_threadpool(adapters.route, normalized, also_text))
+    before = dialogue.context(safe_text, history)
+    asks_person = route_result["department"] == "HUMAN" and route_result["probability"] >= AUTO_THRESHOLD
+    if before and route_result["action"] != "auto" and not (fraud_flag or asks_person):  # unclear alone: read it together with what was said before
+        full = adapters.normalize(f"{before}. {safe_text}")
+        route_result, fraud_flag = apply_safety_rules(await run_in_threadpool(adapters.route, full))
+    route_ms = int((time.perf_counter() - t0) * 1000)
+
+    step = dialogue.next_step(
+        safe_text,
+        full,
+        route_result,
+        fraud_flag,
+        history,
+        joined=full != normalized,
+        waiting=session["status"] == "escalated",
+        fraud_before=bool(session["fraud_flag"]),
+    )
+    words = f"{safe_text} {full}"
+    clear_request = route_result["action"] == "auto" and step.kind in ("answer", "ask") and not dialogue.topic_only(safe_text)
+    login_required = clear_request and not signed_in and needs_account(route_result["department"], "auto", False, words)
+    hint = banking.banking_hint(route_result["department"], words) if clear_request and signed_in else None
+    if login_required or hint:
+        reply = LOGIN_REQUIRED_REPLY if login_required else BANKING_HINT_REPLIES[hint]
+        step = dialogue.Step("answer", reply, "auto")
+    spoken_en = None
+    if step.kind in ("answer", "fraud"):
+        spoken_en = build_english_voice_reply(
+            route_result["department"], step.action, fraud_flag, raw_text=safe_text, normalized_text=full
+        )
+    return {
+        "normalized": normalized,
+        "route": route_result,
+        "fraud": fraud_flag,
+        "route_ms": route_ms,
+        "step": step,
+        "scored": step.action is not None,  # "thanks" is not a request, so it gets no department
+        # asking for a person does not change the subject: the operator still sees that it is about a transfer
+        "topic": None if step.kind == "person" and session["department"] in dialogue.TOPICS else route_result["department"],
+        "login_required": login_required,
+        "hint": hint,
+        "spoken_en": spoken_en,
+    }
+
+
 async def _process_customer_turn(
     session: dict,
     *,
@@ -279,89 +329,59 @@ async def _process_customer_turn(
             session=SessionOut(**updated_session),
         )
 
-    t0 = time.perf_counter()
-    normalized = adapters.normalize(safe_raw)
-    raw_route = await run_in_threadpool(adapters.route, normalized, also_text)
-    route_result, fraud_flag = apply_safety_rules(raw_route, text=f"{safe_raw} {normalized}")
-    route_ms = int((time.perf_counter() - t0) * 1000)
+    d = await _decide(session, safe_raw, db.get_messages(session["id"]), also_text, signed_in)
+    step, route_result, fraud_flag, scored = d["step"], d["route"], d["fraud"], d["scored"]
 
     customer_msg = db.add_message(
         session_id=session["id"],
         sender="customer",
         input_type=input_type,
         raw_text=safe_raw,
-        normalized_text=normalized,
-        department=route_result["department"],
-        probability=route_result["probability"],
-        all_scores=route_result["all"],
-        action=route_result["action"],
+        normalized_text=d["normalized"],
+        department=route_result["department"] if scored else None,
+        probability=route_result["probability"] if scored else None,
+        all_scores=route_result["all"] if scored else None,
+        action=step.action,
         stt_ms=stt_ms,
-        route_ms=route_ms,
-    )
-
-    login_required = not signed_in and needs_account(
-        route_result["department"], route_result["action"], fraud_flag, f"{safe_raw} {normalized}"
-    )
-    hint = None
-    if signed_in and route_result["action"] == "auto" and not fraud_flag:
-        hint = banking.banking_hint(route_result["department"], f"{safe_raw} {normalized}")
-    if login_required:
-        reply_text = LOGIN_REQUIRED_REPLY
-    elif hint:
-        reply_text = BANKING_HINT_REPLIES[hint]
-    else:
-        reply_text = build_department_reply(
-            route_result["department"],
-            route_result["action"],
-            fraud_flag,
-            raw_text=safe_raw,
-            normalized_text=normalized,
-        )
-    spoken_en = build_english_voice_reply(
-        route_result["department"],
-        route_result["action"],
-        fraud_flag,
-        raw_text=safe_raw,
-        normalized_text=normalized,
+        route_ms=d["route_ms"],
     )
     ai_msg = db.add_message(
         session_id=session["id"],
         sender="ai_agent",
         input_type="text",
-        raw_text=reply_text,
-        department=route_result["department"],
+        raw_text=step.reply,
+        department=route_result["department"] if scored else None,
     )
 
-    # Once a person is needed, the session waits for a person: a later easy message must not close it.
-    needs_human = fraud_flag or route_result["action"] == "human" or session["status"] == "escalated"
-    new_status = "escalated" if needs_human else "active"
+    # Once a person is needed, the session waits for a person, unless the customer says that it is solved.
+    needs_human = fraud_flag or step.kind == "person" or session["status"] == "escalated"
+    new_status = "resolved" if step.kind == "solved" else "escalated" if needs_human else "active"
     updated_session = db.update_session_state(
         session["id"],
         status=new_status,
-        department=route_result["department"],
+        department=d["topic"] if scored else None,
         fraud_flag=fraud_flag or session["fraud_flag"],
     )
     assert updated_session is not None
 
-    event_type = "fraud_escalated" if fraud_flag else "routed"
     db.add_audit_event(
         session["id"],
-        "system",
-        event_type,
+        "customer" if step.kind == "solved" else "system",
+        {"solved": "customer_resolved", "fraud": "fraud_escalated", "ask": "larisa_asked"}.get(step.kind, "routed"),
         {
             "message_id": customer_msg["id"],
             "department": route_result["department"],
             "probability": route_result["probability"],
-            "action": route_result["action"],
+            "action": step.action,
             "stt_ms": stt_ms,
-            "route_ms": route_ms,
-            "login_required": login_required,
+            "route_ms": d["route_ms"],
+            "login_required": d["login_required"],
         },
     )
 
     await ws_manager.broadcast_operator(
         {
-            "event": "escalation_alert" if new_status == "escalated" else "resume_updated",
+            "event": {"escalated": "escalation_alert", "resolved": "session_resolved"}.get(new_status, "resume_updated"),
             "session": updated_session,
             "message": customer_msg,
             "ai_message": ai_msg,
@@ -372,9 +392,10 @@ async def _process_customer_turn(
         customer_message=MessageOut(**customer_msg),
         ai_message=MessageOut(**ai_msg),
         session=SessionOut(**updated_session),
-        spoken_text_en=spoken_en,
-        login_required=login_required,
-        banking_hint=hint,
+        spoken_text_en=d["spoken_en"],
+        login_required=d["login_required"],
+        banking_hint=d["hint"],
+        quick_replies=step.buttons,
     )
 
 
@@ -532,65 +553,52 @@ async def edit_message_transcript(
         raise HTTPException(status_code=404, detail="Session not found.")
 
     safe_edited = mask_card_numbers(payload.edited_text)
-    t0 = time.perf_counter()
-    normalized = adapters.normalize(safe_edited)
-    raw_route = await run_in_threadpool(adapters.route, normalized)
-    route_result, fraud_flag = apply_safety_rules(raw_route, text=f"{safe_edited} {normalized}")
-    route_ms = int((time.perf_counter() - t0) * 1000)
+    messages = db.get_messages(session_id)
+    place = next(i for i, x in enumerate(messages) if x["id"] == message_id)
+    # Correcting one message may lift its own alarm, but not an alarm raised by another message.
+    others = [
+        x
+        for x in messages
+        if session["status"] == "escalated" and x["id"] != message_id and x.get("action") == "human"
+    ]
+    fraud_before = any(x.get("department") == "FRAUD" for x in others)
+    d = await _decide(
+        {**session, "status": "escalated" if others else "active", "fraud_flag": fraud_before},
+        safe_edited,
+        messages[:place],
+        signed_in=_current_customer(account_token) is not None,
+    )
+    step, route_result, fraud_flag = d["step"], d["route"], d["fraud"]
 
     updated_msg = db.update_message_transcript(
         message_id=message_id,
         edited_text=safe_edited,
-        normalized_text=normalized,
+        normalized_text=d["normalized"],
         department=route_result["department"],
         probability=route_result["probability"],
         all_scores=route_result["all"],
-        action=route_result["action"],
-        route_ms=route_ms,
+        action=step.action,
+        route_ms=d["route_ms"],
     )
     assert updated_msg is not None
 
     ai_msg: dict | None = None
-    spoken_en: str | None = None
-    login_required = _current_customer(account_token) is None and needs_account(
-        route_result["department"], route_result["action"], fraud_flag, f"{safe_edited} {normalized}"
-    )
     if session["control_mode"] == "ai":
-        reply_text = LOGIN_REQUIRED_REPLY if login_required else build_department_reply(
-            route_result["department"],
-            route_result["action"],
-            fraud_flag,
-            raw_text=safe_edited,
-            normalized_text=normalized,
-        )
-        spoken_en = build_english_voice_reply(
-            route_result["department"],
-            route_result["action"],
-            fraud_flag,
-            raw_text=safe_edited,
-            normalized_text=normalized,
-        )
         ai_msg = db.add_message(
             session_id=session_id,
             sender="ai_agent",
             input_type="text",
-            raw_text=reply_text,
+            raw_text=step.reply,
             department=route_result["department"],
         )
 
-    # Correcting one message may lift its own alarm, but not an alarm raised by another message.
-    others = [
-        m
-        for m in db.get_messages(session_id)
-        if session["status"] == "escalated" and m["id"] != message_id and m.get("action") == "human"
-    ]
-    needs_human = fraud_flag or route_result["action"] == "human" or bool(others)
-    new_status = "escalated" if needs_human else "active"
+    needs_human = fraud_flag or step.kind == "person" or bool(others)
+    new_status = "resolved" if step.kind == "solved" and ai_msg else "escalated" if needs_human else "active"
     updated_session = db.update_session_state(
         session_id,
         status=new_status,
         department=route_result["department"],
-        fraud_flag=fraud_flag or any(m.get("department") == "FRAUD" for m in others),
+        fraud_flag=fraud_flag or fraud_before,
     )
     assert updated_session is not None
 
@@ -620,8 +628,9 @@ async def edit_message_transcript(
         customer_message=MessageOut(**updated_msg),
         ai_message=MessageOut(**ai_msg) if ai_msg else None,
         session=SessionOut(**updated_session),
-        spoken_text_en=spoken_en,
-        login_required=login_required and ai_msg is not None,
+        spoken_text_en=d["spoken_en"] if ai_msg else None,
+        login_required=d["login_required"] and ai_msg is not None,
+        quick_replies=step.buttons if ai_msg else [],
     )
 
 

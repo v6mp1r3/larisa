@@ -7,6 +7,7 @@ import {
   type LarisaAction,
   type LarisaActionPayload,
   type BankingTab,
+  type RouteAction,
   type LarisaAudioBlob,
 } from '../services/larisaBackend';
 import { convertBlobTo16kMonoWav } from '../utils/audioWav';
@@ -28,7 +29,7 @@ export interface MessageMeta {
   department?: string;
   confidence?: number;
   allScores?: Record<string, number> | null;
-  routeAction?: 'auto' | 'human' | null;
+  routeAction?: RouteAction | null;
   sttMs?: number | null;
   routeMs?: number | null;
 }
@@ -43,6 +44,7 @@ export interface ChatMessage {
   action?: LarisaAction | null;
   loginPrompt?: boolean;
   panelTab?: BankingTab;
+  quickReplies?: string[];
   meta?: MessageMeta;
 }
 
@@ -200,6 +202,7 @@ interface BubbleProps {
   onSpeakMessage?: (m: ChatMessage) => void;
   onStopSpeaking?: () => void;
   onNewChat?: () => void;
+  onQuickReply?: (text: string) => void;
 }
 
 function Bubble({
@@ -212,6 +215,7 @@ function Bubble({
   speakingId,
   onSpeakMessage,
   onStopSpeaking,
+  onQuickReply,
 }: BubbleProps) {
   const [showInspector, setShowInspector] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -406,6 +410,21 @@ function Bubble({
             {PANEL_LABEL[m.panelTab]}
           </button>
         )}
+        {onQuickReply && m.quickReplies && m.quickReplies.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Răspunsuri rapide">
+            {m.quickReplies.map((q) => (
+              <button
+                key={q}
+                type="button"
+                disabled={busy}
+                onClick={() => onQuickReply(q)}
+                className="rounded-full border border-ruby/40 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ruby transition hover:bg-ruby hover:text-white disabled:opacity-40"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -449,6 +468,8 @@ interface LarisaWidgetProps {
   messages: ChatMessage[];
   busy: boolean;
   humanMode?: boolean;
+  /** The name the operator sees for this conversation, for example "Client #737C". */
+  clientName?: string | null;
   onSend: (input: SendMessageInput) => Promise<void>;
   onFollow: (text: string) => void;
   onLogin?: () => void;
@@ -463,6 +484,7 @@ export function LarisaWidget({
   messages,
   busy,
   humanMode = false,
+  clientName = null,
   onSend,
   onFollow,
   onLogin,
@@ -1116,6 +1138,7 @@ export function LarisaWidget({
             <i className="sdot" />
             {humanMode ? 'Operator uman conectat · Live' : 'AI Local · Suveran'}
           </div>
+          {clientName && <div className="mt-0.5 text-[11px] text-white/60">{clientName}</div>}
         </div>
         {onNewChat && messages.length > 1 && (
           <button
@@ -1341,6 +1364,7 @@ export function LarisaWidget({
                 speakingId={speakingId}
                 onSpeakMessage={speakMessage}
                 onStopSpeaking={stopSpeaking}
+                onQuickReply={m === last && ui === 'idle' ? (q) => void onSend({ text: q }) : undefined}
               />
             ))}
             {messages.length <= 1 && (
@@ -1361,7 +1385,7 @@ export function LarisaWidget({
             <div ref={endRef} />
           </div>
 
-          {messages.length > 1 && (
+          {messages.length > 1 && !last?.quickReplies?.length && (
             <ChipList row onPick={(p) => void onSend({ voicePhrase: p })} disabled={ui !== 'idle'} />
           )}
 

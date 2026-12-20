@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { IArrow, IMic, ISend, Mark } from '../components/Icons';
 import {
   buildTicketFromSyncEvent,
@@ -171,6 +171,10 @@ function currentTimeHHMM(): string {
   return new Date().toLocaleTimeString('ro-MD', { hour: '2-digit', minute: '2-digit' });
 }
 
+function newestFirst(a: OperatorTicket, b: OperatorTicket): number {
+  return (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '');
+}
+
 function getTicketSummary(ticket: OperatorTicket) {
   if (ticket.conversationSummary) {
     return ticket.conversationSummary;
@@ -193,6 +197,8 @@ function getTicketSummary(ticket: OperatorTicket) {
         ? 'Conversație marcată ca rezolvată.'
         : ticket.status === 'active'
           ? 'Preluat de operator uman.'
+          : ticket.status === 'ai'
+            ? 'Gestionat automat de Larisa.'
           : `Escaladat (${ticket.confidence}% încredere).`,
     topics_discussed: [ticket.department],
     key_points: clientMsgs.slice(-4).map((m, i) => `#${i + 1}: ${m.text}`),
@@ -211,6 +217,8 @@ function statusMeta(status: TicketStatus): { label: string; badgeClass: string }
       return { label: 'Larisa întreabă', badgeClass: 'bg-[#FEF3C7] text-[#B45309]' };
     case 'active':
       return { label: 'Preluat', badgeClass: 'bg-[#EEF2FF] text-[#3730A3]' };
+    case 'ai':
+      return { label: 'Vorbește cu Larisa', badgeClass: 'bg-[#E8F6EE] text-[#1B6B3E]' };
     case 'resolved':
       return { label: 'Rezolvat', badgeClass: 'bg-[#F3F1EE] text-muted' };
   }
@@ -255,27 +263,32 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   const [ticketsLoaded, setTicketsLoaded] = useState(false);
 
   // Load real sessions from FastAPI backend (or fallback cleanly to initial mock tickets)
-  useEffect(() => {
-    let mounted = true;
-    void fetchOperatorTickets(confidenceThreshold).then((res) => {
-      if (!mounted) return;
-      setBackendConnected(res.connectedToBackend);
-      if (res.authRequired) {
-        onLogout();
-        return;
-      }
-      setTicketsLoaded(true);
-      // Connection lost: keep the last known queue under the warning, do not show it as empty.
-      if (!res.connectedToBackend && !OPERATOR_CONFIG.useMock) return;
-      setTickets(res.tickets);
-      setSelectedTicketId((prev) =>
-        res.tickets.some((t) => t.id === prev) ? prev : (res.tickets[0]?.id ?? ''),
-      );
-    });
-    return () => {
-      mounted = false;
-    };
+  const loadTickets = useCallback(async () => {
+    const res = await fetchOperatorTickets(confidenceThreshold);
+    setBackendConnected(res.connectedToBackend);
+    if (res.authRequired) {
+      onLogout();
+      return;
+    }
+    setTicketsLoaded(true);
+    // Connection lost: keep the last known queue under the warning, do not show it as empty.
+    if (!res.connectedToBackend && !OPERATOR_CONFIG.useMock) return;
+    setTickets(res.tickets);
+    setSelectedTicketId((prev) =>
+      res.tickets.some((t) => t.id === prev) ? prev : (res.tickets[0]?.id ?? ''),
+    );
   }, [confidenceThreshold, onLogout]);
+
+  useEffect(() => {
+    void loadTickets();
+  }, [loadTickets]);
+
+  // The server did not answer when the page was opened: try again until it does.
+  useEffect(() => {
+    if (backendConnected || OPERATOR_CONFIG.useMock || !ticketsLoaded) return undefined;
+    const t = window.setInterval(() => void loadTickets(), 5000);
+    return () => window.clearInterval(t);
+  }, [backendConnected, ticketsLoaded, loadTickets]);
 
   // Subscribe to real FastAPI WebSocket (/ws/operator) when connected to backend
   useEffect(() => {
@@ -286,10 +299,11 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
       void fetchSingleOperatorTicket(sessionId, confidenceThreshold).then((updated) => {
         if (!updated) return;
         setTickets((prev) => {
-          const exists = prev.some((t) => t.id === updated.id);
-          return exists
-            ? prev.map((t) => (t.id === updated.id ? updated : t))
-            : [updated, ...prev];
+          const known = prev.find((t) => t.id === updated.id);
+          if (!known) return [updated, ...prev];
+          // Two answers can arrive in the wrong order: never go back to an older state.
+          if ((known.updatedAt ?? '') > (updated.updatedAt ?? '')) return prev;
+          return prev.map((t) => (t.id === updated.id ? updated : t));
         });
       });
       // Count customer messages, each once: takeovers, replies and corrections are not new messages.
@@ -298,8 +312,8 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
         seenLiveMessageIds.current.add(msg.id);
         setLiveEventsCount(seenLiveMessageIds.current.size);
       }
-    });
-  }, [backendConnected, confidenceThreshold]);
+    }, () => void loadTickets()); // after a lost connection: load what was missed
+  }, [backendConnected, confidenceThreshold, loadTickets]);
 
   // Keep "acum N min" and "cel mai vechi" counting while the page is open
   useEffect(() => {
@@ -323,10 +337,33 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   }, [liveSyncEnabled, backendConnected, confidenceThreshold]);
 
   // Derived collections & live KPIs
-  const waitingTickets = useMemo(() => tickets.filter((t) => t.status === 'waiting'), [tickets]);
-  const larisaHelpTickets = useMemo(() => tickets.filter((t) => t.status === 'larisa_help'), [tickets]);
+  // Newest first everywhere, so that a chat that just asked for a person is seen at once.
+  const waitingTickets = useMemo(
+    () => tickets.filter((t) => t.status === 'waiting').sort(newestFirst),
+    [tickets],
+  );
+  // The next one to take: possible fraud first, then whoever has waited longest.
+  const nextWaiting = useMemo(
+    () =>
+      [...waitingTickets].sort(
+        (a, b) => Number(b.fraudFlag ?? false) - Number(a.fraudFlag ?? false) || -newestFirst(a, b),
+      )[0],
+    [waitingTickets],
+  );
+  const larisaHelpTickets = useMemo(
+    () => tickets.filter((t) => t.status === 'larisa_help').sort(newestFirst),
+    [tickets],
+  );
   const aiResolvedTickets = useMemo(
     () => tickets.filter((t) => t.status === 'resolved' && t.resolvedByAi),
+    [tickets],
+  );
+  const recentAiTickets = useMemo(
+    () =>
+      tickets
+        .filter((t) => t.status === 'ai' || (t.status === 'resolved' && t.resolvedByAi))
+        .sort(newestFirst)
+        .slice(0, 4),
     [tickets],
   );
   const allResolvedCount = useMemo(
@@ -340,13 +377,19 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   const totalHandled = OPERATOR_CONFIG.useMock
     ? INITIAL_AI_RESOLVED_BASE + tickets.length + 5 // keeps initial ratio crisp at 84%
     : tickets.length;
+  // Without a person so far: closed by Larisa, or still talking only with her.
+  const withoutPerson = (t: OperatorTicket) => t.resolvedByAi || t.status === 'ai';
   const autoPct =
-    totalHandled === 0 ? '—' : Math.round((resolvedByLarisaTotal / totalHandled) * 100);
+    totalHandled === 0
+      ? '—'
+      : Math.round(
+          ((OPERATOR_CONFIG.useMock ? resolvedByLarisaTotal : tickets.filter(withoutPerson).length) / totalHandled) * 100,
+        );
   const deptAutoPct = (dept: (typeof DEPARTMENTS)[number]): number | null => {
     if (OPERATOR_CONFIG.useMock) return dept.automationPct;
     const all = tickets.filter((t) => t.department === dept.code);
     if (all.length === 0) return null;
-    return Math.round((all.filter((t) => t.resolvedByAi).length / all.length) * 100);
+    return Math.round((all.filter(withoutPerson).length / all.length) * 100);
   };
 
   const avgLatencyMs = useMemo(() => {
@@ -361,7 +404,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
     tickets.find((t) => t.id === selectedTicketId) ?? tickets[0] ?? null;
 
   const filteredConversations = useMemo(() => {
-    return tickets.filter((t) => {
+    const found = tickets.filter((t) => {
       if (queueFilter !== 'all' && t.status !== queueFilter) return false;
       if (deptFilter !== 'ALL' && t.department !== deptFilter) return false;
       if (searchQuery.trim()) {
@@ -371,6 +414,8 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
       }
       return true;
     });
+    // The chat with the newest message is always on top, also after a refresh. Urgent ones have their own tab.
+    return found.sort(newestFirst);
   }, [tickets, queueFilter, deptFilter, searchQuery]);
 
   /* ==================== TICKET ACTIONS ==================== */
@@ -411,7 +456,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   };
 
   const handleTakeNextClient = () => {
-    const next = waitingTickets[0] ?? larisaHelpTickets[0] ?? tickets.find((t) => t.status === 'active');
+    const next = nextWaiting ?? larisaHelpTickets[0] ?? tickets.find((t) => t.status === 'active');
     if (next) {
       openTicketInConversations(next.id, 'client', true);
     } else {
@@ -829,17 +874,25 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                                 {ticket.initials}
                               </div>
                               <div className="min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <span className="truncate text-[14.5px] font-semibold text-ink">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                  <span className="text-[14.5px] font-semibold text-ink">
                                     {ticket.clientName}
                                   </span>
-                                  {ticket.liveFromPublicSite && (
-                                    <span className="rounded bg-[#FCE7EB] px-1.5 py-0.5 f-mono text-[10px] font-semibold text-ruby">
-                                      LIVE
+                                  {ticket.fraudFlag ? (
+                                    <span className="rounded bg-ruby px-1.5 py-0.5 f-mono text-[10px] font-semibold text-white">
+                                      FRAUDĂ
                                     </span>
+                                  ) : (
+                                    ticket.liveFromPublicSite && (
+                                      <span className="rounded bg-[#FCE7EB] px-1.5 py-0.5 f-mono text-[10px] font-semibold text-ruby">
+                                        LIVE
+                                      </span>
+                                    )
                                   )}
                                 </div>
-                                <div className="text-[12px] text-muted">{ticket.timeLabel}</div>
+                                <div className="text-[12px] text-muted">
+                                  {ticket.department} · {ticket.timeLabel}
+                                </div>
                                 <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-[#374151]">
                                   {ticket.summary}
                                 </p>
@@ -919,7 +972,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                       <button
                         type="button"
                         onClick={() => {
-                          setQueueFilter('resolved');
+                          setQueueFilter('all');
                           setDeptFilter('ALL');
                           setActiveTab('conversations');
                         }}
@@ -930,7 +983,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                     </div>
 
                     <div className="mt-4 divide-y divide-line">
-                      {aiResolvedTickets.slice(0, 4).map((item) => (
+                      {recentAiTickets.map((item) => (
                         <button
                           key={item.id}
                           type="button"
@@ -949,7 +1002,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                               )}
                             </div>
                             <div className="mt-1 text-[12.5px] text-muted">
-                              Rezolvat automat · {item.timeLabel}
+                              {item.status === 'ai' ? 'Vorbește cu Larisa' : 'Rezolvat automat'} · {item.timeLabel}
                             </div>
                           </div>
                           <span className="shrink-0 rounded-full bg-[#F3F1EE] px-2.5 py-1 f-mono text-[12px] font-medium text-muted">
@@ -1137,6 +1190,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                         ['waiting', `Așteaptă (${waitingTickets.length})`],
                         ['larisa_help', `Larisa întreabă (${larisaHelpTickets.length})`],
                         ['active', `Active (${tickets.filter((t) => t.status === 'active').length})`],
+                        ['ai', `Cu Larisa (${tickets.filter((t) => t.status === 'ai').length})`],
                         ['resolved', `Rezolvate (${allResolvedCount})`],
                       ] as Array<[QueueFilter, string]>
                     ).map(([key, label]) => (
@@ -1203,6 +1257,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                               </p>
                               <div className="mt-1.5 flex items-center justify-between f-mono text-[11px] text-muted">
                                 <span>{t.department}</span>
+                                <span>{t.timeLabel}</span>
                                 <span>{t.confidence}%</span>
                               </div>
                             </button>
@@ -1245,6 +1300,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
 
                         <div className="flex flex-wrap items-center gap-2">
                           {(selectedTicket.status === 'waiting' ||
+                            selectedTicket.status === 'ai' ||
                             selectedTicket.status === 'larisa_help') && (
                             <button
                               type="button"

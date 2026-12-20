@@ -33,7 +33,8 @@ export type DepartmentCode =
   | 'HUMAN' // asked for a person
   | 'NONE'; // not about the bank
 
-export type TicketStatus = 'waiting' | 'larisa_help' | 'active' | 'resolved';
+/** ai: Larisa is talking with the customer and nobody is needed. resolved: the conversation is closed. */
+export type TicketStatus = 'waiting' | 'larisa_help' | 'active' | 'ai' | 'resolved';
 
 export interface TicketMessage {
   id: string;
@@ -488,8 +489,7 @@ export function mapBackendSessionToTicket(
   } else if (detail.status === 'escalated' || lastCust?.action === 'human') {
     status = 'waiting';
   } else {
-    status = 'resolved';
-    resolvedByAi = Boolean(lastCust); // an empty or silent session is not a success
+    status = 'ai'; // still open: only the customer or an operator can say that it is solved
   }
 
   return {
@@ -770,9 +770,10 @@ export function subscribeToLarisaSync(
 
 export function subscribeToOperatorWebSocket(
   onPayload: (payload: OperatorWsPayload) => void,
+  onReconnect?: () => void,
 ): () => void {
   if (OPERATOR_CONFIG.useMock || typeof window === 'undefined') {
     return () => {};
   }
-  return connectOperatorSocket(onPayload);
+  return connectOperatorSocket(onPayload, onReconnect);
 }

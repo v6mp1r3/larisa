@@ -39,7 +39,16 @@ Then open `http://localhost:8000` (bank page) and `http://localhost:8000/operato
 
 If a model is missing, live mode stops at start-up and says which one. It never falls back to stubs, so invented transcripts cannot appear in a live demo. `http://localhost:8000/api/health` must show `live` three times.
 
-**Sent to a person:** the router decides (`action`), and its limit is stricter than `ROUTER_AUTO_THRESHOLD`. Once a person is needed, the case stays open until an operator takes it.
+**What Larisa does with a message** (`backend/dialogue.py`, tests in `backend/test_dialogue.py`):
+
+| Situation | Next step |
+|---|---|
+| Possible fraud, or the customer asks for a person | A person, at once. Nothing can overrule a fraud warning |
+| The router is sure (`action` = `auto`) | A practical answer, with the buttons "S-a rezolvat, mersi" and "Vreau un operator". If there is no useful answer, Larisa asks what happened |
+| The router is not sure | Larisa asks, with buttons for the likely topics. The next message is read together with the earlier ones. After two unclear answers a person is called |
+| "Mersi, am reușit" | The conversation is closed (`resolved`). After a fraud warning it stays open for a person |
+
+The official documents in `backend/knowledge/` are quoted only for information questions ("Cât e limita...?"), not for problems. Once a person is needed, the case stays open until an operator takes it or the customer says that it is solved. In the operator console, "Vorbește cu Larisa" means that nobody is needed so far.
 
 Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`
 

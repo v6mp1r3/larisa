@@ -54,7 +54,7 @@ class MessageOut(BaseModel):
     department: str | None = None
     probability: float | None = None
     all_scores: dict[str, float] | None = None
-    action: Literal["auto", "human"] | None = None
+    action: Literal["auto", "human", "clarify"] | None = None  # clarify: Larisa asked a question
     stt_ms: int | None = None
     route_ms: int | None = None
     created_at: str
@@ -85,6 +85,7 @@ class TurnResponse(BaseModel):
     spoken_text_en: str | None = None
     login_required: bool = False
     banking_hint: Literal["card_open", "credit_open", "credit_close", "deposit_open", "payment", "bill", "exchange"] | None = None
+    quick_replies: list[str] = Field(default_factory=list)  # buttons under Larisa's reply
 
 
 class CustomerRegisterRequest(BaseModel):

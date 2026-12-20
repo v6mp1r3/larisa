@@ -38,7 +38,7 @@ export interface BackendMessage {
   department?: string | null;
   probability?: number | null;
   all_scores?: Record<string, number> | null;
-  action?: 'auto' | 'human' | null;
+  action?: RouteAction | null;
   stt_ms?: number | null;
   route_ms?: number | null;
   created_at: string;
@@ -76,6 +76,9 @@ export interface BackendSessionDetail extends BackendSession {
   messages: BackendMessage[];
 }
 
+/** clarify: Larisa asked the customer a question instead of calling a person. */
+export type RouteAction = 'auto' | 'human' | 'clarify';
+
 export type BankingTab = 'card_open' | 'credit_open' | 'credit_close' | 'deposit_open' | 'payment' | 'bill' | 'exchange';
 
 export interface BackendTurnResponse {
@@ -85,6 +88,7 @@ export interface BackendTurnResponse {
   spoken_text_en?: string | null;
   login_required?: boolean;
   banking_hint?: BankingTab | null;
+  quick_replies?: string[];
 }
 
 export interface LarisaResponse {
@@ -96,7 +100,7 @@ export interface LarisaResponse {
   intent: string;
   confidence: number;
   allScores?: Record<string, number> | null;
-  routeAction?: 'auto' | 'human' | null;
+  routeAction?: RouteAction | null;
   fraudFlag?: boolean;
   sttMs?: number | null;
   routeMs?: number | null;
@@ -106,6 +110,7 @@ export interface LarisaResponse {
   action: LarisaAction | null;
   loginRequired?: boolean;
   bankingHint?: BankingTab | null;
+  quickReplies?: string[];
   latencyMs: number;
 }
 
@@ -445,10 +450,10 @@ function matchContextualAction(text: string, department?: string | null): Larisa
     return null;
   }
   const clean = stripDia(text);
-  // Do not show a "Solicită card" promo card when closing, unblocking, or comparing cards
+  // Do not show a "Solicită card" promo card when closing, unblocking, comparing cards, or when the card does not work
   if (
     department === 'CARD' &&
-    (/inchid|rezili|anulez|nu.*folosesc|debloc|gratie|cvv|3d/.test(clean) ||
+    (/inchid|rezili|anulez|nu.*folosesc|nu.*(merge|lucreaz|trece|functioneaz)|debloc|gratie|cvv|3d/.test(clean) ||
       (/debit/.test(clean) && /credit/.test(clean)))
   ) {
     return null;
@@ -486,6 +491,7 @@ function mapTurnResponse(turn: BackendTurnResponse, totalElapsedMs: number): Lar
     action: cardAction,
     loginRequired: turn.login_required === true,
     bankingHint: turn.banking_hint ?? null,
+    quickReplies: turn.quick_replies ?? [],
     latencyMs: backendLatency > 0 ? backendLatency : totalElapsedMs,
   };
 }
@@ -628,19 +634,47 @@ export function connectCustomerSocket(
   if (LARISA_CONFIG.useMock) {
     return () => {};
   }
-  const ws = new WebSocket(wsUrl(`/ws/customer/${sessionId}`));
-  ws.onmessage = (ev) => {
-    try {
-      const data = JSON.parse(ev.data) as CustomerWsPayload;
-      onEvent(data);
-    } catch {
-      // ignore malformed frames
-    }
+  return liveSocket<CustomerWsPayload>(`/ws/customer/${sessionId}`, onEvent);
+}
+
+/**
+ * A WebSocket that reconnects by itself, for example after the server was restarted or the laptop slept.
+ * onReconnect runs after every lost connection: messages sent meanwhile were missed and must be loaded again.
+ */
+function liveSocket<T>(path: string, onEvent: (payload: T) => void, onReconnect?: () => void): () => void {
+  let ws: WebSocket | null = null;
+  let timer = 0;
+  let wait = 1000;
+  let lost = false;
+  let closed = false;
+
+  const open = () => {
+    ws = new WebSocket(wsUrl(path));
+    ws.onopen = () => {
+      wait = 1000;
+      if (lost) onReconnect?.();
+      lost = false;
+    };
+    ws.onmessage = (ev) => {
+      try {
+        onEvent(JSON.parse(ev.data) as T);
+      } catch {
+        // ignore malformed frames
+      }
+    };
+    ws.onclose = () => {
+      if (closed) return;
+      lost = true;
+      timer = window.setTimeout(open, wait);
+      wait = Math.min(wait * 2, 8000);
+    };
   };
+  open();
+
   return () => {
-    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
-      ws.close();
-    }
+    closed = true;
+    window.clearTimeout(timer);
+    ws?.close();
   };
 }
 
@@ -1012,21 +1046,9 @@ export async function operatorReply(sessionId: string, text: string): Promise<Ba
 
 export function connectOperatorSocket(
   onEvent: (payload: OperatorWsPayload) => void,
+  onReconnect?: () => void,
 ): () => void {
-  const ws = new WebSocket(wsUrl('/ws/operator'));
-  ws.onmessage = (ev) => {
-    try {
-      const data = JSON.parse(ev.data) as OperatorWsPayload;
-      onEvent(data);
-    } catch {
-      // ignore malformed frames
-    }
-  };
-  return () => {
-    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
-      ws.close();
-    }
-  };
+  return liveSocket<OperatorWsPayload>('/ws/operator', onEvent, onReconnect);
 }
 
 async function mockLarisaBackend({ audioBlob, text = '' }: LarisaRequest): Promise<LarisaResponse> {
