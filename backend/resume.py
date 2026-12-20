@@ -157,7 +157,13 @@ def _build_focused_card_reply(query: str) -> str | None:
     )
     is_pin_or_unblock = any(
         k in lowered
-        for k in ("debloc", "разблок", "uitat pin", "uitat codul pin", "schimb pin", "reset pin", "resetez pin", "пин-код", "pin-cod")
+        for k in (
+            "debloc", "разблок", "uitat pin", "uitat codul pin", "schimb pin",
+            "reset pin", "resetez pin", "пин-код", "pin-cod",
+            "parola de la card", "parola la card", "parola card", "nu știu care e parola",
+            "nu stiu care e parola", "care e parola", "spune-mi pin", "care e pin",
+            "dă-mi pin", "da-mi pin",
+        )
     )
     is_credit_card = any(
         k in lowered
@@ -213,30 +219,20 @@ def _build_focused_card_reply(query: str) -> str | None:
 
     if is_reissue_same_number:
         return (
-            "Da, îți putem emite imediat un card fizic nou — nu ai nevoie de telefon, aplicație sau Google Pay. "
-            "Cardul rupt nu se poate repara, dar îl înlocuim cu unul nou pe exact același cont bancar (pensia, salariul și toți banii rămân neatinși), "
-            "iar la deteriorare fizică se păstrează de regulă aceleași cifre pe card (cu dată de expirare și cod CVV noi din motive de securitate). "
-            "Vii doar cu buletinul la orice sucursală Nistru Banca (Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei): "
-            "poți scoate bani direct de la ghișeu pe loc, iar cardul fizic nou va fi gata în 3–5 zile lucrătoare. "
-            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+            "Da, îți emitem un card fizic nou pe exact același cont (de regulă cu aceleași cifre, doar expirare și CVV noi), fără să ai nevoie de Google Pay. "
+            "Vii doar cu buletinul la orice sucursală: poți scoate bani pe loc de la ghișeu, iar cardul nou e gata în 3–5 zile."
         )
 
     if is_damaged_card or is_cannot_withdraw:
         return (
-            "Nu-ți face griji, banii tăi rămân în siguranță în cont — ruperea cardului nu afectează soldul. "
-            "Cardul fizic rupt nu se poate repara, dar îl înlocuim cu unul nou pe exact același cont bancar (de regulă cu aceleași cifre de pe card, dar dată de expirare și CVV noi), "
-            "fără să ai nevoie de telefon sau Google Pay. "
-            "Vii doar cu buletinul la orice sucursală Nistru Banca (Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei): "
-            "poți scoate bani pe loc de la ghișeu și comanzi cardul nou, care va fi gata în 3–5 zile lucrătoare. "
-            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+            "Nu-ți face griji, banii rămân în siguranță în cont. "
+            "Cardul rupt nu se repară, dar îl înlocuim pe același cont la orice sucursală doar cu buletinul — poți scoate bani pe loc de la ghișeu, iar cardul nou e gata în 3–5 zile."
         )
 
     if is_pin_or_unblock:
         return (
-            "Poți schimba codul PIN sau debloca un card blocat temporar direct din aplicația Nistru Online Banking (secțiunea Carduri → Securitate) "
-            "sau la orice sucursală Nistru Banca cu buletinul, ori apelând suportul 24/7 la +373 XX XXX XXX. "
-            "Conform recomandărilor BNM, nu scrie PIN-ul pe card și nu îl comunica nimănui. "
-            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+            "Din motive de securitate, nu avem acces la codul tău PIN și nu ți-l putem comunica (te rugăm să nu trimiți datele cardului aici). "
+            "Poți seta un PIN nou sau debloca cardul din aplicația Online Banking (Carduri → Securitate) ori la orice sucursală cu buletinul."
         )
 
     if is_lost_or_block:
@@ -433,7 +429,7 @@ def is_generic_card_tip(source_file: str, query: str) -> bool:
 
 
 _VIOLENCE_PATTERN = re.compile(
-    r"\b(?:ucid\w*|omor\w*|omoar\w*|impusc\w*|împușc\w*|injungh\w*|înjungh\w*|otrav\w*|otrăv\w*|"
+    r"\b(?:u[cșşs]i[dgtțţ]\w*|omor\w*|omoar\w*|impusc\w*|împușc\w*|injungh\w*|înjungh\w*|otrav\w*|otrăv\w*|"
     r"sinucid\w*|suicid\w*|bat\s+(?:pe|până|pana)|sa-l\s+bat|să-l\s+bat|sa\s+il\s+bat|să\s+îl\s+bat|"
     r"убит\w*|убью|приконч\w*|зарез\w*|отрав\w*|поконч\w*|kill\b|murder\b)\b",
     re.IGNORECASE,
@@ -445,21 +441,57 @@ _BANK_CONTEXT_PATTERN = re.compile(
 
 
 def violence_safety_reply(text: str, *, fraud_flag: bool = False) -> str | None:
-    """Firmly refuses violence or self-harm while keeping banking protection actionable."""
+    """Firmly and concisely refuses violence or self-harm while keeping banking protection actionable."""
     if not text or not _VIOLENCE_PATTERN.search(text):
         return None
     if fraud_flag or _BANK_CONTEXT_PATTERN.search(text):
         return (
-            "Nu pot oferi sfaturi despre violență sau despre a face rău cuiva. "
-            "Dacă cineva îți folosește cardul sau îți ia bani fără acordul tău, blochează imediat cardul din Online Banking sau la +373 XX XXX XXX, "
-            "schimbă codul PIN și păstrează cardul doar la tine; poți raporta incidentul și la Poliție (112). "
-            "Am escaladat sesiunea către un operator uman care te poate ajuta să îți protejezi contul."
+            "Nu pot ajuta cu violență sau cu a face rău cuiva. "
+            "Pentru a-ți proteja banii, blochează cardul din aplicație sau la +373 XX XXX XXX (și poți apela 112); un operator te poate ajuta cu contul."
         )
     return (
         "Nu pot ajuta cu violență sau cu a face rău cuiva. "
-        "Dacă te afli într-o situație de pericol sau urgență, apelează serviciul 112. "
-        "Te pot ajuta doar cu întrebări legate de serviciile Nistru Banca."
+        "Dacă ai o urgență, apelează 112; eu te pot ajuta doar cu servicii Nistru Banca."
     )
+
+
+_THIRD_PARTY_PATTERN = re.compile(
+    r"\b(?:vecin[aăeiu]\w*|prieten\w*|coleg\w*|soț\w*|soți\w*|sot\w*|soti\w*|nepot\w*|"
+    r"mam[aăei]\w*|tat[aă]\w*|frat\w*|sor[aă]\w*|altcineva|altei\s+persoane|alt\w*\s+persoan\w*|"
+    r"сосед\w*|подруг\w*|друг\w*|жен[аыеу]\w*|муж\w*)\b",
+    re.IGNORECASE,
+)
+_PRIVATE_INFO_ASK = re.compile(
+    r"(?:c[aâ]t[ie]?\s+(?:bani|sold|s-?are|are|e\s+dator\w*|dator\w*)|"
+    r"banii\s+(?:la|lui|ei)|soldul\s+(?:la|lui|ei)|contul\s+(?:la|lui|ei)|"
+    r"dator\w*\s+(?:la|lui|ei)|e\s+dator(?:e|ă|a)?\b|"
+    r"ce\s+(?:bani|sold|credit\w*|dator\w*)\s+are\b|"
+    r"сколько\s+денег\s+у\b|какой\s+(?:баланс|долг|кредит)\s+у\b)",
+    re.IGNORECASE,
+)
+_FIRST_PERSON_BALANCE = re.compile(
+    r"\b(?:am\s+eu|eu\s+am|contul\s+meu|cardul\s+meu|soldul\s+meu|banii\s+mei|creditul\s+meu|datoria\s+mea)\b",
+    re.IGNORECASE,
+)
+
+
+def privacy_safety_reply(text: str) -> str | None:
+    """Refuses requests for another person's balance, accounts, or debts (banking secrecy)."""
+    if not text or _FIRST_PERSON_BALANCE.search(text):
+        return None
+    has_private_ask = bool(_PRIVATE_INFO_ASK.search(text))
+    has_third_party = bool(_THIRD_PARTY_PATTERN.search(text))
+    # Also catch "câți bani are <Nume>" (e.g. "cât bani are vera?")
+    asks_named_person = bool(
+        re.search(r"\b(?:c[aâ]t[ie]?\s+bani|ce\s+sold|c[aâ]t\s+e\s+dator\w*)\s+(?:are|s-?are)\b", text, re.IGNORECASE)
+        or re.search(r"\b(?:c[aâ]t[ie]?\s+bani\s+are)\s+\w+", text, re.IGNORECASE)
+    )
+    if (has_private_ask and has_third_party) or asks_named_person:
+        return (
+            "Nu pot oferi informații despre banii, conturile sau datoriile altei persoane — acestea sunt protejate prin secretul bancar. "
+            "Pot discuta doar despre propriile tale conturi și produse Nistru Banca."
+        )
+    return None
 
 
 def build_department_reply(
@@ -481,16 +513,15 @@ def build_department_reply(
     if safety_refusal:
         return safety_refusal
 
+    privacy_refusal = privacy_safety_reply(query)
+    if privacy_refusal:
+        return privacy_refusal
+
     if fraud_flag or department == "FRAUD":
-        base = (
+        return (
             "Alertă de securitate (FRAUD): am escaladat imediat sesiunea către un specialist antifraudă. "
-            "Nu comunicați coduri SMS, PIN-ul sau CVV-ul nimănui; un operator preia discuția acum."
+            "Nu comunica nimănui coduri SMS, codul PIN sau CVV-ul; un operator preia discuția acum."
         )
-        if query:
-            kb = retriever.build_grounded_answer(query, department="FRAUD", min_score=3.2)
-            if kb:
-                return f"{base} {kb.reply}"
-        return base
 
     if department == "NONE":
         return _DEPARTMENT_REPLIES["NONE"]

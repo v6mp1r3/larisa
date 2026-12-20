@@ -134,52 +134,6 @@ Nu. Imaginea și vocea pot fi falsificate. Verifică sursa originală și legiti
 
 Discutați despre semnalele de alarmă și stabiliți o regulă: înainte de a transfera bani la solicitarea unui necunoscut, verificați independent și cereți ajutor unei persoane de încredere.
 
-## 6. Materiale video și recomandări BNM
-
-### Material video informativ
-
-Urmărește materialul video dedicat prevenirii fraudelor. Linkul deschide YouTube.
-Vizionează materialul video pe YouTube
-
-## 7. Comunicate, ghiduri și alte materiale utile
-
-Consultă materialele publicate de BNM, grupate pe subiecte.
-
-### Avertismente și informarea din surse oficiale
-
-- BNM atenționează asupra tentativelor de fraudă în care este folosită identitatea instituției
-- Banca Națională a Moldovei: Atenție la mesajele suspecte. Verificați expeditorul înainte de a da curs solicitărilor
-- Atenție la fraude: BNM avertizează asupra unor tentative de fraudă în care este utilizată abuziv identitatea instituției
-- Recomandarea BNM: informarea din surse oficiale - protecție împotriva schemelor de fraude financiare
-- De Ziua Internațională a Siguranței pe Internet, BNM încurajează informarea din surse oficiale
-
-### Ghiduri, plăți și securitatea cardurilor
-
-- Ghid practic - cum te protejezi de tentativele de înșelăciune
-- Cum să faci plăți online în condiții sigure și fără riscuri
-- BNM solicită băncilor să ia măsuri suplimentare pentru securitatea bunurilor clienților
-- Recomandări pentru sporirea siguranței în utilizarea cardului de plată
-
-### Fraude cu pretext investițional
-
-- BNM atenționează cetățenii asupra riscurilor generate de dezinformare și schemelor de investiții false
-- BNM informează cetățenii cum să evite schemele de fraudă cu pretext investițional
-- Cum să eviți schemele de fraudă cu pretext investițional
-
-### Monede virtuale și riscurile asociate
-
-- Clarificarea poziției de reglementare și autorizare a monedei virtuale
-- Banca Națională atenționează, în mod repetat, asupra riscurilor de a investi în criptovalute
-- BNM avertizează că investițiile în criptovalute implică riscuri înalte
-- Moneda virtuală și riscuri asociate
-
-### Campanii și materiale video
-
-- BNM continuă, împreună cu alte autorități și instituții publice, campania națională de combatere a fraudelor financiare și de protejare a cetățenilor
-- VIDEO// Fraudele financiare în era digitală: cum ne protejăm banii | Podcastul „Sensul banilor”, episodul 9
-- Săptămâna antifraudă
-- REELS Youtube: Cum te aperi de tentativele de fraudă
-
 ### Verifică înainte de a acționa
 
 Pentru a verifica o comunicare atribuită BNM, utilizează pagina oficială de contacte a BNM . Pentru conturi, carduri și plăți, apelează direct la banca sau prestatorul tău de servicii de plată.
