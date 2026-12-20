@@ -126,7 +126,7 @@ Right department, 115 bank recordings, phrase and voice unseen by the router too
 
 ## Conclusion
 
-- **Setup in the demo: A and B writing together** (`speech/joint.py`). About 1.5 seconds per message on the M1 Pro. The older three-model setup remains as a fallback.
+- **Setup in the demo: A and B writing together** (`speech/joint.py`). On a MacBook Air (M1, 8 GB) with the whole server loaded, 14 to 20 seconds for a short message. The older three-model setup remains as a fallback.
 - About 1 word in 7 is wrong on read mixed speech from a new voice.
 - B starts from FraPiz, which was trained on non-commercial recordings: fine for the demo, not for a bank product. A alone, searching four versions, gets 17.6% without FraPiz. But both models also trained on 347 ROMPAR clips, and ROMPAR states no licence. A product needs our own recordings.
 
@@ -148,8 +148,9 @@ Writing together beats B alone by 2.8 points (range 1.2 to 4.3) and the averaged
 
 ## Speed and memory
 
-M1 Pro, one recording at a time, both models together: 1.4 s for 5 s of speech, 1.6 s for 10 s, 1.8 s for 20 s, 2.1 s for 28 s.
-The whole server (both speech models, the decision model and the website) uses 7.6 GB of memory.
+MacBook Air (M1, 8 GB), network access blocked for the app, synthetic voice, one recording at a time, two runs each.
+Speech to text, both models together: 14 to 16 s for 3.5 s of speech, 18 to 20 s for 6 s, 19 to 27 s for 21 s, 26 to 27 s for 27 s.
+The whole server (both speech models, the decision model and the website) used up to 7.9 GB of memory, including compressed and swapped memory.
 
 ## Comparison with other models on 20 new sentences
 

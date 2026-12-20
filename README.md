@@ -30,7 +30,7 @@ This README describes the full product concept. What exists today is a working p
 
 ### Current results
 
-Measured on 20 December 2026 on a MacBook with M1 Pro, offline. Details: [results](docs/results.md) and [benchmark](benchmark/README.md).
+Speed, memory and the exact-text result were measured on 20 December 2026 on a MacBook Air (M1, 8 GB), with the app's network access blocked. The speech and real-message results were measured offline on a MacBook with M1 Pro (32 GB). Details: [results](docs/results.md) and [benchmark](benchmark/README.md).
 
 | | Result | Tested on |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Measured on 20 December 2026 on a MacBook with M1 Pro, offline. Details: [result
 | Right department, exact text | **94%** (first version: 83%) | 115 phrases |
 | Right department, from speech | **93%** (first version: 80.5%), 15 of 16 fraud cases caught | 115 recordings, new voice and phrases |
 | Right department, real typed messages | **31 of 40** (first version: 29), 8 of 8 fraud cases | 40 messages written by people |
-| Time per voice message | 1.4 s for 5 s of speech | one message at a time |
+| Time per voice message | **25 to 31 s** for 3 to 6 s of speech, 41 to 43 s for 27 s | synthetic-voice recordings, 8 GB Mac |
 
 **Compared with large models:** on our mixed phrases, our small model gets 94% and the largest models 97 to 100%. On the 40 real messages they are still clearly better: Inkling 2 Small got 40 right, Nemotron 3.5 Super 120B 38 and three Claude models 37 to 40, against 30 for ours in the same test. Qwen3.6-27B, the open model that taught ours, gets 37 and can run offline on the same Mac as a fallback, but needs 17 GB of memory. Free speech and more than three voices have not been tested.
 
@@ -135,11 +135,11 @@ Larisa never asks for a PIN, CVV or SMS code.
 
 ### Technology and hardware
 
-**Built:** two trained Whisper models, our decision model (BGE-M3 with its upper half trained by us) and the website use 7.6 GB of memory together on a Mac with M1 Pro and 32 GB. They have not been tested on 8 GB.
+**Built:** two trained Whisper models, our decision model (BGE-M3 with its upper half trained by us) and the website run on a MacBook Air (M1, 8 GB) and used up to 7.9 GB of memory (7.0 GB after the test), including compressed and swapped memory. It is at the limit: a short voice message takes 25 to 31 s.
 
 **Planned:** the full product, with answers, targets a Mac with an M1 chip and 8 GB of memory. It starts with compressed Gemma 4 E2B, a 3.1 GB file, and compressed Whisper turbo. The models take turns so they fit in memory.
 
-- **Speech:** one user reported that Whisper turbo processes [about 5 seconds of audio per second](https://github.com/ggml-org/whisper.cpp/discussions/2645) on an 8 GB M1. On our M1 Pro, both models together need 1.4 seconds for 5 seconds of speech and 2.1 seconds for 28.
+- **Speech:** one user reported that Whisper turbo processes [about 5 seconds of audio per second](https://github.com/ggml-org/whisper.cpp/discussions/2645) on an 8 GB M1. With both our models and the rest of the app loaded on an 8 GB M1, speech to text took 14 to 20 seconds for 3 to 6 seconds of speech and about 27 for 27.
 - **Chat without a graphics card:** on a two-core server, Gemma 4 E2B took about 7 seconds per text message. A small model can handle simple chat on an ordinary computer, but voice needs acceleration.
 - **Model choice:** among the open models we checked in [GMTW-Ro](https://pmc.ncbi.nlm.nih.gov/articles/PMC13372750/), gpt-oss 20B scored 90.7% on Romanian tasks and Llama 3.1 8B scored 85.9%. Both are too large for this setup. We chose Gemma 4 E2B for its memory use and lower token count in Romanian.
 
@@ -237,7 +237,7 @@ The cost of one person is the [average gross IT salary of 41,289 lei](https://st
 | Maintenance | Half-time specialist (assumption) | 25,600 |
 | **Total** | | **40,500** |
 
-**Capacity and scaling.** On a MacBook with M1 Pro, our two models together need 2.1 seconds for a 28-second message (measured). One computer could then process about 800 messages an hour at half of its capacity (estimate).
+**Capacity and scaling.** On a MacBook Air (M1, 8 GB), a 27-second voice message took 41 to 43 seconds from recording to reply (measured). One such computer could then process about 40 messages of that length an hour at half of its capacity (estimate). The proposed computers have 32 GB and have not been measured here.
 
 Every computer runs the same models. A small server would keep the messages in a queue and send the next one to the first free computer. When the volume grows, the bank adds a computer without retraining the models. If the queue gets too long, messages go to an operator.
 
@@ -339,7 +339,7 @@ We assumed that an operator costs 22,300 lei and talks for 110 hours a month. Th
 | ID | Requirement | Proposed target | Today |
 | --- | --- | --- | --- |
 | NFR1 | Local operation | The demo works with the internet turned off | Yes, no outside connections |
-| NFR2 | Memory | Runs on a Mac M1 with 8 GB | 7.6 GB used, tested only on 32 GB |
+| NFR2 | Memory | Runs on a Mac M1 with 8 GB | Runs on 8 GB, up to 7.9 GB used; short voice messages take 25 to 31 s |
 | NFR3 | Speed | At most 6 seconds in chat and 10 seconds for a short audio message | Under 2 seconds for a short audio message |
 | NFR4 | Safety | Every fraud case in the test reaches an operator | Yes in our tests: from speech, 15 of 16 were recognised as fraud and the last one went to a person as unsure; 8 of 8 in real messages |
 | NFR5 | Accuracy | At least 90% correct answers to covered questions | No answers yet. Right department: 94% on our phrases, 31 of 40 on real messages |

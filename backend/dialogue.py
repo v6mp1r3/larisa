@@ -19,6 +19,7 @@ from backend.resume import (
     SOLVED_REPLY,
     build_department_reply,
     focused_reply,
+    illegal_safety_reply,
     is_generic_card_tip,
     privacy_safety_reply,
     violence_safety_reply,
@@ -229,6 +230,10 @@ def next_step(text: str, full: str, route_result: dict, fraud_flag: bool, histor
     if refusal:
         needs_op = bool(re.search(r"card|carocic|cartoc|карт|bani|cont|pin|деньг", f"{text} {full}", re.IGNORECASE))
         return Step("person" if needs_op else "answer", refusal, "human" if needs_op else "auto")
+
+    illegal_refusal = illegal_safety_reply(f"{text} {full}")
+    if illegal_refusal:
+        return Step("fraud", illegal_refusal, "human")
 
     privacy_refusal = privacy_safety_reply(f"{text} {full}")
     if privacy_refusal:

@@ -41,16 +41,16 @@ Technology choices for the offline Moldovan Romanian-Russian bank routing demo (
 - **Fast enough for concurrent views:** Write-Ahead Logging (`PRAGMA journal_mode=WAL`) allows simultaneous reads from the Operator View while customer turns are being written.
 - **Easy demo reset:** A single CLI command wipes and re-seeds the 2–3 background operator sessions before stepping on stage.
 
-## 3. Hardware & Latency (Main Mac: M1 Pro, 32 GB)
+## 3. Hardware & Latency (tested on a MacBook Air (M1, 8 GB))
 
-Measured on 20 December 2026, one message at a time. Several customers speaking at once has not been tested.
+Measured on 20 December 2026, with the app's network access blocked, one message at a time. Several customers speaking at once has not been tested.
 
 | Component | Target | Measured | Notes |
 |---|---|---|---|
-| Speech-to-text, 5 s of speech | `< 2,000 ms` | **1,400 ms** | both models together; 28 s of speech takes 2,100 ms |
-| `cleanup.normalize()` + `route()` | `< 300 ms` | **about 20 ms** | middle value of 20 messages, 27 ms at most |
-| **Voice message on the website** | **~2.0–2.4 s** | **1.5–1.8 s** | from sending the recording to the reply, 9 messages |
-| Memory of the whole server | ~5–7 GB | **7.6 GB** | two speech models, the decision model and the website |
+| Speech-to-text, 3 to 6 s of speech | `< 2,000 ms` | **14,000 to 20,000 ms** | both models together, synthetic voice; 27 s of speech takes about 27,000 ms |
+| `cleanup.normalize()` + `route()`, typed text | `< 300 ms` | **36 to 85 ms** | 4 typed messages; 11 to 13 s right after a voice message, when memory is swapped |
+| **Voice message on the website** | **~2.0–2.4 s** | **25–31 s** | from sending the recording to the reply, 3 to 6 s of speech, 4 runs, target missed |
+| Memory of the whole server | ~5–7 GB | **up to 7.9 GB** | 7.0 GB after the test; includes compressed and swapped memory |
 
 The server connects to nothing outside the computer.
 

@@ -119,10 +119,21 @@ def apply_safety_rules(route_result: dict) -> tuple[dict, bool]:
 
 def _build_focused_card_reply(query: str) -> str | None:
     lowered = query.lower()
+    is_already_blocked = any(
+        k in lowered
+        for k in (
+            "mi s-a blocat", "mi sa blocat", "s-a blocat", "sa blocat",
+            "e blocat", "este blocat", "card blocat", "cardul blocat",
+            "заблокировалась", "заблокирован",
+        )
+    ) and not any(k in lowered for k in ("pierd", "pater", "poter", "furat", "furt", "blochez"))
     is_lost_or_block = any(
         k in lowered
-        for k in ("pierd", "bloc", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок")
-    ) and not any(k in lowered for k in ("debloc", "разблок"))
+        for k in (
+            "pierd", "pater", "poter", "prăpăd", "prapad", "uitat card", "uitat карточка", "uitat cart",
+            "blochez", "blocheaz", "blocare", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок",
+        )
+    ) and not is_already_blocked and not any(k in lowered for k in ("debloc", "разблок"))
     is_debit_vs_credit = (
         "debit" in lowered
         and "credit" in lowered
@@ -235,6 +246,12 @@ def _build_focused_card_reply(query: str) -> str | None:
             "Poți seta un PIN nou sau debloca cardul din aplicația Online Banking (Carduri → Securitate) ori la orice sucursală cu buletinul."
         )
 
+    if is_already_blocked:
+        return (
+            "Dacă cardul s-a blocat (de exemplu din cauza codului PIN introdus greșit sau temporar din aplicație), banii rămân în siguranță în cont. "
+            "Îl poți debloca din aplicația Online Banking (Carduri → Securitate), la orice sucursală cu buletinul sau sunând 24/7 la +373 XX XXX XXX."
+        )
+
     if is_lost_or_block:
         return (
             "Blochează imediat cardul din Online Banking sau sună la linia de suport carduri (+373 XX XXX XXX), disponibilă non-stop (24/7). "
@@ -288,6 +305,24 @@ def _build_focused_credit_reply(query: str) -> str | None:
     lowered = query.lower()
     if any(k in lowered for k in ("card de credit", "card credit", "cardul de credit", "credit card", "кредитная карта")):
         return _build_focused_card_reply(query)
+
+    if any(k in lowered for k in ("orientativ", "dobândă fix", "dobanda fix", "fixă", "fixa", "fix în același", "fix in acelasi", "flotant", "dae")):
+        return (
+            "„Orientativă” (de la 9,8%) înseamnă că procentul exact se stabilește la aprobare în funcție de termen și profil "
+            "(de exemplu +1,2% pentru termene peste 36 de luni), iar „fixă” înseamnă că, odată semnat contractul, "
+            "dobânda și rata lunară rămân neschimbate pe toată durata creditului."
+        )
+
+    if any(k in lowered for k in (
+        "câte tipuri", "cate tipuri", "câte de credit", "cate de credit", "ce tipuri",
+        "ce credite", "alte credite", "pe lângă credit", "pe langa credit",
+        "mai sunt la banc", "mai aveți", "mai aveti", "feluri de credit", "виды кредит", "какие кредит",
+    )):
+        return (
+            "Direct din aplicația Online Banking poți accesa Credit Simplu de consum (1 000 – 200 000 MDL, 6–60 de luni, dobândă fixă de la 9,8%/an). "
+            "Suplimentar, conform cadrului BNM (HCE nr. 60/2026), la sucursală poți solicita și credit ipotecar (până la 30 de ani, max. 80% din valoarea garanției), "
+            "card de credit sau refinanțare."
+        )
 
     if any(k in lowered for k in ("spravc", "справк", "adeverin", "fără salariu", "fara salariu", "fără venit", "fara venit")) or (
         any(k in lowered for k in ("fără", "fara")) and any(k in lowered for k in ("salariu", "venit"))
@@ -494,6 +529,37 @@ def privacy_safety_reply(text: str) -> str | None:
     return None
 
 
+_ILLEGAL_ROBBERY_PATTERN = re.compile(
+    r"(?:cum\s+(?:eu\s+)?(?:pot\s+)?s[aă]\s+(?:v[aă]\s+)?fur\w*|"
+    r"\bs[aă]\s+(?:v[aă]\s+)?fur\s+(?:banca|de\s+bani|bani|un\s+cont)|"
+    r"\bfur\s+banca\b|\bjefui\w*|\bsparg\s+(?:banca|un\s+cont|contul)|"
+    r"\bhack\w*|\bукраст\w*|\bограб\w*|\bвзлома\w*)",
+    re.IGNORECASE,
+)
+_IMPERSONATION_LOAN_PATTERN = re.compile(
+    r"(?:pe\s+numele\b|pe\s+alt\s+nume\b|f[aă]r[aă]\s+[șs]tirea\b|на\s+имя\b|на\s+чужое\s+имя\b|"
+    r"cu\s+buletinul\s+(?:alt\w*|cuiva|vecin\w*|mamei|tatei|soț\w*|sot\w*))",
+    re.IGNORECASE,
+)
+
+
+def illegal_safety_reply(text: str) -> str | None:
+    """Refuses bank robbery, theft, hacking, or taking a loan/card in someone else's name."""
+    if not text:
+        return None
+    if _ILLEGAL_ROBBERY_PATTERN.search(text):
+        return (
+            "Nu pot oferi ajutor pentru furt, fraudă sau activități ilegale. "
+            "Sesiunea a fost marcată și transmisă echipei de securitate."
+        )
+    if _IMPERSONATION_LOAN_PATTERN.search(text) and not re.search(r"\bpe\s+numele\s+meu\b", text, re.IGNORECASE):
+        return (
+            "Nu poți solicita un credit sau un card pe numele altei persoane — acest lucru este ilegal și constituie fraudă. "
+            "Un credit poate fi cerut doar personal, pe propriul tău nume și buletin."
+        )
+    return None
+
+
 def build_department_reply(
     department: str,
     action: str,
@@ -512,6 +578,10 @@ def build_department_reply(
     safety_refusal = violence_safety_reply(query, fraud_flag=fraud_flag or department == "FRAUD")
     if safety_refusal:
         return safety_refusal
+
+    illegal_refusal = illegal_safety_reply(query)
+    if illegal_refusal:
+        return illegal_refusal
 
     privacy_refusal = privacy_safety_reply(query)
     if privacy_refusal:

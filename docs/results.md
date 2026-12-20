@@ -1,6 +1,6 @@
 # Results
 
-Updated 20 December 2026. Everything here was measured by us. Our own models ran on a MacBook with M1 Pro (32 GB), offline, except section 4, which ran on a Mac with Apple M5 (24 GB). Training ran on a free Colab GPU.
+Updated 20 December 2026. Everything here was measured by us. The 115 written phrases were measured on a MacBook Air (M1, 8 GB) and, with the impact test in section 4, on a Mac with Apple M5 (24 GB). The speech, real-message and comparison results were measured offline on a MacBook with M1 Pro (32 GB). Training ran on a free Colab GPU.
 
 **Not final:** the planned test with 200 messages from new people has not been done. Do not call any number below "the final accuracy".
 
@@ -12,7 +12,7 @@ Updated 20 December 2026. Everything here was measured by us. Our own models ran
 | Does a spoken message reach the right department? | **107 of 115 (93%)**, for a voice and phrases never heard before. It was 80.5% with our first router |
 | And real messages that people typed? | **31 of 40**, from 29. Too few to prove a gain |
 | Are our models better than large ones? | **Speech: yes**, in a small test with a synthetic voice. **Choosing the department:** close on our phrases (94%, the best 97 to 100%), clearly behind on real messages |
-| What is our advantage then? | Weights we trained ourselves, offline on one laptop, about 20 ms per decision, and no message leaves the bank |
+| What is our advantage then? | Weights we trained ourselves, offline on one laptop, about 40 ms per decision on text, and no message leaves the bank |
 
 ## 1. Transcript: how many words are wrong?
 
@@ -94,12 +94,17 @@ On speech, 20 new sentences with a synthetic voice: ours 7.4% of words wrong, an
 
 ## 4. Speed, capacity and what Larisa does alone
 
-Measured on 20 December 2026 with [benchmark/impact_test.py](../benchmark/impact_test.py), against the whole running server (router, speech, cleanup, database), offline, with no model server in between. **This run used a Mac that reports Apple M5 with 24 GB, not the M1 Pro in the line at the top.** Speed on the M1 Pro was not measured in this run. Raw numbers: [benchmark/results/impact.json](../benchmark/results/impact.json).
+Measured on 20 December 2026 with [benchmark/impact_test.py](../benchmark/impact_test.py), against the whole running server (router, speech, cleanup, database), offline, with no model server in between. **This run used a Mac that reports Apple M5 with 24 GB, not the M1 Pro in the line at the top.** The M1 Pro and the 8 GB MacBook Air were measured separately, below. Raw numbers: [benchmark/results/impact.json](../benchmark/results/impact.json).
 
 | | |
 |---|---|
 | Training | Free Colab GPU |
 | Running | One laptop, no fee per message |
+
+**Mac with Apple M5, 24 GB** (impact test):
+
+|  |  |
+|---|---|
 | Written message, answer back | **24 ms** middle, 30 ms for 95 of 100 (345 messages) |
 | Spoken message, answer back | 633 ms middle for 4 s of audio, 1.5 s for 22 s of audio |
 | Speech to text alone | 593 ms middle (4 s clips) |
@@ -107,6 +112,16 @@ Measured on 20 December 2026 with [benchmark/impact_test.py](../benchmark/impact
 | Work per second of audio | 0.17 s for 4 s clips, 0.07 s for a 22 s message |
 | Server memory | 1.5 GB resident (`ps`, the server process alone). Not comparable with the 7.6 GB measured earlier on the M1 Pro: a different Mac, and `ps` may not count all memory used by the graphics chip |
 | Connections to other computers | **0**, checked with `lsof` after the whole run |
+
+**MacBook Air M1, 8 GB** (the target hardware, network blocked for the app, synthetic voice, one message at a time):
+
+|  |  |
+|---|---|
+| Voice message, 3 to 6 s of speech, on an 8 GB Mac | 25 to 31 s |
+| Voice message, 27 s of speech | 41 to 43 s |
+| Writing down the speech alone | 14 to 20 s for 3 to 6 s, about 27 s for 27 s |
+| Choosing the department, typed text | about 40 ms (11 to 13 s right after a voice message, when memory is swapped) |
+| Memory, whole server | up to 7.9 GB, 7.0 GB after the test |
 
 **How much Larisa does alone.** Each phrase in its own new chat. "Alone" means she answered without a person and without a question.
 
@@ -138,7 +153,7 @@ Measured on 20 December 2026 with [benchmark/impact_test.py](../benchmark/impact
 
 Written messages top out near 3,700 a minute, and the wait grows in a straight line with the number of customers. Speech tops out near 5 to 6 seconds of audio per second, and a second customer doubles the wait. At that rate, 30-second messages would take about 5 s each in the worst case, so one computer handles about 700 an hour at full load.
 
-**Not measured:** speed on the M1 Pro or a Mac mini M4; more than 16 written or 4 spoken customers at once; replies written from documents (not built); a real queue across several computers (not built); free speech and real voices.
+**Not measured:** speed on a Mac mini M4; the impact test (several customers at once, how much runs alone) on the 8 GB Air or the M1 Pro; more than 16 written or 4 spoken customers at once; replies written from documents (not built); a real queue across several computers (not built); free speech and real voices.
 
 ## What we must say openly
 

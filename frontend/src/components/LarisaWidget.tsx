@@ -529,6 +529,7 @@ export function LarisaWidget({
   const speechRecRef = useRef<BrowserSpeechRecognition | null>(null);
   const liveTranscriptRef = useRef<string>('');
   const silenceTimerRef = useRef<number | null>(null);
+  const lastVoiceActivityRef = useRef<number>(0);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const voiceAgentModeRef = useRef(false);
@@ -903,6 +904,9 @@ export function LarisaWidget({
               sumSq += v * v;
             }
             const rms = Math.sqrt(sumSq / buf.length);
+            if (rms > 0.015) {
+              lastVoiceActivityRef.current = performance.now();
+            }
             setMicLevel(Math.min(1, rms * 4.2));
             rafRef.current = requestAnimationFrame(tick);
           };
@@ -963,14 +967,22 @@ export function LarisaWidget({
               liveTranscriptRef.current = joined;
               setLiveInterim(joined);
 
-              // In ChatGPT-style Voice Mode, automatically finish turn after 1.7s pause once speech was heard
+              // In ChatGPT-style Voice Mode, wait for 3.2s of real silence (ignoring "ăăă..." filler sounds)
               if (voiceAgentModeRef.current && joined.length > 0 && micRef.current === 'listening') {
-                clearSilenceTimer();
-                silenceTimerRef.current = window.setTimeout(() => {
-                  if (voiceAgentModeRef.current && micRef.current === 'listening') {
-                    void finishListeningAndSend();
-                  }
-                }, 1700);
+                lastVoiceActivityRef.current = performance.now();
+                const scheduleAutoSend = () => {
+                  clearSilenceTimer();
+                  silenceTimerRef.current = window.setTimeout(() => {
+                    if (!voiceAgentModeRef.current || micRef.current !== 'listening') return;
+                    const silentFor = performance.now() - lastVoiceActivityRef.current;
+                    if (silentFor < 3000) {
+                      scheduleAutoSend();
+                    } else {
+                      void finishListeningAndSend();
+                    }
+                  }, 3200);
+                };
+                scheduleAutoSend();
               }
             };
             rec.onerror = () => {
