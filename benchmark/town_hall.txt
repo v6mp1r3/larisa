@@ -1,0 +1,64 @@
+CIVIL|Mi s-a născut băiatul, unde fac свидетельство о рождении?
+CIVIL|Vreau să ne căsătorim vara asta, за сколько времени trebuie să depunem cererea?
+CIVIL|Am pierdut свидетельство о браке, cum fac unul nou?
+CIVIL|Bunelul a murit ieri, какие документы trebuie pentru certificatul de deces?
+CIVIL|Vreau să-mi schimb фамилия după divorț, la voi se face?
+CIVIL|Mi-a expirat buletinul, а новый sunt programări sau vin așa?
+CIVIL|M-am mutat la altă adresă, cum îmi fac прописка aici?
+CIVIL|Îmi trebuie o справка о составе семьи, cât durează?
+TAX|Unde plătesc налог на недвижимость pentru anul acesta?
+TAX|Mi-a venit o квитанция cu impozitul pe pământ, dar suma e greșită.
+TAX|Am întârziat cu impozitul pe casă, какая пеня o să fie?
+TAX|Пенсионеры au reducere la налог pe apartament?
+TAX|Am vândut garajul, dar налог tot pe mine vine.
+TAX|Pot să plătesc impozitul local онлайн, без очереди?
+TAX|Cât costă taxa pentru торговля la piață pe o zi?
+TAX|Îmi trebuie o справка că nu am datorii la impozite.
+ROADS|Pe strada noastră яма mare, mi-am rupt колесо.
+ROADS|De o săptămână nu arde niciun фонарь pe stradă, e întuneric.
+ROADS|Когда curățați zăpada? Nu pot ieși din curte.
+ROADS|Светофор de lângă școală nu lucrează, e periculos.
+ROADS|A căzut un дерево peste drum și nu se poate trece.
+ROADS|Puneți un лежачий полицейский lângă grădiniță, aleargă ca nebunii.
+ROADS|Тротуар e spart tot, bătrânii cad.
+ROADS|Cine răspunde de stația de автобус, a fost stricat geamul.
+UTILITIES|Nu avem вода de ieri dimineață, când o dați?
+UTILITIES|Мусор n-a fost luat de două săptămâni, miroase.
+UTILITIES|S-a spart труба în fața blocului, curge apa pe drum.
+UTILITIES|В квартире холодно, батареи abia sunt călduțe.
+UTILITIES|Mi-a venit счёт la apă de trei ori mai mare decât de obicei.
+UTILITIES|Канализация s-a înfundat în subsol, trimiteți pe cineva.
+UTILITIES|Vreau să mă conectez la canalizare, ce trebuie să fac?
+UTILITIES|Cum schimb счётчик la apă, e vechi și nu se mai vede nimic?
+SCHOOL|Vreau să înscriu copilul la садик, este очередь?
+SCHOOL|Какие документы trebuie pentru clasa întâi?
+SCHOOL|La grădiniță nu dau mâncare fără lapte, fata mea are аллергия.
+SCHOOL|Fiul meu vrea să se transfere la altă школа, cum facem?
+SCHOOL|Când încep înscrierile la лагерь de vară pentru copii?
+SCHOOL|Воспитательница țipă la copii, cui mă plâng?
+SCHOOL|Este автобус școlar din satul nostru?
+SCHOOL|Cât costă садик pe lună și cum plătesc?
+SOCIAL|Mama are инвалидность, ce ajutor poate primi?
+SOCIAL|Vreau să cer компенсация la căldură, unde depun?
+SOCIAL|Sunt singură cu trei copii, положено какое-то пособие?
+SOCIAL|Nu mi-a venit пенсия luna asta, unde mă adresez?
+SOCIAL|Bunica nu se mai poate îngriji singură, есть у вас социальный работник?
+SOCIAL|Cum fac удостоверение de persoană cu dizabilități?
+SOCIAL|Mi-au refuzat ajutorul social, можно обжаловать?
+SOCIAL|Dați produse pentru малоимущие de sărbători?
+PERMIT|Vreau să construiesc un garaj, нужно разрешение?
+PERMIT|Cum deschid un magazin mic în sat, ce разрешения trebuie?
+PERMIT|Vecinul строит fără autorizație și îmi ia lumina.
+PERMIT|Vreau să tai un nuc din curte, e nevoie de разрешение?
+PERMIT|Pot să schimb destinația terenului din agricol în построить дом?
+PERMIT|Cât durează autorizația pentru реконструкция la casă?
+PERMIT|Vreau să pun o вывеска pe fațadă, с кем согласовать?
+PERMIT|Am nevoie de планul terenului pentru construcție, cine îl face?
+OTHER|Алло, e taxi? Vreau o mașină la gară.
+OTHER|Cât costă un билет la avion până la Roma?
+OTHER|Mi s-a blocat карточка, ajutați-mă să scot banii.
+OTHER|Cine a câștigat футбол aseară?
+OTHER|Vreau să programez o стрижка pe sâmbătă.
+OTHER|Îmi recomandați un фильм bun pentru diseară?
+OTHER|Телефон nu se mai încarcă, îl reparați?
+OTHER|Cât timp fierb картошка pentru salată?

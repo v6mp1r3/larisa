@@ -1,0 +1,3065 @@
+{
+"bank_mixed": {
+"prompt": "You route messages for a bank in Moldova. Customers write in Romanian, Russian, or a mix of both, often in chat spelling. Choose exactly one department:\nCARD: Lost, blocked, swallowed, damaged or new bank card, PIN code\nCREDIT: Loans, instalments, interest, mortgage, early repayment\nTRANSFER: Money transfers and payments the customer made that are late, wrong or missing\nAPP: Mobile app or internet banking: login, password, SMS code, errors\nFRAUD: Scam calls, shared codes, payments the customer did not make\nACCOUNT: Opening or closing accounts, statements, certificates, deposits, personal data\nHUMAN: The customer wants to talk to a person or make a complaint\nNONE: Nothing to do with the bank\nRules for unclear cases: a blocked card is CARD. A certificate about a loan is CREDIT. A late salary is TRANSFER. A blocked app login is APP. A statement for an embassy is ACCOUNT. FRAUD wins over every other department.\nAnswer with one line: the name and how sure you are from 0 to 100, for example: CARD 85. No other text.",
+"labels": [
+"CARD",
+"CREDIT",
+"TRANSFER",
+"APP",
+"FRAUD",
+"ACCOUNT",
+"HUMAN",
+"NONE"
+],
+"items": [
+[
+"q000",
+"La ce oră pleacă маршрутка spre Orhei?"
+],
+[
+"q001",
+"Blocați tot срочно, cineva a intrat în приложение în locul meu."
+],
+[
+"q002",
+"Mi-au spart аккаунт și cer bani de la toți prietenii."
+],
+[
+"q003",
+"Vreau să unesc două кредиты într-unul singur, ca să plătesc меньше."
+],
+[
+"q004",
+"Карточка mea expiră luna viitoare, o schimbați автоматически sau trebuie să vin eu?"
+],
+[
+"q005",
+"Pot să fac перевод по номеру телефона, fără IBAN?"
+],
+[
+"q006",
+"Карта pe care am comandat-o e gata или ещё нет?"
+],
+[
+"q007",
+"Вообще nu înțeleg, на кассе mi-a scris că plata e respinsă, dar bani am."
+],
+[
+"q008",
+"Cineva mi-a scos деньги de pe card ночью, eu dormeam."
+],
+[
+"q009",
+"Am greșit номер счёта la перевод, pot să-l otmenesc?"
+],
+[
+"q010",
+"Bună ziua, îmi trebuie o выписка со счёта pentru посольство, că fac виза. Ei au zis că trebuie pe ultimele шесть месяцев și cu печать. Pot s-o iau din приложение sau trebuie să vin в отделение? И сколько это стоит?"
+],
+[
+"q011",
+"Мне пришла ссылка că am câștigat un приз, am apăsat și am scris datele cardului."
+],
+[
+"q012",
+"Luna asta nu pot plăti взнос, se poate o отсрочка?"
+],
+[
+"q013",
+"Îmi trebuie o квитанция pentru plata de ieri, срочно."
+],
+[
+"q014",
+"Am trimis bani altui om по ошибке, что делать?"
+],
+[
+"q015",
+"Am închis creditul, îmi trebuie o справка că nu mai am datorii."
+],
+[
+"q016",
+"Mi s-a stricat стиралка, veniți s-o reparați?"
+],
+[
+"q017",
+"Vreau să închid счёт, că nu-l mai folosesc."
+],
+[
+"q018",
+"Nu avem горячая вода de dimineață, când o dați?"
+],
+[
+"q019",
+"Vreau să mă înscriu la врач pe miercuri."
+],
+[
+"q020",
+"Vreau un frigider în рассрочка, без процентов se poate?"
+],
+[
+"q021",
+"Mi-a venit un email вроде от банка, da adresa e cam ciudată."
+],
+[
+"q022",
+"Mi-am luat телефон nou, cum mut приложение pe el?"
+],
+[
+"q023",
+"Sun pentru объявление, mai vindeți велосипед?"
+],
+[
+"q024",
+"Bună ziua, mi s-a blocat карточка și nu pot să plătesc la magazin."
+],
+[
+"q025",
+"Mi-a venit карточка nouă, da cum o activez, через приложение?"
+],
+[
+"q026",
+"Mi se iau bani pentru o подписка, da eu nu m-am înscris nicăieri."
+],
+[
+"q027",
+"Îmi trebuie o выписка pe ultimele trei luni для посольства."
+],
+[
+"q028",
+"После обновления aplicația nu se mai deschide."
+],
+[
+"q029",
+"Cardul e la mine, dar бесконтактная оплата nu mai merge."
+],
+[
+"q030",
+"Pot să pogasesc creditul досрочно, fără штраф?"
+],
+[
+"q031",
+"Nu vreau să vorbesc cu робот, соедините меня cu un om."
+],
+[
+"q032",
+"Pot să deschid un счёт в евро pentru salariu?"
+],
+[
+"q033",
+"Магазин zice că mi-a făcut возврат, da eu nu văd nimic."
+],
+[
+"q034",
+"Fratele mi-a trimis bani из-за границы, unde pot să-i primesc наличными?"
+],
+[
+"q035",
+"Bancomatul nu mi-a dat деньги, da de pe счёт s-au luat."
+],
+[
+"q036",
+"Cum opresc уведомления, că îmi vin la fiecare plată?"
+],
+[
+"q037",
+"Mi-a blocat вход după trei încercări, cât trebuie să aștept?"
+],
+[
+"q038",
+"Алло, e farmacia? Aveți что-нибудь от кашля?"
+],
+[
+"q039",
+"Mi-am schimbat паспорт, cum pot обновить данные?"
+],
+[
+"q040",
+"Am schimbat номер телефона și acum не могу войти."
+],
+[
+"q041",
+"Vreau să trimit bani în Germania, какая комиссия este?"
+],
+[
+"q042",
+"De ce mi-ați luat o комиссия pentru cont luna asta?"
+],
+[
+"q043",
+"Dați-mi pe cineva care vorbește по-русски, пожалуйста."
+],
+[
+"q044",
+"Vreau să fac o жалоба, с кем pot să vorbesc?"
+],
+[
+"q045",
+"Mi-a venit un SMS că am долг, dar eu уже am plătit."
+],
+[
+"q046",
+"Короче, vreau o ипотека, dar nu am первый взнос."
+],
+[
+"q047",
+"Хочу открыть депозит, ce dobândă dați pe un an?"
+],
+[
+"q048",
+"Nu-mi vine код prin SMS, уже пятый раз încerc."
+],
+[
+"q049",
+"Vând o haină на сайте și cumpărătorul îmi cere номер карты și codul din spate."
+],
+[
+"q050",
+"Алло, помогите, пожалуйста! M-a sunat un om, говорит, я из банка, și știa cum mă cheamă. Mi-a zis că cineva vrea să-mi ia деньги și trebuie să-i spun код din SMS. Eu m-am speriat și i-am spus. Теперь văd că de pe card lipsesc четыре тысячи de lei. Blocați tot, быстрее!"
+],
+[
+"q051",
+"Алло, bună ziua. Короче, am o проблема. Am fost вчера la bancomat, am băgat карточка, am scris пин-код și gata, экран s-a stins. Карточка a rămas înăuntru și nici bani nu mi-a dat. Я на работу опаздываю, nu pot să stau acolo. Можно её заблокировать acum și să fac una nouă?"
+],
+[
+"q052",
+"Văd un платёж de două mii de lei, но это не я."
+],
+[
+"q053",
+"Mi s-a schimbat адрес, pot să-l schimb онлайн или только в банке?"
+],
+[
+"q054",
+"Звонят каждый день și zic că am un credit, dar eu n-am luat nimic."
+],
+[
+"q055",
+"Ну, я просто так am sunat, să văd dacă merge."
+],
+[
+"q056",
+"Un om zice că-i din служба безопасности și vrea să mut banii pe alt cont."
+],
+[
+"q057",
+"Короче, am uitat пин-код și am greșit de trei ori."
+],
+[
+"q058",
+"Soțul are deja un кредит, pot să fiu eu поручитель la altul?"
+],
+[
+"q059",
+"Vreau să deschid un cont pentru фирма, что для этого нужно?"
+],
+[
+"q060",
+"M-a sunat cineva типа de la bancă și mi-a cerut код de pe card."
+],
+[
+"q061",
+"Какие документы trebuie pentru un credit de nevoi personale?"
+],
+[
+"q062",
+"Lucrez peste hotare неофициально, îmi dați credit или нет?"
+],
+[
+"q063",
+"Bună ziua, уже третий день aștept un перевод. Sora mea din Italia mi-a trimis триста евро pe card. La ea scrie, что всё прошло, da la mine nu este nimic. Номер счёта e corect, l-am verificat de două ori. Где эти деньги și cât trebuie să mai aștept?"
+],
+[
+"q064",
+"Какая завтра погода la Chișinău?"
+],
+[
+"q065",
+"Am uitat пароль de la internet banking, cum îl schimb?"
+],
+[
+"q066",
+"M-am căsătorit și am altă фамилия, что нужно поменять la bancă?"
+],
+[
+"q067",
+"Vreau să schimb язык în aplicație, din rusă în română."
+],
+[
+"q068",
+"Pot să am același аккаунт pe două telefoane одновременно?"
+],
+[
+"q069",
+"Когда trebuie să plătesc următoarea rată, до десятого sau după?"
+],
+[
+"q070",
+"Mama a spus cuiva пин-код по телефону, ce facem acum?"
+],
+[
+"q071",
+"Îmi scrie ошибка când vreau să plătesc factura."
+],
+[
+"q072",
+"Подскажите, cât costă o карта nouă și cât trebuie să aștept?"
+],
+[
+"q073",
+"Пишет, что нет интернета, dar la mine totul merge."
+],
+[
+"q074",
+"Уже третий раз sun și nimeni nu-mi rezolvă проблема."
+],
+[
+"q075",
+"Хочу отправить пять тысяч de lei, este vreun лимит pe zi?"
+],
+[
+"q076",
+"Mi-au propus инвестиции cu profit mare, am trimis bani și теперь не отвечают."
+],
+[
+"q077",
+"Am plătit за телефон pe internet și продавец a dispărut."
+],
+[
+"q078",
+"Am nevoie de o справка că am счёт la voi, în engleză."
+],
+[
+"q079",
+"Vreau să iau un кредит pentru mașină, какой процент aveți acum?"
+],
+[
+"q080",
+"Vreau să pun un автоплатёж pentru интернет și телефон."
+],
+[
+"q081",
+"Am pierdut карточка вчера вечером, blocați-o срочно, vă rog."
+],
+[
+"q082",
+"Am trimis ieri деньги mamei și до сих пор nu au ajuns."
+],
+[
+"q083",
+"Послушайте, sun уже четвёртый раз săptămâna asta. De fiecare dată îmi spuneți să aștept, и никто не перезванивает. Nu vreau să mai explic totul de la început unui робот. Dați-mi un om, vreau să fac o жалоба. Я серьёзно, altfel închid счёт și plec la altă bancă."
+],
+[
+"q084",
+"Здравствуйте, vreau să întreb ceva про кредит. Am luat anul trecut тридцать тысяч de lei și acum vreau să-l închid досрочно. Am auzit că poate fi o комиссия, это правда? И ещё, dacă plătesc doar jumătate, rata se face mai mică или срок se micșorează?"
+],
+[
+"q085",
+"Срок депозита s-a terminat, banii se întorc автоматически pe card?"
+],
+[
+"q086",
+"Отпечаток пальца nu mai merge, îmi cere пароль tot timpul."
+],
+[
+"q087",
+"Можно оператора, vă rog?"
+],
+[
+"q088",
+"Где в приложении pot să văd toate plățile mele?"
+],
+[
+"q089",
+"Bancomatul mi-a mâncat карточка, что мне теперь делать?"
+],
+[
+"q090",
+"E сложная ситуация, mai bine îi explic unui om."
+],
+[
+"q091",
+"Șeful zice că зарплата e trimisă, dar la mine на счету e gol."
+],
+[
+"q092",
+"Сколько идёт un перевод din Italia până aici?"
+],
+[
+"q093",
+"Cât îmi iese pe lună dacă iau пятьдесят тысяч pe trei ani?"
+],
+[
+"q094",
+"Vreau să comand o пицца mare cu ciuperci."
+],
+[
+"q095",
+"Платёж e în așteptare уже три дня, e normal?"
+],
+[
+"q096",
+"Pot să plătesc cu карта asta за границей, în Turcia?"
+],
+[
+"q097",
+"Vreau să deschid un счёт, какие документы trebuie?"
+],
+[
+"q098",
+"Am plătit за свет de două ori, cum îmi întorc banii?"
+],
+[
+"q099",
+"Mi s-au luat деньги два раза pentru aceeași cumpărătură."
+],
+[
+"q100",
+"Короче, m-au păcălit, le-am dat код из SMS."
+],
+[
+"q101",
+"Слушайте, nu știu ce ați făcut cu приложение, da после обновления nu mai merge nimic. Îl deschid, pun пароль și îmi scrie ошибка. L-am șters, l-am pus din nou, то же самое. Îmi trebuie срочно să plătesc grădinița, сегодня последний день. Что мне делать?"
+],
+[
+"q102",
+"Cât costă обслуживание счёта pe lună?"
+],
+[
+"q103",
+"Vreau să fac o доверенность pe numele mamei, ca să poată lua bani."
+],
+[
+"q104",
+"Am întârziat cu plata două zile, o să fie пеня?"
+],
+[
+"q105",
+"Ой, извините, am greșit номер."
+],
+[
+"q106",
+"Ты меня не понимаешь, dă-mi un om normal."
+],
+[
+"q107",
+"Nu pot intra în приложение, зависает și gata."
+],
+[
+"q108",
+"Когда мне перезвонят? Mi-ați promis încă de ieri."
+],
+[
+"q109",
+"Vreau să ridic лимит la карта, că plec în отпуск."
+],
+[
+"q110",
+"Бабушка are un cont vechi, cum aflăm dacă mai sunt деньги pe el?"
+],
+[
+"q111",
+"S-a rupt карточка pe la mijloc, mai pot să scot наличные cumva?"
+],
+[
+"q112",
+"Mi-ați refuzat creditul, можно узнать de ce?"
+],
+[
+"q113",
+"Приложение îmi arată un баланс vechi, не обновляется вообще."
+],
+[
+"q114",
+"Vreau o карта și pentru copil, с какого возраста se poate?"
+]
+]
+},
+"bank_ro": {
+"prompt": "You route messages for a bank in Moldova. Customers write in Romanian, Russian, or a mix of both, often in chat spelling. Choose exactly one department:\nCARD: Lost, blocked, swallowed, damaged or new bank card, PIN code\nCREDIT: Loans, instalments, interest, mortgage, early repayment\nTRANSFER: Money transfers and payments the customer made that are late, wrong or missing\nAPP: Mobile app or internet banking: login, password, SMS code, errors\nFRAUD: Scam calls, shared codes, payments the customer did not make\nACCOUNT: Opening or closing accounts, statements, certificates, deposits, personal data\nHUMAN: The customer wants to talk to a person or make a complaint\nNONE: Nothing to do with the bank\nRules for unclear cases: a blocked card is CARD. A certificate about a loan is CREDIT. A late salary is TRANSFER. A blocked app login is APP. A statement for an embassy is ACCOUNT. FRAUD wins over every other department.\nAnswer with one line: the name and how sure you are from 0 to 100, for example: CARD 85. No other text.",
+"labels": [
+"CARD",
+"CREDIT",
+"TRANSFER",
+"APP",
+"FRAUD",
+"ACCOUNT",
+"HUMAN",
+"NONE"
+],
+"items": [
+[
+"q000",
+"M-am căsătorit și am alt nume de familie, ce trebuie să schimb la bancă?"
+],
+[
+"q001",
+"Mi-a venit un email parcă de la bancă, dar adresa e cam ciudată."
+],
+[
+"q002",
+"Când trebuie să plătesc următoarea rată, până pe zece sau după?"
+],
+[
+"q003",
+"Vreau să închid contul, că nu-l mai folosesc."
+],
+[
+"q004",
+"Nu avem apă caldă de dimineață, când o dați?"
+],
+[
+"q005",
+"Alo, e farmacia? Aveți ceva pentru tuse?"
+],
+[
+"q006",
+"Cardul pe care l-am comandat e gata sau încă nu?"
+],
+[
+"q007",
+"Magazinul zice că mi-a făcut returul, dar eu nu văd nimic."
+],
+[
+"q008",
+"Bunica are un cont vechi, cum aflăm dacă mai sunt bani pe el?"
+],
+[
+"q009",
+"Pe scurt, m-au păcălit, le-am dat codul din SMS."
+],
+[
+"q010",
+"Mi-a blocat intrarea după trei încercări, cât trebuie să aștept?"
+],
+[
+"q011",
+"Vreau să iau un credit pentru mașină, ce dobândă aveți acum?"
+],
+[
+"q012",
+"Pe scurt, am uitat codul PIN și am greșit de trei ori."
+],
+[
+"q013",
+"Vând o haină pe un site și cumpărătorul îmi cere numărul cardului și codul din spate."
+],
+[
+"q014",
+"Am trimis ieri bani mamei și până acum nu au ajuns."
+],
+[
+"q015",
+"Nu vreau să vorbesc cu un robot, faceți-mi legătura cu un om."
+],
+[
+"q016",
+"Am trimis bani altui om din greșeală, ce să fac?"
+],
+[
+"q017",
+"Mi-ați refuzat creditul, se poate afla de ce?"
+],
+[
+"q018",
+"De ce mi-ați luat un comision pentru cont luna asta?"
+],
+[
+"q019",
+"Mi s-a schimbat adresa, pot să o schimb online sau doar la bancă?"
+],
+[
+"q020",
+"Termenul depozitului s-a terminat, banii se întorc automat pe card?"
+],
+[
+"q021",
+"Ce documente trebuie pentru un credit de nevoi personale?"
+],
+[
+"q022",
+"Mi-am schimbat pașaportul, cum pot actualiza datele?"
+],
+[
+"q023",
+"Mi-a venit cardul nou, dar cum îl activez, prin aplicație?"
+],
+[
+"q024",
+"După actualizare, aplicația nu se mai deschide."
+],
+[
+"q025",
+"Bună ziua, vreau să întreb ceva despre credit. Am luat anul trecut treizeci de mii de lei și acum vreau să-l închid înainte de termen. Am auzit că poate fi un comision, e adevărat? Și încă ceva, dacă plătesc doar jumătate, rata se face mai mică sau termenul se micșorează?"
+],
+[
+"q026",
+"Șeful zice că salariul e trimis, dar la mine pe cont e gol."
+],
+[
+"q027",
+"Vreau un card și pentru copil, de la ce vârstă se poate?"
+],
+[
+"q028",
+"Cum opresc notificările, că îmi vin la fiecare plată?"
+],
+[
+"q029",
+"La ce oră pleacă microbuzul spre Orhei?"
+],
+[
+"q030",
+"Vreau să schimb limba în aplicație, din rusă în română."
+],
+[
+"q031",
+"Mi-au propus investiții cu profit mare, am trimis bani și acum nu răspund."
+],
+[
+"q032",
+"Bancomatul nu mi-a dat banii, dar de pe cont s-au luat."
+],
+[
+"q033",
+"Pot să am același cont de utilizator pe două telefoane în același timp?"
+],
+[
+"q034",
+"Pot să fac un transfer după numărul de telefon, fără IBAN?"
+],
+[
+"q035",
+"Ascultați, sun a patra oară deja săptămâna asta. De fiecare dată îmi spuneți să aștept și nimeni nu mă sună înapoi. Nu vreau să mai explic totul de la început unui robot. Dați-mi un om, vreau să fac o plângere. Serios, altfel închid contul și plec la altă bancă."
+],
+[
+"q036",
+"Îmi trebuie un extras pe ultimele trei luni pentru ambasadă."
+],
+[
+"q037",
+"Aplicația îmi arată un sold vechi, nu se actualizează deloc."
+],
+[
+"q038",
+"Fratele mi-a trimis bani din străinătate, unde pot să-i primesc în numerar?"
+],
+[
+"q039",
+"Vai, scuzați, am greșit numărul."
+],
+[
+"q040",
+"Plata e în așteptare de trei zile deja, e normal?"
+],
+[
+"q041",
+"S-a rupt cardul pe la mijloc, mai pot să scot numerar cumva?"
+],
+[
+"q042",
+"Mi-am luat telefon nou, cum mut aplicația pe el?"
+],
+[
+"q043",
+"Se poate un operator, vă rog?"
+],
+[
+"q044",
+"Nu înțeleg deloc, la casă mi-a scris că plata e respinsă, dar bani am."
+],
+[
+"q045",
+"Mi-a venit un link că am câștigat un premiu, am apăsat și am scris datele cardului."
+],
+[
+"q046",
+"Pot să plătesc cu cardul acesta în străinătate, în Turcia?"
+],
+[
+"q047",
+"Pot să achit creditul înainte de termen, fără amendă?"
+],
+[
+"q048",
+"Vreau să fac o procură pe numele mamei, ca să poată lua bani."
+],
+[
+"q049",
+"Vreau să trimit bani în Germania, ce comision este?"
+],
+[
+"q050",
+"Am întârziat cu plata două zile, o să fie penalitate?"
+],
+[
+"q051",
+"Când mă sunați înapoi? Mi-ați promis încă de ieri."
+],
+[
+"q052",
+"Cardul meu expiră luna viitoare, îl schimbați automat sau trebuie să vin eu?"
+],
+[
+"q053",
+"Mi s-a stricat mașina de spălat, veniți s-o reparați?"
+],
+[
+"q054",
+"A treia oară deja sun și nimeni nu-mi rezolvă problema."
+],
+[
+"q055",
+"Am pierdut cardul aseară, blocați-l urgent, vă rog."
+],
+[
+"q056",
+"Am schimbat numărul de telefon și acum nu pot intra."
+],
+[
+"q057",
+"Mi-a venit un SMS că am datorie, dar eu deja am plătit."
+],
+[
+"q058",
+"Vreau să trimit cinci mii de lei, este vreo limită pe zi?"
+],
+[
+"q059",
+"Cum e vremea mâine la Chișinău?"
+],
+[
+"q060",
+"Alo, ajutați-mă, vă rog! M-a sunat un om, zice că e de la bancă, și știa cum mă cheamă. Mi-a zis că cineva vrea să-mi ia banii și trebuie să-i spun codul din SMS. Eu m-am speriat și i-am spus. Acum văd că de pe card lipsesc patru mii de lei. Blocați tot, mai repede!"
+],
+[
+"q061",
+"Bună ziua, îmi trebuie un extras de cont pentru ambasadă, că fac viză. Ei au zis că trebuie pe ultimele șase luni și cu ștampilă. Pot să-l iau din aplicație sau trebuie să vin la filială? Și cât costă asta?"
+],
+[
+"q062",
+"Mi se iau bani pentru un abonament, dar eu nu m-am înscris nicăieri."
+],
+[
+"q063",
+"Păi, am sunat și eu așa, să văd dacă merge."
+],
+[
+"q064",
+"Bună ziua, mi s-a blocat cardul și nu pot să plătesc la magazin."
+],
+[
+"q065",
+"Cineva mi-a scos banii de pe card noaptea, eu dormeam."
+],
+[
+"q066",
+"Tu nu mă înțelegi, dă-mi un om normal."
+],
+[
+"q067",
+"Unde în aplicație pot să văd toate plățile mele?"
+],
+[
+"q068",
+"Cât îmi iese pe lună dacă iau cincizeci de mii pe trei ani?"
+],
+[
+"q069",
+"Lucrez peste hotare neoficial, îmi dați credit sau nu?"
+],
+[
+"q070",
+"Vreau să pun o plată automată pentru internet și telefon."
+],
+[
+"q071",
+"Vreau să deschid un cont pentru firmă, ce trebuie pentru asta?"
+],
+[
+"q072",
+"Vreau să mă înscriu la medic pe miercuri."
+],
+[
+"q073",
+"Mama a spus cuiva codul PIN la telefon, ce facem acum?"
+],
+[
+"q074",
+"Scrie că nu este internet, dar la mine totul merge."
+],
+[
+"q075",
+"Nu pot intra în aplicație, se blochează și gata."
+],
+[
+"q076",
+"Am uitat parola de la internet banking, cum o schimb?"
+],
+[
+"q077",
+"Vreau să unesc două credite într-unul singur, ca să plătesc mai puțin."
+],
+[
+"q078",
+"Vreau să comand o pizza mare cu ciuperci."
+],
+[
+"q079",
+"Am plătit pentru lumină de două ori, cum îmi întorc banii?"
+],
+[
+"q080",
+"Am plătit pentru un telefon pe internet și vânzătorul a dispărut."
+],
+[
+"q081",
+"Vreau un frigider în rate, fără dobândă se poate?"
+],
+[
+"q082",
+"Nu-mi vine codul prin SMS, a cincea oară încerc deja."
+],
+[
+"q083",
+"Îmi scrie eroare când vreau să plătesc factura."
+],
+[
+"q084",
+"Pe scurt, vreau o ipotecă, dar nu am avansul."
+],
+[
+"q085",
+"Sun pentru anunț, mai vindeți bicicleta?"
+],
+[
+"q086",
+"Am închis creditul, îmi trebuie o adeverință că nu mai am datorii."
+],
+[
+"q087",
+"Vreau să fac o plângere, cu cine pot să vorbesc?"
+],
+[
+"q088",
+"M-a sunat cineva, cică de la bancă, și mi-a cerut codul de pe card."
+],
+[
+"q089",
+"Am greșit numărul contului la transfer, pot să-l anulez?"
+],
+[
+"q090",
+"Alo, bună ziua. Pe scurt, am o problemă. Am fost ieri la bancomat, am băgat cardul, am scris codul PIN și gata, ecranul s-a stins. Cardul a rămas înăuntru și nici bani nu mi-a dat. Eu întârzii la lucru, nu pot să stau acolo. Se poate să-l blocați acum și să fac unul nou?"
+],
+[
+"q091",
+"Bancomatul mi-a mâncat cardul, ce să fac acum?"
+],
+[
+"q092",
+"Vreau să deschid un depozit, ce dobândă dați pe un an?"
+],
+[
+"q093",
+"Vreau să ridic limita la card, că plec în concediu."
+],
+[
+"q094",
+"Bună ziua, e a treia zi deja de când aștept un transfer. Sora mea din Italia mi-a trimis trei sute de euro pe card. La ea scrie că totul a trecut, dar la mine nu este nimic. Numărul contului e corect, l-am verificat de două ori. Unde sunt banii aceștia și cât trebuie să mai aștept?"
+],
+[
+"q095",
+"Dați-mi pe cineva care vorbește rusește, vă rog."
+],
+[
+"q096",
+"E o situație complicată, mai bine îi explic unui om."
+],
+[
+"q097",
+"Mi-au spart contul și cer bani de la toți prietenii."
+],
+[
+"q098",
+"Pot să deschid un cont în euro pentru salariu?"
+],
+[
+"q099",
+"Îmi trebuie o chitanță pentru plata de ieri, urgent."
+],
+[
+"q100",
+"Ascultați, nu știu ce ați făcut cu aplicația, dar după actualizare nu mai merge nimic. O deschid, pun parola și îmi scrie eroare. Am șters-o, am pus-o din nou, același lucru. Îmi trebuie urgent să plătesc grădinița, azi e ultima zi. Ce să fac?"
+],
+[
+"q101",
+"Un om zice că e din serviciul de securitate și vrea să mut banii pe alt cont."
+],
+[
+"q102",
+"Am nevoie de o adeverință că am cont la voi, în engleză."
+],
+[
+"q103",
+"Spuneți-mi, vă rog, cât costă un card nou și cât trebuie să aștept?"
+],
+[
+"q104",
+"Blocați tot urgent, cineva a intrat în aplicație în locul meu."
+],
+[
+"q105",
+"Soțul are deja un credit, pot să fiu eu garant la altul?"
+],
+[
+"q106",
+"Cardul e la mine, dar plata fără contact nu mai merge."
+],
+[
+"q107",
+"Vreau să deschid un cont, ce documente trebuie?"
+],
+[
+"q108",
+"Cât costă deservirea contului pe lună?"
+],
+[
+"q109",
+"Luna asta nu pot plăti rata, se poate o amânare?"
+],
+[
+"q110",
+"Mi s-au luat banii de două ori pentru aceeași cumpărătură."
+],
+[
+"q111",
+"Cât durează un transfer din Italia până aici?"
+],
+[
+"q112",
+"Amprenta nu mai merge, îmi cere parola tot timpul."
+],
+[
+"q113",
+"Văd o plată de două mii de lei, dar nu sunt eu."
+],
+[
+"q114",
+"Sună în fiecare zi și zic că am un credit, dar eu n-am luat nimic."
+]
+]
+},
+"bank_ru": {
+"prompt": "You route messages for a bank in Moldova. Customers write in Romanian, Russian, or a mix of both, often in chat spelling. Choose exactly one department:\nCARD: Lost, blocked, swallowed, damaged or new bank card, PIN code\nCREDIT: Loans, instalments, interest, mortgage, early repayment\nTRANSFER: Money transfers and payments the customer made that are late, wrong or missing\nAPP: Mobile app or internet banking: login, password, SMS code, errors\nFRAUD: Scam calls, shared codes, payments the customer did not make\nACCOUNT: Opening or closing accounts, statements, certificates, deposits, personal data\nHUMAN: The customer wants to talk to a person or make a complaint\nNONE: Nothing to do with the bank\nRules for unclear cases: a blocked card is CARD. A certificate about a loan is CREDIT. A late salary is TRANSFER. A blocked app login is APP. A statement for an embassy is ACCOUNT. FRAUD wins over every other department.\nAnswer with one line: the name and how sure you are from 0 to 100, for example: CARD 85. No other text.",
+"labels": [
+"CARD",
+"CREDIT",
+"TRANSFER",
+"APP",
+"FRAUD",
+"ACCOUNT",
+"HUMAN",
+"NONE"
+],
+"items": [
+[
+"q000",
+"Я купил новый телефон, как перенести на него приложение?"
+],
+[
+"q001",
+"Банкомат съел мою карту, что мне теперь делать?"
+],
+[
+"q002",
+"Когда мне перезвонят? Вы обещали ещё вчера."
+],
+[
+"q003",
+"Хочу открыть депозит, какой процент вы даёте на год?"
+],
+[
+"q004",
+"Я вчера вечером потеряла карту, заблокируйте её срочно, пожалуйста."
+],
+[
+"q005",
+"Добрый день, мне нужна выписка со счёта для посольства, я делаю визу. Они сказали, что нужно за последние шесть месяцев и с печатью. Можно взять её в приложении или нужно прийти в отделение? И сколько это стоит?"
+],
+[
+"q006",
+"У меня списали деньги два раза за одну и ту же покупку."
+],
+[
+"q007",
+"Моя карта истекает в следующем месяце, вы меняете её автоматически или мне нужно прийти?"
+],
+[
+"q008",
+"Хочу подать жалобу, с кем можно поговорить?"
+],
+[
+"q009",
+"Хочу записаться к врачу на среду."
+],
+[
+"q010",
+"Я поменял номер телефона и теперь не могу войти."
+],
+[
+"q011",
+"Вообще не понимаю, на кассе написало, что платёж отклонён, но деньги у меня есть."
+],
+[
+"q012",
+"Я опоздал с платежом на два дня, будет пеня?"
+],
+[
+"q013",
+"Ситуация сложная, лучше я объясню человеку."
+],
+[
+"q014",
+"Алло, добрый день. Короче, у меня проблема. Я вчера был у банкомата, вставил карту, ввёл пин-код, и всё, экран погас. Карта осталась внутри, и денег он мне не дал. Я на работу опаздываю, не могу там стоять. Можно её сейчас заблокировать и сделать новую?"
+],
+[
+"q015",
+"У меня списывают деньги за подписку, но я нигде не подписывался."
+],
+[
+"q016",
+"Как отключить уведомления, а то приходят на каждый платёж?"
+],
+[
+"q017",
+"Слушайте, не знаю, что вы сделали с приложением, но после обновления ничего не работает. Открываю, ввожу пароль, и пишет ошибку. Удалил его, поставил снова, то же самое. Мне срочно нужно оплатить садик, сегодня последний день. Что мне делать?"
+],
+[
+"q018",
+"У нас с утра нет горячей воды, когда дадите?"
+],
+[
+"q019",
+"Где в приложении можно посмотреть все мои платежи?"
+],
+[
+"q020",
+"Мне нужна выписка за последние три месяца для посольства."
+],
+[
+"q021",
+"Вижу платёж на две тысячи лей, но это не я."
+],
+[
+"q022",
+"У бабушки есть старый счёт, как узнать, остались ли на нём деньги?"
+],
+[
+"q023",
+"Отпечаток пальца больше не работает, всё время просит пароль."
+],
+[
+"q024",
+"Хочу отправить деньги в Германию, какая комиссия?"
+],
+[
+"q025",
+"Подскажите, сколько стоит новая карта и сколько нужно ждать?"
+],
+[
+"q026",
+"Вчера отправил деньги маме, и они до сих пор не дошли."
+],
+[
+"q027",
+"Звоню по объявлению, вы ещё продаёте велосипед?"
+],
+[
+"q028",
+"Сколько стоит обслуживание счёта в месяц?"
+],
+[
+"q029",
+"Мне нужна квитанция за вчерашний платёж, срочно."
+],
+[
+"q030",
+"Приложение показывает старый баланс, вообще не обновляется."
+],
+[
+"q031",
+"Мне пишет ошибку, когда я хочу оплатить счёт за услуги."
+],
+[
+"q032",
+"Хочу повысить лимит по карте, я уезжаю в отпуск."
+],
+[
+"q033",
+"Можно иметь один и тот же аккаунт на двух телефонах одновременно?"
+],
+[
+"q034",
+"В этом месяце не могу заплатить взнос, можно отсрочку?"
+],
+[
+"q035",
+"Ну, я просто так позвонил, проверить, работает ли."
+],
+[
+"q036",
+"Заблокируйте всё срочно, кто-то вошёл в приложение вместо меня."
+],
+[
+"q037",
+"Брат прислал мне деньги из-за границы, где можно получить их наличными?"
+],
+[
+"q038",
+"Здравствуйте, хочу спросить кое-что про кредит. Я взял в прошлом году тридцать тысяч лей и теперь хочу закрыть его досрочно. Я слышал, что может быть комиссия, это правда? И ещё, если я заплачу только половину, взнос станет меньше или срок сократится?"
+],
+[
+"q039",
+"Хочу открыть счёт для фирмы, что для этого нужно?"
+],
+[
+"q040",
+"Срок депозита закончился, деньги автоматически вернутся на карту?"
+],
+[
+"q041",
+"Я работаю за границей неофициально, вы дадите мне кредит или нет?"
+],
+[
+"q042",
+"Платёж в ожидании уже три дня, это нормально?"
+],
+[
+"q043",
+"Мне пришла смс, что у меня долг, но я уже заплатил."
+],
+[
+"q044",
+"Мама сказала кому-то пин-код по телефону, что теперь делать?"
+],
+[
+"q045",
+"У мужа уже есть кредит, могу я быть поручителем по другому?"
+],
+[
+"q046",
+"Мне пришло письмо вроде от банка, но адрес какой-то странный."
+],
+[
+"q047",
+"Добрый день, уже третий день жду перевод. Моя сестра из Италии отправила мне триста евро на карту. У неё написано, что всё прошло, а у меня ничего нет. Номер счёта правильный, я два раза проверил. Где эти деньги и сколько мне ещё ждать?"
+],
+[
+"q048",
+"Хочу холодильник в рассрочку, без процентов можно?"
+],
+[
+"q049",
+"Хочу карту и для ребёнка, с какого возраста можно?"
+],
+[
+"q050",
+"Послушайте, звоню уже четвёртый раз на этой неделе. Каждый раз вы говорите мне ждать, и никто не перезванивает. Не хочу опять объяснять всё сначала роботу. Дайте мне человека, хочу подать жалобу. Я серьёзно, иначе закрою счёт и уйду в другой банк."
+],
+[
+"q051",
+"Мне предложили инвестиции с большой прибылью, я отправил деньги, и теперь не отвечают."
+],
+[
+"q052",
+"Хочу объединить два кредита в один, чтобы платить меньше."
+],
+[
+"q053",
+"Хочу открыть счёт, какие документы нужны?"
+],
+[
+"q054",
+"Хочу поменять язык в приложении, с русского на румынский."
+],
+[
+"q055",
+"Можно сделать перевод по номеру телефона, без IBAN?"
+],
+[
+"q056",
+"Мне не приходит код по смс, уже пятый раз пробую."
+],
+[
+"q057",
+"Мне заблокировало вход после трёх попыток, сколько нужно ждать?"
+],
+[
+"q058",
+"Алло, помогите, пожалуйста! Мне позвонил человек, говорит, я из банка, и он знал, как меня зовут. Сказал, что кто-то хочет забрать мои деньги и нужно назвать ему код из смс. Я испугалась и сказала. Теперь вижу, что с карты пропали четыре тысячи лей. Заблокируйте всё, быстрее!"
+],
+[
+"q059",
+"Короче, меня обманули, я дал им код из смс."
+],
+[
+"q060",
+"Я заплатил за свет два раза, как мне вернуть деньги?"
+],
+[
+"q061",
+"Начальник говорит, что зарплата отправлена, а у меня на счету пусто."
+],
+[
+"q062",
+"Хочу заказать большую пиццу с грибами."
+],
+[
+"q063",
+"Можно оператора, пожалуйста?"
+],
+[
+"q064",
+"Вы отказали мне в кредите, можно узнать почему?"
+],
+[
+"q065",
+"Я закрыл кредит, мне нужна справка, что долгов больше нет."
+],
+[
+"q066",
+"Почему вы взяли с меня комиссию за счёт в этом месяце?"
+],
+[
+"q067",
+"Хочу поставить автоплатёж за интернет и телефон."
+],
+[
+"q068",
+"Я вышла замуж, и у меня другая фамилия, что нужно поменять в банке?"
+],
+[
+"q069",
+"Карта у меня, но бесконтактная оплата больше не работает."
+],
+[
+"q070",
+"Ой, извините, я ошибся номером."
+],
+[
+"q071",
+"Банкомат не выдал мне деньги, а со счёта они списались."
+],
+[
+"q072",
+"Можно открыть счёт в евро для зарплаты?"
+],
+[
+"q073",
+"Пишет, что нет интернета, но у меня всё работает."
+],
+[
+"q074",
+"Не могу зайти в приложение, зависает, и всё."
+],
+[
+"q075",
+"Уже третий раз звоню, и никто не решает мою проблему."
+],
+[
+"q076",
+"Мне взломали аккаунт и просят деньги у всех друзей."
+],
+[
+"q077",
+"Я заплатил за телефон в интернете, и продавец исчез."
+],
+[
+"q078",
+"Мне нужна справка, что у меня есть у вас счёт, на английском."
+],
+[
+"q079",
+"Мне пришла ссылка, что я выиграл приз, я нажал и ввёл данные карты."
+],
+[
+"q080",
+"Мне кто-то позвонил, типа из банка, и попросил код с карты."
+],
+[
+"q081",
+"Хочу отправить пять тысяч лей, есть какой-то лимит в день?"
+],
+[
+"q082",
+"Хочу взять кредит на машину, какой у вас сейчас процент?"
+],
+[
+"q083",
+"У меня сломалась стиральная машина, приедете починить?"
+],
+[
+"q084",
+"Какая завтра погода в Кишинёве?"
+],
+[
+"q085",
+"Дайте мне кого-нибудь, кто говорит по-русски, пожалуйста."
+],
+[
+"q086",
+"Сколько идёт перевод из Италии сюда?"
+],
+[
+"q087",
+"После обновления приложение больше не открывается."
+],
+[
+"q088",
+"Мне пришла новая карта, а как её активировать, через приложение?"
+],
+[
+"q089",
+"Ты меня не понимаешь, дай мне нормального человека."
+],
+[
+"q090",
+"Кто-то снял у меня деньги с карты ночью, я спал."
+],
+[
+"q091",
+"Магазин говорит, что сделал возврат, а я ничего не вижу."
+],
+[
+"q092",
+"Карта сломалась пополам, можно ещё как-то снять наличные?"
+],
+[
+"q093",
+"Могу я погасить кредит досрочно, без штрафа?"
+],
+[
+"q094",
+"Я ошибся номером счёта в переводе, можно его отменить?"
+],
+[
+"q095",
+"Я поменял паспорт, как обновить данные?"
+],
+[
+"q096",
+"Хочу закрыть счёт, я им больше не пользуюсь."
+],
+[
+"q097",
+"Короче, хочу ипотеку, но у меня нет первого взноса."
+],
+[
+"q098",
+"Продаю куртку на сайте, и покупатель просит номер карты и код на обороте."
+],
+[
+"q099",
+"Когда нужно платить следующий взнос, до десятого или после?"
+],
+[
+"q100",
+"Я отправил деньги другому человеку по ошибке, что делать?"
+],
+[
+"q101",
+"Во сколько отправляется маршрутка в Оргеев?"
+],
+[
+"q102",
+"Можно платить этой картой за границей, в Турции?"
+],
+[
+"q103",
+"Я забыл пароль от интернет-банкинга, как его поменять?"
+],
+[
+"q104",
+"Здравствуйте, у меня заблокировалась карта, и я не могу заплатить в магазине."
+],
+[
+"q105",
+"Алло, это аптека? У вас есть что-нибудь от кашля?"
+],
+[
+"q106",
+"Хочу сделать доверенность на имя мамы, чтобы она могла снимать деньги."
+],
+[
+"q107",
+"Не хочу говорить с роботом, соедините меня с человеком."
+],
+[
+"q108",
+"У меня поменялся адрес, можно изменить его онлайн или только в банке?"
+],
+[
+"q109",
+"Человек говорит, что он из службы безопасности, и хочет, чтобы я перевёл деньги на другой счёт."
+],
+[
+"q110",
+"Карта, которую я заказал, готова или ещё нет?"
+],
+[
+"q111",
+"Короче, я забыл пин-код и три раза ошибся."
+],
+[
+"q112",
+"Сколько выходит в месяц, если я возьму пятьдесят тысяч на три года?"
+],
+[
+"q113",
+"Какие документы нужны для потребительского кредита?"
+],
+[
+"q114",
+"Звонят каждый день и говорят, что у меня кредит, но я ничего не брал."
+]
+]
+},
+"town": {
+"prompt": "You route messages for a town hall in Moldova. Residents write in Romanian mixed with Russian. Choose exactly one department:\nCIVIL: birth, marriage, divorce and death certificates, identity card, registered address\nTAX: local taxes and fees, tax certificates\nROADS: streets, snow, street lights, traffic, bus stops, fallen trees\nUTILITIES: water, sewage, heating, rubbish collection\nSCHOOL: kindergartens, schools, children's camps\nSOCIAL: benefits, pensions, disability, help for families and the elderly\nPERMIT: building, land, business and advertising permits\nOTHER: nothing to do with the town hall\nAnswer with one line: the name and how sure you are from 0 to 100, for example: TAX 85. No other text.",
+"labels": [
+"CIVIL",
+"TAX",
+"ROADS",
+"UTILITIES",
+"SCHOOL",
+"SOCIAL",
+"PERMIT",
+"OTHER"
+],
+"items": [
+[
+"q000",
+"Pe strada noastră яма mare, mi-am rupt колесо."
+],
+[
+"q001",
+"Cine răspunde de stația de автобус, a fost stricat geamul."
+],
+[
+"q002",
+"Vecinul строит fără autorizație și îmi ia lumina."
+],
+[
+"q003",
+"Bunelul a murit ieri, какие документы trebuie pentru certificatul de deces?"
+],
+[
+"q004",
+"Am nevoie de планul terenului pentru construcție, cine îl face?"
+],
+[
+"q005",
+"Vreau să programez o стрижка pe sâmbătă."
+],
+[
+"q006",
+"Когда curățați zăpada? Nu pot ieși din curte."
+],
+[
+"q007",
+"Cum schimb счётчик la apă, e vechi și nu se mai vede nimic?"
+],
+[
+"q008",
+"Vreau să-mi schimb фамилия după divorț, la voi se face?"
+],
+[
+"q009",
+"Dați produse pentru малоимущие de sărbători?"
+],
+[
+"q010",
+"Vreau să tai un nuc din curte, e nevoie de разрешение?"
+],
+[
+"q011",
+"Cât costă un билет la avion până la Roma?"
+],
+[
+"q012",
+"Cine a câștigat футбол aseară?"
+],
+[
+"q013",
+"Îmi trebuie o справка о составе семьи, cât durează?"
+],
+[
+"q014",
+"Îmi recomandați un фильм bun pentru diseară?"
+],
+[
+"q015",
+"Vreau să cer компенсация la căldură, unde depun?"
+],
+[
+"q016",
+"Mama are инвалидность, ce ajutor poate primi?"
+],
+[
+"q017",
+"Тротуар e spart tot, bătrânii cad."
+],
+[
+"q018",
+"A căzut un дерево peste drum și nu se poate trece."
+],
+[
+"q019",
+"Cât costă садик pe lună și cum plătesc?"
+],
+[
+"q020",
+"Mi-a venit счёт la apă de trei ori mai mare decât de obicei."
+],
+[
+"q021",
+"Mi-au refuzat ajutorul social, можно обжаловать?"
+],
+[
+"q022",
+"Nu avem вода de ieri dimineață, când o dați?"
+],
+[
+"q023",
+"Sunt singură cu trei copii, положено какое-то пособие?"
+],
+[
+"q024",
+"Мусор n-a fost luat de două săptămâni, miroase."
+],
+[
+"q025",
+"Vreau să construiesc un garaj, нужно разрешение?"
+],
+[
+"q026",
+"В квартире холодно, батареи abia sunt călduțe."
+],
+[
+"q027",
+"Vreau să pun o вывеска pe fațadă, с кем согласовать?"
+],
+[
+"q028",
+"Îmi trebuie o справка că nu am datorii la impozite."
+],
+[
+"q029",
+"Pot să schimb destinația terenului din agricol în построить дом?"
+],
+[
+"q030",
+"Vreau să mă conectez la canalizare, ce trebuie să fac?"
+],
+[
+"q031",
+"Cât durează autorizația pentru реконструкция la casă?"
+],
+[
+"q032",
+"Vreau să înscriu copilul la садик, este очередь?"
+],
+[
+"q033",
+"Пенсионеры au reducere la налог pe apartament?"
+],
+[
+"q034",
+"Am pierdut свидетельство о браке, cum fac unul nou?"
+],
+[
+"q035",
+"Mi s-a blocat карточка, ajutați-mă să scot banii."
+],
+[
+"q036",
+"De o săptămână nu arde niciun фонарь pe stradă, e întuneric."
+],
+[
+"q037",
+"Vreau să ne căsătorim vara asta, за сколько времени trebuie să depunem cererea?"
+],
+[
+"q038",
+"Алло, e taxi? Vreau o mașină la gară."
+],
+[
+"q039",
+"Unde plătesc налог на недвижимость pentru anul acesta?"
+],
+[
+"q040",
+"Телефон nu se mai încarcă, îl reparați?"
+],
+[
+"q041",
+"Воспитательница țipă la copii, cui mă plâng?"
+],
+[
+"q042",
+"Какие документы trebuie pentru clasa întâi?"
+],
+[
+"q043",
+"S-a spart труба în fața blocului, curge apa pe drum."
+],
+[
+"q044",
+"Când încep înscrierile la лагерь de vară pentru copii?"
+],
+[
+"q045",
+"Mi-a expirat buletinul, а новый sunt programări sau vin așa?"
+],
+[
+"q046",
+"Светофор de lângă școală nu lucrează, e periculos."
+],
+[
+"q047",
+"Cum fac удостоверение de persoană cu dizabilități?"
+],
+[
+"q048",
+"Cât timp fierb картошка pentru salată?"
+],
+[
+"q049",
+"Nu mi-a venit пенсия luna asta, unde mă adresez?"
+],
+[
+"q050",
+"Este автобус școlar din satul nostru?"
+],
+[
+"q051",
+"Pot să plătesc impozitul local онлайн, без очереди?"
+],
+[
+"q052",
+"Канализация s-a înfundat în subsol, trimiteți pe cineva."
+],
+[
+"q053",
+"Cât costă taxa pentru торговля la piață pe o zi?"
+],
+[
+"q054",
+"Puneți un лежачий полицейский lângă grădiniță, aleargă ca nebunii."
+],
+[
+"q055",
+"Mi-a venit o квитанция cu impozitul pe pământ, dar suma e greșită."
+],
+[
+"q056",
+"M-am mutat la altă adresă, cum îmi fac прописка aici?"
+],
+[
+"q057",
+"Mi s-a născut băiatul, unde fac свидетельство о рождении?"
+],
+[
+"q058",
+"Cum deschid un magazin mic în sat, ce разрешения trebuie?"
+],
+[
+"q059",
+"La grădiniță nu dau mâncare fără lapte, fata mea are аллергия."
+],
+[
+"q060",
+"Am vândut garajul, dar налог tot pe mine vine."
+],
+[
+"q061",
+"Bunica nu se mai poate îngriji singură, есть у вас социальный работник?"
+],
+[
+"q062",
+"Fiul meu vrea să se transfere la altă школа, cum facem?"
+],
+[
+"q063",
+"Am întârziat cu impozitul pe casă, какая пеня o să fie?"
+]
+]
+},
+"massive_ro": {
+"prompt": "You classify requests that people say in Romanian to a voice assistant. Choose exactly one category from this list:\nalarm_query, alarm_remove, alarm_set, audio_volume_down, audio_volume_mute, audio_volume_other, audio_volume_up, calendar_query, calendar_remove, calendar_set, cooking_query, cooking_recipe, datetime_convert, datetime_query, email_addcontact, email_query, email_querycontact, email_sendemail, general_greet, general_joke, general_quirky, iot_cleaning, iot_coffee, iot_hue_lightchange, iot_hue_lightdim, iot_hue_lightoff, iot_hue_lighton, iot_hue_lightup, iot_wemo_off, iot_wemo_on, lists_createoradd, lists_query, lists_remove, music_dislikeness, music_likeness, music_query, music_settings, news_query, play_audiobook, play_game, play_music, play_podcasts, play_radio, qa_currency, qa_definition, qa_factoid, qa_maths, qa_stock, recommendation_events, recommendation_locations, recommendation_movies, social_post, social_query, takeaway_order, takeaway_query, transport_query, transport_taxi, transport_ticket, transport_traffic, weather_query\nAnswer with one line: the name and how sure you are from 0 to 100, for example: alarm_set 85. No other text.",
+"labels": [
+"alarm_query",
+"alarm_remove",
+"alarm_set",
+"audio_volume_down",
+"audio_volume_mute",
+"audio_volume_other",
+"audio_volume_up",
+"calendar_query",
+"calendar_remove",
+"calendar_set",
+"cooking_query",
+"cooking_recipe",
+"datetime_convert",
+"datetime_query",
+"email_addcontact",
+"email_query",
+"email_querycontact",
+"email_sendemail",
+"general_greet",
+"general_joke",
+"general_quirky",
+"iot_cleaning",
+"iot_coffee",
+"iot_hue_lightchange",
+"iot_hue_lightdim",
+"iot_hue_lightoff",
+"iot_hue_lighton",
+"iot_hue_lightup",
+"iot_wemo_off",
+"iot_wemo_on",
+"lists_createoradd",
+"lists_query",
+"lists_remove",
+"music_dislikeness",
+"music_likeness",
+"music_query",
+"music_settings",
+"news_query",
+"play_audiobook",
+"play_game",
+"play_music",
+"play_podcasts",
+"play_radio",
+"qa_currency",
+"qa_definition",
+"qa_factoid",
+"qa_maths",
+"qa_stock",
+"recommendation_events",
+"recommendation_locations",
+"recommendation_movies",
+"social_post",
+"social_query",
+"takeaway_order",
+"takeaway_query",
+"transport_query",
+"transport_taxi",
+"transport_ticket",
+"transport_traffic",
+"weather_query"
+],
+"items": [
+[
+"q000",
+"pe lista de făcut elimină mop bucătărie"
+],
+[
+"q001",
+"olly ce filme de dramă au premiera în acest sfârșit de săptămână"
+],
+[
+"q002",
+"verifică cele mai recente emailuri"
+],
+[
+"q003",
+"cat este ora in busteni acum"
+],
+[
+"q004",
+"spune-mi cel mai mare ocean din lume"
+],
+[
+"q005",
+"vreau să știu despre acest cântec"
+],
+[
+"q006",
+"care este adresa de email a corinei"
+],
+[
+"q007",
+"cat este radical din sase sute douazeci si cinci"
+],
+[
+"q008",
+"lansează jocul"
+],
+[
+"q009",
+"șterge cina mea de mâine"
+],
+[
+"q010",
+"este ziua lui vasilica pe doisprezece aprilie"
+],
+[
+"q011",
+"cat valoreaza yenul"
+],
+[
+"q012",
+"șterge ultimul articol de pe listă"
+],
+[
+"q013",
+"trimite i un email mihaelei"
+],
+[
+"q014",
+"răspunde la email"
+],
+[
+"q015",
+"citeste ce este pe lista mea"
+],
+[
+"q016",
+"cate tornade au fost luna aceasta"
+],
+[
+"q017",
+"setează prânzul în fiecare zi la doisprezece jumătate"
+],
+[
+"q018",
+"trimite o invitatie catre ioana și andra cu faptul ca avem o gustare la unsprezece dimineața marți"
+],
+[
+"q019",
+"care este valoarea neta a lui leonardo dicaprio"
+],
+[
+"q020",
+"redă următorul podcast da bravo"
+],
+[
+"q021",
+"am setat o alarma sa iau comprimate la amiaza"
+],
+[
+"q022",
+"trimite email catre contactul nou"
+],
+[
+"q023",
+"anunță-mă când ar trebui să plec la un eveniment planificat astfel încât să ajung la timp"
+],
+[
+"q024",
+"setează o notificare pentru joc sportiv"
+],
+[
+"q025",
+"stinge lămpile"
+],
+[
+"q026",
+"ce imi trebuie sa fac friptura de miel"
+],
+[
+"q027",
+"in ce zi pica treisprezece decembrie"
+],
+[
+"q028",
+"te rog verifică noul email de la vlad"
+],
+[
+"q029",
+"sterge toate evenimentele din calendarul meu"
+],
+[
+"q030",
+"rezerva cel mai apropiat uber"
+],
+[
+"q031",
+"sufera consecinte"
+],
+[
+"q032",
+"să jucăm tu o să fii portarul și nu vei schimba niciodată poziția"
+],
+[
+"q033",
+"liniște pentru două ore"
+],
+[
+"q034",
+"rezerva un bilet pentru urmatorul tren la clasa intai spre sibiu"
+],
+[
+"q035",
+"arată mi ultimele notificări"
+],
+[
+"q036",
+"scrie pe twitter la customer service-ul de la google că noul meu telefon nexus nu mai funcționează ajutor te rog"
+],
+[
+"q037",
+"stiri zilnice"
+],
+[
+"q038",
+"vreau plăcinta de cartofi dulci de la o brutarie locala"
+],
+[
+"q039",
+"sunt email uri noi"
+],
+[
+"q040",
+"cum gatesc pui fript"
+],
+[
+"q041",
+"poți șterge următorul eveniment"
+],
+[
+"q042",
+"adu taxi aici la aeroport"
+],
+[
+"q043",
+"raspunde la email"
+],
+[
+"q044",
+"subiect"
+],
+[
+"q045",
+"o sa ploua luni"
+],
+[
+"q046",
+"începe playlistul si pornește muzica"
+],
+[
+"q047",
+"da mi o lista de bilete de tren disponibile de la iasi spre tulcea"
+],
+[
+"q048",
+"este douazeci si doi intr-o miercuri"
+],
+[
+"q049",
+"mai luminos"
+],
+[
+"q050",
+"spune-mi daca pizza hut livreaza"
+],
+[
+"q051",
+"verifica emailurile de la aurel"
+],
+[
+"q052",
+"olly ce evenimente au loc la mamaia în acest weekend"
+],
+[
+"q053",
+"doisprezece jumatate p. m. ai deja o sedinta in zece minute"
+],
+[
+"q054",
+"aș vrea să țină minte preferințele mele și să îmi recomande cele mai bune lucruri bazat pe ce întreb"
+],
+[
+"q055",
+"instrucțiuni pentru prepararea mâncării"
+],
+[
+"q056",
+"te rog cântă muzică folk"
+],
+[
+"q057",
+"care e cea mai buna metoda de a face paste al dente"
+],
+[
+"q058",
+"care este cea mai buna reteta de prajitura cu ciocolata"
+],
+[
+"q059",
+"fă lumina de aici mai roșie"
+],
+[
+"q060",
+"deschide twitter trimite mesaj"
+],
+[
+"q061",
+"fixeaza prima saptamana din iunie ca vacanta in calendarul meu"
+],
+[
+"q062",
+"care este cea mai amuzanta gluma ever"
+],
+[
+"q063",
+"cat valoreaza acum lirele sterline"
+],
+[
+"q064",
+"explica-mi fizica cuantica intr-un limbaj pe care sa-l inteleg"
+],
+[
+"q065",
+"cat valoreaza un leu in canada"
+],
+[
+"q066",
+"rezervă o oră de la zece mâine dimineață"
+],
+[
+"q067",
+"cum arata programul meu de azi"
+],
+[
+"q068",
+"lasă să aud lista mea"
+],
+[
+"q069",
+"redă podcasturile kiss f. m."
+],
+[
+"q070",
+"e frig afara"
+],
+[
+"q071",
+"ce vrei sa faci azi"
+],
+[
+"q072",
+"gaseste mi o brutarie fara gluten in apropierea mea"
+],
+[
+"q073",
+"titlu de cântec"
+],
+[
+"q074",
+"creează o listă care e disponibilă"
+],
+[
+"q075",
+"alexa cat de mult stii despre mine"
+],
+[
+"q076",
+"vremea la iași"
+],
+[
+"q077",
+"am vreun email nou in inbox ul meu azi"
+],
+[
+"q078",
+"elimină acel articol"
+],
+[
+"q079",
+"rețete care pot fi gătite într-o oră"
+],
+[
+"q080",
+"pornește lista de redare și redă a treia piesă de la rând"
+],
+[
+"q081",
+"olly dă drumul la următoare înregistrare"
+],
+[
+"q082",
+"informații despre cantec"
+],
+[
+"q083",
+"vreun email referitor la iluminat"
+],
+[
+"q084",
+"trebuie să găsesc un cadou ce magazine sunt la mai puțin de un kilometru"
+],
+[
+"q085",
+"am o problema cu burger ul meu poti sa dai un tweet burger king"
+],
+[
+"q086",
+"unde e un traseu lângă mine"
+],
+[
+"q087",
+"care este dimensiunea statelor unite"
+],
+[
+"q088",
+"sari la următorul podcast"
+],
+[
+"q089",
+"compune un raspuns la ultimul email"
+],
+[
+"q090",
+"șterge lista de cumpărături"
+],
+[
+"q091",
+"care este populatia orasului vaslui"
+],
+[
+"q092",
+"anunță lista"
+],
+[
+"q093",
+"actualizat la ora curenta"
+],
+[
+"q094",
+"sunt ceva alarme care sunt momentan setate"
+],
+[
+"q095",
+"descrie un rotor"
+],
+[
+"q096",
+"ai putea te rog sa ma tii la curent cu ultimele titluri de la cel mai nou furnizor"
+],
+[
+"q097",
+"abia te aud"
+],
+[
+"q098",
+"da-mi orarul pentru tren"
+],
+[
+"q099",
+"te rog arata-mi întâlnirea de azi cu clienții"
+],
+[
+"q100",
+"te rog porneste doar melodii triste in playerul muzical"
+],
+[
+"q101",
+"reda postul de radio digi f. m."
+],
+[
+"q102",
+"pune-mi articolul din wikipedia despre suflatul in sticla"
+],
+[
+"q103",
+"alexa începe un email"
+],
+[
+"q104",
+"rezerva un taxi spre dorobanti in jumatate de ora"
+],
+[
+"q105",
+"care este definitia pentru etern"
+],
+[
+"q106",
+"ce am scris deja pe lista kaufland"
+],
+[
+"q107",
+"olly cat trebuie sa fierb oul"
+],
+[
+"q108",
+"andrei spune mi ora in g. m. t. plus cinci"
+],
+[
+"q109",
+"arată-mi evenimentele din kultur"
+],
+[
+"q110",
+"elimină alarmă setată"
+],
+[
+"q111",
+"arată mi întâlnirile din această vineri"
+],
+[
+"q112",
+"poti comanda te rog mancare pentru mine"
+],
+[
+"q113",
+"da-mi evenimentele de azi din calendar de după șase p. m."
+],
+[
+"q114",
+"fă luminile roz"
+],
+[
+"q115",
+"redă kiss f. m. în boxe"
+],
+[
+"q116",
+"unde este farmacie în pitești"
+],
+[
+"q117",
+"am o întâlnire miercuri la ora nouă dimineața trimite-mi un memento"
+],
+[
+"q118",
+"daca ar trebui sa omori pe cineva ca sa salvezi trei oameni ai face-o si daca da de ce"
+],
+[
+"q119",
+"redă podcastul meu favorit te rog"
+],
+[
+"q120",
+"cum sa fac spaghete de dovlecei"
+],
+[
+"q121",
+"hei cum va fi vremea astazi in ploiesti prahova"
+],
+[
+"q122",
+"spune ce magazine sunt in apropiere"
+],
+[
+"q123",
+"mergi înapoi la ultimul episod din acest podcast"
+],
+[
+"q124",
+"hai să redăm hituri la radio"
+],
+[
+"q125",
+"porneste europa f. m."
+],
+[
+"q126",
+"uită-te de filme lângă mine"
+],
+[
+"q127",
+"setează o alarmă memento recurentă pentru un eveniment facebook la care trebuie să particip pe șapte aprilie"
+],
+[
+"q128",
+"câte emailuri au intrat în ultimele cincisprezece minute"
+],
+[
+"q129",
+"ce înseamnă turbulență"
+],
+[
+"q130",
+"spune despre evenimente locale"
+],
+[
+"q131",
+"arata locuri de vacanta"
+],
+[
+"q132",
+"hi google redă lista de redare trăznite in aplicatia mea"
+],
+[
+"q133",
+"cand imi ajunge comanda"
+],
+[
+"q134",
+"a crescut sau a scazut pretul actiunilor walmart"
+],
+[
+"q135",
+"pot obtine o reteta de ton"
+],
+[
+"q136",
+"dicteaza email"
+],
+[
+"q137",
+"neascultatorii podcast porneste-l"
+],
+[
+"q138",
+"trimite email catre delia in legatura cu sedinta de buget"
+],
+[
+"q139",
+"ce stii despre fringe in edinburgh anul viitor"
+],
+[
+"q140",
+"dă un tweet către pizzahut am așteptat după livrarea mea timp de număr deloc fericit"
+],
+[
+"q141",
+"cum este lista de făcut pentru azi"
+],
+[
+"q142",
+"recomanzi umbrele"
+],
+[
+"q143",
+"deschide piese de la proconsul"
+],
+[
+"q144",
+"ce se intampla in lume"
+],
+[
+"q145",
+"cine este vedeta"
+],
+[
+"q146",
+"redă melodia anterioară"
+],
+[
+"q147",
+"tweet wizz air sunt supărat că mi-ați pierdut bagajele"
+],
+[
+"q148",
+"pune cel mai recent podcast pe bune"
+],
+[
+"q149",
+"plaseaza o comanda pentru taitei un pachet si sa fie cu livrare"
+]
+]
+},
+"banking77_en": {
+"prompt": "You classify questions from customers of an online bank. Choose exactly one category from this list:\nRefund_not_showing_up, activate_my_card, age_limit, apple_pay_or_google_pay, atm_support, automatic_top_up, balance_not_updated_after_bank_transfer, balance_not_updated_after_cheque_or_cash_deposit, beneficiary_not_allowed, cancel_transfer, card_about_to_expire, card_acceptance, card_arrival, card_delivery_estimate, card_linking, card_not_working, card_payment_fee_charged, card_payment_not_recognised, card_payment_wrong_exchange_rate, card_swallowed, cash_withdrawal_charge, cash_withdrawal_not_recognised, change_pin, compromised_card, contactless_not_working, country_support, declined_card_payment, declined_cash_withdrawal, declined_transfer, direct_debit_payment_not_recognised, disposable_card_limits, edit_personal_details, exchange_charge, exchange_rate, exchange_via_app, extra_charge_on_statement, failed_transfer, fiat_currency_support, get_disposable_virtual_card, get_physical_card, getting_spare_card, getting_virtual_card, lost_or_stolen_card, lost_or_stolen_phone, order_physical_card, passcode_forgotten, pending_card_payment, pending_cash_withdrawal, pending_top_up, pending_transfer, pin_blocked, receiving_money, request_refund, reverted_card_payment?, supported_cards_and_currencies, terminate_account, top_up_by_bank_transfer_charge, top_up_by_card_charge, top_up_by_cash_or_cheque, top_up_failed, top_up_limits, top_up_reverted, topping_up_by_card, transaction_charged_twice, transfer_fee_charged, transfer_into_account, transfer_not_received_by_recipient, transfer_timing, unable_to_verify_identity, verify_my_identity, verify_source_of_funds, verify_top_up, virtual_card_not_working, visa_or_mastercard, why_verify_identity, wrong_amount_of_cash_received, wrong_exchange_rate_for_cash_withdrawal\nAnswer with one line: the name and how sure you are from 0 to 100, for example: card_arrival 85. No other text.",
+"labels": [
+"Refund_not_showing_up",
+"activate_my_card",
+"age_limit",
+"apple_pay_or_google_pay",
+"atm_support",
+"automatic_top_up",
+"balance_not_updated_after_bank_transfer",
+"balance_not_updated_after_cheque_or_cash_deposit",
+"beneficiary_not_allowed",
+"cancel_transfer",
+"card_about_to_expire",
+"card_acceptance",
+"card_arrival",
+"card_delivery_estimate",
+"card_linking",
+"card_not_working",
+"card_payment_fee_charged",
+"card_payment_not_recognised",
+"card_payment_wrong_exchange_rate",
+"card_swallowed",
+"cash_withdrawal_charge",
+"cash_withdrawal_not_recognised",
+"change_pin",
+"compromised_card",
+"contactless_not_working",
+"country_support",
+"declined_card_payment",
+"declined_cash_withdrawal",
+"declined_transfer",
+"direct_debit_payment_not_recognised",
+"disposable_card_limits",
+"edit_personal_details",
+"exchange_charge",
+"exchange_rate",
+"exchange_via_app",
+"extra_charge_on_statement",
+"failed_transfer",
+"fiat_currency_support",
+"get_disposable_virtual_card",
+"get_physical_card",
+"getting_spare_card",
+"getting_virtual_card",
+"lost_or_stolen_card",
+"lost_or_stolen_phone",
+"order_physical_card",
+"passcode_forgotten",
+"pending_card_payment",
+"pending_cash_withdrawal",
+"pending_top_up",
+"pending_transfer",
+"pin_blocked",
+"receiving_money",
+"request_refund",
+"reverted_card_payment?",
+"supported_cards_and_currencies",
+"terminate_account",
+"top_up_by_bank_transfer_charge",
+"top_up_by_card_charge",
+"top_up_by_cash_or_cheque",
+"top_up_failed",
+"top_up_limits",
+"top_up_reverted",
+"topping_up_by_card",
+"transaction_charged_twice",
+"transfer_fee_charged",
+"transfer_into_account",
+"transfer_not_received_by_recipient",
+"transfer_timing",
+"unable_to_verify_identity",
+"verify_my_identity",
+"verify_source_of_funds",
+"verify_top_up",
+"virtual_card_not_working",
+"visa_or_mastercard",
+"why_verify_identity",
+"wrong_amount_of_cash_received",
+"wrong_exchange_rate_for_cash_withdrawal"
+],
+"items": [
+[
+"q000",
+"I want a card. What is the procedure?"
+],
+[
+"q001",
+"How do I report a stolen card?"
+],
+[
+"q002",
+"I want to transfer money to a beneficiery. Why can't I?"
+],
+[
+"q003",
+"I did not make this card payment."
+],
+[
+"q004",
+"Where do I go if I want to link my new card?"
+],
+[
+"q005",
+"I need it delivered by Saturday."
+],
+[
+"q006",
+"What do I need to do to verify the source of my funds?"
+],
+[
+"q007",
+"My app says that I received cash from an ATM and I didn't."
+],
+[
+"q008",
+"Why was I declined getting cash?"
+],
+[
+"q009",
+"How many days until the money will be in my account?"
+],
+[
+"q010",
+"In what ATM can I change my pin?"
+],
+[
+"q011",
+"How do I unblock my PIN?"
+],
+[
+"q012",
+"is there a fee for a transfer? if so how much will it be?"
+],
+[
+"q013",
+"Where is my PIN number located?"
+],
+[
+"q014",
+"I want to use a European bank card for a top up. Must I pay?"
+],
+[
+"q015",
+"I was at an ATM and it swallowed my card."
+],
+[
+"q016",
+"Someone transferred money to me and it doesn't show"
+],
+[
+"q017",
+"My phone was stolen so I no longer have access to the app."
+],
+[
+"q018",
+"I am missing a refund."
+],
+[
+"q019",
+"Why is my debit card being declined when I have money?"
+],
+[
+"q020",
+"What credit cards are supported?"
+],
+[
+"q021",
+"The app won't let me log in as myself."
+],
+[
+"q022",
+"Why is it asking me to verify my identity"
+],
+[
+"q023",
+"My receipt shows an extra charge on my transfer, why is this?"
+],
+[
+"q024",
+"I sent you a cheque couple days ago, nothing happened to my account yet! This is unacceptable, where is my money??"
+],
+[
+"q025",
+"How do I delete my account?"
+],
+[
+"q026",
+"How long do transfer pend for?"
+],
+[
+"q027",
+"I've been unable to pay contactless with my card for over a week now. Is there a way to fix this issue?"
+],
+[
+"q028",
+"Why was I chaged twice for the same thing?"
+],
+[
+"q029",
+"I got my American Express in Apple Bay but top up is not working"
+],
+[
+"q030",
+"still waiting on that card"
+],
+[
+"q031",
+"I would like to exchange currencies, but is there an extra charge to do so?"
+],
+[
+"q032",
+"I would like to transfer some money from my other bank account into this one."
+],
+[
+"q033",
+"I cannot locate the verification code for my top-up card. Please help me."
+],
+[
+"q034",
+"How much does it cost to top up by card?"
+],
+[
+"q035",
+"I want to order another crad"
+],
+[
+"q036",
+"Where am I able to use the card?"
+],
+[
+"q037",
+"Where can I receive my card?"
+],
+[
+"q038",
+"I just have one other card from the US. Is that okay?"
+],
+[
+"q039",
+"What will I need for identity verification?"
+],
+[
+"q040",
+"Why is my withdrawal still pending?"
+],
+[
+"q041",
+"I need someone to alert me as to what's going on. I had transferred an amount but the receiver is saying that the amount is somewhat less than what I sent over. I now have to make another transfer to make up the difference."
+],
+[
+"q042",
+"I think someone is using my card to make transactions I don't remember."
+],
+[
+"q043",
+"Can I get a spare card for someone else to use?"
+],
+[
+"q044",
+"I need to cancel an incorrect transaction."
+],
+[
+"q045",
+"Please close my account. I am unsatisfied with your service."
+],
+[
+"q046",
+"I already have one of your cards, how do I link them?"
+],
+[
+"q047",
+"My withdrawal was cancelled."
+],
+[
+"q048",
+"I got mugged yesterday and lost access to the app. I need to regain it."
+],
+[
+"q049",
+"The transactions showing up are strange, I think my card was used without me knowing."
+],
+[
+"q050",
+"I want to change my address."
+],
+[
+"q051",
+"I bought some stuff this morning but the payment shows as pending"
+],
+[
+"q052",
+"Where did this fee come from?"
+],
+[
+"q053",
+"Can you tell me why my refund is not showing in my statement?"
+],
+[
+"q054",
+"What is the fee on my card payment?"
+],
+[
+"q055",
+"Why would my top up be cancelled?"
+],
+[
+"q056",
+"I was expecting my new card and am wondering why I haven't received it yet?"
+],
+[
+"q057",
+"Can I exchange and hold all fiat currencies?"
+],
+[
+"q058",
+"I am seeing an extra fee on my statement what is that for?"
+],
+[
+"q059",
+"How long until the money is in my account?"
+],
+[
+"q060",
+"It seems I was overcharged when I used an ATM while on vacation. If I knew about your fees in advance I sure would have gone somewhere else."
+],
+[
+"q061",
+"I am attempting to make a purchase online, but my card is not working.  I know there are funds available, is this an issue on the banks end?"
+],
+[
+"q062",
+"Why have I been charged twice for the same transaction?"
+],
+[
+"q063",
+"I am having issues with identity verification"
+],
+[
+"q064",
+"Will filling stations accept my card?"
+],
+[
+"q065",
+"How can my friend transfer money to me?"
+],
+[
+"q066",
+"Can I change my information?"
+],
+[
+"q067",
+"I cant find my card, it's gone."
+],
+[
+"q068",
+"The new card that was just sent to me was declined multiple times yesterday when I tried to use it at a restaurant to pay for my dinner.  I am really disappointed  and embarrassed that my card was denied when I tried to use it to pay for my friend's birthday dinner."
+],
+[
+"q069",
+"Hi! I was wondering if you can help me. I used the city centre ATM to get some cash, but the machine declined my card. My account shows that transaction is still pending. I didn't receive the money, so please cancel that transaction."
+],
+[
+"q070",
+"I checked my account today and it said I was out of money. How do I transfer money into my account?"
+],
+[
+"q071",
+"What do I do to get a disposable virtual card?"
+],
+[
+"q072",
+"What countries are supported?"
+],
+[
+"q073",
+"How do I find out why my card won't work?"
+],
+[
+"q074",
+"I didn't make this direct debit transaction"
+],
+[
+"q075",
+"Using an ATM caused me to incur an additional fee. Why?"
+],
+[
+"q076",
+"How do I unblock my card using the app?"
+],
+[
+"q077",
+"I would like to know any restrictions for the disposable cards."
+],
+[
+"q078",
+"ATM still has my card"
+],
+[
+"q079",
+"I need help getting the virtual card to work."
+],
+[
+"q080",
+"There is a odd withdrawal on my account."
+],
+[
+"q081",
+"Is there a reason why my account isn't updating because I used a check to  balance my account?"
+],
+[
+"q082",
+"what are exchange rates"
+],
+[
+"q083",
+"how do VR cards work"
+],
+[
+"q084",
+"How do I know which ATMs will accept this card?"
+],
+[
+"q085",
+"What are the fees for top-ups?"
+],
+[
+"q086",
+"Your top-up function isn't working, it still says pending even though I know my card works."
+],
+[
+"q087",
+"What fees apply when using a card?"
+],
+[
+"q088",
+"The ATM didn't give me the the withdraw amount requested."
+],
+[
+"q089",
+"going to need a new card what are the fees and time it takes"
+],
+[
+"q090",
+"Is there an auto top-up option?"
+],
+[
+"q091",
+"i live in the US can i still get a card?"
+],
+[
+"q092",
+"I'm not sure why my account has been refunded a payment for an item I've already received about 2 weeks ago. Can you please tell me what is going on?"
+],
+[
+"q093",
+"Could you please activate my card"
+],
+[
+"q094",
+"I have a cryptocurrency exchange that won't go through. Please help me process it."
+],
+[
+"q095",
+"I was charged for a cash withdrawal."
+],
+[
+"q096",
+"How can I cancel a transfer?"
+],
+[
+"q097",
+"Is Visa or Mastercard available?"
+],
+[
+"q098",
+"How can I top up my account with a card?"
+],
+[
+"q099",
+"Do these virtual cards have any caps on using them?"
+],
+[
+"q100",
+"What do I need to do for a PIN?"
+],
+[
+"q101",
+"A couple weeks ago some money was deducted from my account by some seller that I don't remember. I'm pretty sure I didn't do that, but is it possible to trace back who that is just to make sure?"
+],
+[
+"q102",
+"How come you need to know my identity?"
+],
+[
+"q103",
+"How can I top-up my limit?"
+],
+[
+"q104",
+"Why did I not get a virtual card yet?"
+],
+[
+"q105",
+"Is there a problem with receiving my salary in GBP?"
+],
+[
+"q106",
+"I wanted to use my card contactless but it doesn't seem to be working, what could be the problem?"
+],
+[
+"q107",
+"When will my transfer be available in my account."
+],
+[
+"q108",
+"I tried to transfer money and it did not work."
+],
+[
+"q109",
+"I could not do a transfer because it was declined"
+],
+[
+"q110",
+"Is there an amount limit to my top-up?"
+],
+[
+"q111",
+"At which ATMs can I use this card?"
+],
+[
+"q112",
+"how old do i need to be to get an account for myself"
+],
+[
+"q113",
+"Do you support the exchange of EUR from my currency."
+],
+[
+"q114",
+"How do I enable auto-top up?"
+],
+[
+"q115",
+"How do I go about setting up an account for my daughter?"
+],
+[
+"q116",
+"The amount of cash I received was different than what I requested."
+],
+[
+"q117",
+"I need some help with identity verification."
+],
+[
+"q118",
+"I bought something but now I would like a refund. How do I do that?"
+],
+[
+"q119",
+"My money transfer has not arrived."
+],
+[
+"q120",
+"Why doesn't my disposable virtual card work?"
+],
+[
+"q121",
+"Why was the exchange rate wrong when I got cash"
+],
+[
+"q122",
+"what are exchange rates based on"
+],
+[
+"q123",
+"I want to get Visa and Mastercard"
+],
+[
+"q124",
+"Please stop my purchase."
+],
+[
+"q125",
+"Why am i to verify the top-ups?"
+],
+[
+"q126",
+"How do I update the PIN on my account?"
+],
+[
+"q127",
+"I attempted to top up but the app denied it."
+],
+[
+"q128",
+"What's the deal? My card was just denied for top up. Why is it not going through?"
+],
+[
+"q129",
+"Am I able to order a new card and have it sent to me in China?"
+],
+[
+"q130",
+"does it cost to exchange currencies?"
+],
+[
+"q131",
+"Where can I find a virtual card?"
+],
+[
+"q132",
+"After the transfer, the balance did not update."
+],
+[
+"q133",
+"So, I am a new customer and attempted to top up for the very first time today. It's already been pending for half an hour and doesn't seem to be working. I need to please get this fixed."
+],
+[
+"q134",
+"Can I top up my account with a cheque?"
+],
+[
+"q135",
+"What should I do if I forgot my passcode?"
+],
+[
+"q136",
+"My transfer has been declined and I know it should have went through."
+],
+[
+"q137",
+"You did not apply the correct exchange rate for an item that I bought."
+],
+[
+"q138",
+"Can it be delivered by a specific date?"
+],
+[
+"q139",
+"I'm not familiar with a card payment."
+],
+[
+"q140",
+"I have friends that would like to top-up my account is that possible?"
+],
+[
+"q141",
+"How do I reset a forgotten passcode, please?"
+],
+[
+"q142",
+"Is there currency exchange on this app?"
+],
+[
+"q143",
+"How do I deposit cash into my account?"
+],
+[
+"q144",
+"I'm having a problem with a money transfer.  I sent some money to a friend a couple of hours ago, and they haven't received it yet.  Why hasn't it gotten to them? How long do transfers need to go through?"
+],
+[
+"q145",
+"The app wouldn't accept my top up."
+],
+[
+"q146",
+"How do I go about activating my new card?"
+],
+[
+"q147",
+"I entered the wrong pin too many times and now I am blocked.  Help me unblock!"
+],
+[
+"q148",
+"I bought some things this morning but the payment shows that it is pending"
+],
+[
+"q149",
+"Is the system down? I've been trying to do a transfer and have failed?"
+],
+[
+"q150",
+"Can I use this app to change dollars into euros?"
+],
+[
+"q151",
+"I bought something in a foreign currency but the rate applied is wrong!"
+],
+[
+"q152",
+"I would like to see the source of my money."
+],
+[
+"q153",
+"Why isn't my top up working using my saved American Express in ApplePay?"
+]
+]
+}
+}

@@ -1,0 +1,2866 @@
+{
+"bank_mixed": {
+"q000": [
+"NONE-06",
+"NONE"
+],
+"q001": [
+"FRAUD-11",
+"FRAUD"
+],
+"q002": [
+"FRAUD-07",
+"FRAUD"
+],
+"q003": [
+"CREDIT-11",
+"CREDIT"
+],
+"q004": [
+"CARD-06",
+"CARD"
+],
+"q005": [
+"TRANSFER-13",
+"TRANSFER"
+],
+"q006": [
+"CARD-15",
+"CARD"
+],
+"q007": [
+"CARD-07",
+"CARD"
+],
+"q008": [
+"FRAUD-03",
+"FRAUD"
+],
+"q009": [
+"TRANSFER-02",
+"TRANSFER"
+],
+"q010": [
+"LONG-06",
+"ACCOUNT"
+],
+"q011": [
+"FRAUD-04",
+"FRAUD"
+],
+"q012": [
+"CREDIT-03",
+"CREDIT"
+],
+"q013": [
+"TRANSFER-14",
+"TRANSFER"
+],
+"q014": [
+"TRANSFER-09",
+"TRANSFER"
+],
+"q015": [
+"CREDIT-14",
+"CREDIT"
+],
+"q016": [
+"NONE-09",
+"NONE"
+],
+"q017": [
+"ACCOUNT-02",
+"ACCOUNT"
+],
+"q018": [
+"NONE-08",
+"NONE"
+],
+"q019": [
+"NONE-07",
+"NONE"
+],
+"q020": [
+"CREDIT-15",
+"CREDIT"
+],
+"q021": [
+"FRAUD-13",
+"FRAUD"
+],
+"q022": [
+"APP-05",
+"APP"
+],
+"q023": [
+"NONE-04",
+"NONE"
+],
+"q024": [
+"CARD-01",
+"CARD"
+],
+"q025": [
+"CARD-10",
+"CARD"
+],
+"q026": [
+"FRAUD-08",
+"FRAUD"
+],
+"q027": [
+"ACCOUNT-03",
+"ACCOUNT"
+],
+"q028": [
+"APP-04",
+"APP"
+],
+"q029": [
+"CARD-12",
+"CARD"
+],
+"q030": [
+"CREDIT-02",
+"CREDIT"
+],
+"q031": [
+"HUMAN-01",
+"HUMAN"
+],
+"q032": [
+"ACCOUNT-07",
+"ACCOUNT"
+],
+"q033": [
+"TRANSFER-12",
+"TRANSFER"
+],
+"q034": [
+"TRANSFER-07",
+"TRANSFER"
+],
+"q035": [
+"CARD-11",
+"CARD"
+],
+"q036": [
+"APP-12",
+"APP"
+],
+"q037": [
+"APP-13",
+"APP"
+],
+"q038": [
+"NONE-01",
+"NONE"
+],
+"q039": [
+"ACCOUNT-04",
+"ACCOUNT"
+],
+"q040": [
+"APP-06",
+"APP"
+],
+"q041": [
+"TRANSFER-05",
+"TRANSFER"
+],
+"q042": [
+"ACCOUNT-12",
+"ACCOUNT"
+],
+"q043": [
+"HUMAN-06",
+"HUMAN"
+],
+"q044": [
+"HUMAN-04",
+"HUMAN"
+],
+"q045": [
+"CREDIT-12",
+"CREDIT"
+],
+"q046": [
+"CREDIT-05",
+"CREDIT"
+],
+"q047": [
+"ACCOUNT-10",
+"ACCOUNT"
+],
+"q048": [
+"APP-02",
+"APP"
+],
+"q049": [
+"FRAUD-09",
+"FRAUD"
+],
+"q050": [
+"LONG-05",
+"FRAUD"
+],
+"q051": [
+"LONG-01",
+"CARD"
+],
+"q052": [
+"FRAUD-02",
+"FRAUD"
+],
+"q053": [
+"ACCOUNT-11",
+"ACCOUNT"
+],
+"q054": [
+"FRAUD-10",
+"FRAUD"
+],
+"q055": [
+"NONE-10",
+"NONE"
+],
+"q056": [
+"FRAUD-06",
+"FRAUD"
+],
+"q057": [
+"CARD-04",
+"CARD"
+],
+"q058": [
+"CREDIT-08",
+"CREDIT"
+],
+"q059": [
+"ACCOUNT-14",
+"ACCOUNT"
+],
+"q060": [
+"FRAUD-01",
+"FRAUD"
+],
+"q061": [
+"CREDIT-04",
+"CREDIT"
+],
+"q062": [
+"CREDIT-10",
+"CREDIT"
+],
+"q063": [
+"LONG-03",
+"TRANSFER"
+],
+"q064": [
+"NONE-03",
+"NONE"
+],
+"q065": [
+"APP-03",
+"APP"
+],
+"q066": [
+"ACCOUNT-05",
+"ACCOUNT"
+],
+"q067": [
+"APP-10",
+"APP"
+],
+"q068": [
+"APP-15",
+"APP"
+],
+"q069": [
+"CREDIT-13",
+"CREDIT"
+],
+"q070": [
+"FRAUD-15",
+"FRAUD"
+],
+"q071": [
+"APP-07",
+"APP"
+],
+"q072": [
+"CARD-05",
+"CARD"
+],
+"q073": [
+"APP-14",
+"APP"
+],
+"q074": [
+"HUMAN-05",
+"HUMAN"
+],
+"q075": [
+"TRANSFER-15",
+"TRANSFER"
+],
+"q076": [
+"FRAUD-14",
+"FRAUD"
+],
+"q077": [
+"FRAUD-12",
+"FRAUD"
+],
+"q078": [
+"ACCOUNT-09",
+"ACCOUNT"
+],
+"q079": [
+"CREDIT-01",
+"CREDIT"
+],
+"q080": [
+"TRANSFER-10",
+"TRANSFER"
+],
+"q081": [
+"CARD-03",
+"CARD"
+],
+"q082": [
+"TRANSFER-01",
+"TRANSFER"
+],
+"q083": [
+"LONG-07",
+"HUMAN"
+],
+"q084": [
+"LONG-02",
+"CREDIT"
+],
+"q085": [
+"ACCOUNT-15",
+"ACCOUNT"
+],
+"q086": [
+"APP-09",
+"APP"
+],
+"q087": [
+"HUMAN-02",
+"HUMAN"
+],
+"q088": [
+"APP-08",
+"APP"
+],
+"q089": [
+"CARD-02",
+"CARD"
+],
+"q090": [
+"HUMAN-07",
+"HUMAN"
+],
+"q091": [
+"TRANSFER-03",
+"TRANSFER"
+],
+"q092": [
+"TRANSFER-04",
+"TRANSFER"
+],
+"q093": [
+"CREDIT-06",
+"CREDIT"
+],
+"q094": [
+"NONE-02",
+"NONE"
+],
+"q095": [
+"TRANSFER-08",
+"TRANSFER"
+],
+"q096": [
+"CARD-09",
+"CARD"
+],
+"q097": [
+"ACCOUNT-01",
+"ACCOUNT"
+],
+"q098": [
+"TRANSFER-06",
+"TRANSFER"
+],
+"q099": [
+"TRANSFER-11",
+"TRANSFER"
+],
+"q100": [
+"FRAUD-05",
+"FRAUD"
+],
+"q101": [
+"LONG-04",
+"APP"
+],
+"q102": [
+"ACCOUNT-06",
+"ACCOUNT"
+],
+"q103": [
+"ACCOUNT-08",
+"ACCOUNT"
+],
+"q104": [
+"CREDIT-09",
+"CREDIT"
+],
+"q105": [
+"NONE-05",
+"NONE"
+],
+"q106": [
+"HUMAN-03",
+"HUMAN"
+],
+"q107": [
+"APP-01",
+"APP"
+],
+"q108": [
+"HUMAN-08",
+"HUMAN"
+],
+"q109": [
+"CARD-08",
+"CARD"
+],
+"q110": [
+"ACCOUNT-13",
+"ACCOUNT"
+],
+"q111": [
+"CARD-14",
+"CARD"
+],
+"q112": [
+"CREDIT-07",
+"CREDIT"
+],
+"q113": [
+"APP-11",
+"APP"
+],
+"q114": [
+"CARD-13",
+"CARD"
+]
+},
+"bank_ro": {
+"q000": [
+"ACCOUNT-05",
+"ACCOUNT"
+],
+"q001": [
+"FRAUD-13",
+"FRAUD"
+],
+"q002": [
+"CREDIT-13",
+"CREDIT"
+],
+"q003": [
+"ACCOUNT-02",
+"ACCOUNT"
+],
+"q004": [
+"NONE-08",
+"NONE"
+],
+"q005": [
+"NONE-01",
+"NONE"
+],
+"q006": [
+"CARD-15",
+"CARD"
+],
+"q007": [
+"TRANSFER-12",
+"TRANSFER"
+],
+"q008": [
+"ACCOUNT-13",
+"ACCOUNT"
+],
+"q009": [
+"FRAUD-05",
+"FRAUD"
+],
+"q010": [
+"APP-13",
+"APP"
+],
+"q011": [
+"CREDIT-01",
+"CREDIT"
+],
+"q012": [
+"CARD-04",
+"CARD"
+],
+"q013": [
+"FRAUD-09",
+"FRAUD"
+],
+"q014": [
+"TRANSFER-01",
+"TRANSFER"
+],
+"q015": [
+"HUMAN-01",
+"HUMAN"
+],
+"q016": [
+"TRANSFER-09",
+"TRANSFER"
+],
+"q017": [
+"CREDIT-07",
+"CREDIT"
+],
+"q018": [
+"ACCOUNT-12",
+"ACCOUNT"
+],
+"q019": [
+"ACCOUNT-11",
+"ACCOUNT"
+],
+"q020": [
+"ACCOUNT-15",
+"ACCOUNT"
+],
+"q021": [
+"CREDIT-04",
+"CREDIT"
+],
+"q022": [
+"ACCOUNT-04",
+"ACCOUNT"
+],
+"q023": [
+"CARD-10",
+"CARD"
+],
+"q024": [
+"APP-04",
+"APP"
+],
+"q025": [
+"LONG-02",
+"CREDIT"
+],
+"q026": [
+"TRANSFER-03",
+"TRANSFER"
+],
+"q027": [
+"CARD-13",
+"CARD"
+],
+"q028": [
+"APP-12",
+"APP"
+],
+"q029": [
+"NONE-06",
+"NONE"
+],
+"q030": [
+"APP-10",
+"APP"
+],
+"q031": [
+"FRAUD-14",
+"FRAUD"
+],
+"q032": [
+"CARD-11",
+"CARD"
+],
+"q033": [
+"APP-15",
+"APP"
+],
+"q034": [
+"TRANSFER-13",
+"TRANSFER"
+],
+"q035": [
+"LONG-07",
+"HUMAN"
+],
+"q036": [
+"ACCOUNT-03",
+"ACCOUNT"
+],
+"q037": [
+"APP-11",
+"APP"
+],
+"q038": [
+"TRANSFER-07",
+"TRANSFER"
+],
+"q039": [
+"NONE-05",
+"NONE"
+],
+"q040": [
+"TRANSFER-08",
+"TRANSFER"
+],
+"q041": [
+"CARD-14",
+"CARD"
+],
+"q042": [
+"APP-05",
+"APP"
+],
+"q043": [
+"HUMAN-02",
+"HUMAN"
+],
+"q044": [
+"CARD-07",
+"CARD"
+],
+"q045": [
+"FRAUD-04",
+"FRAUD"
+],
+"q046": [
+"CARD-09",
+"CARD"
+],
+"q047": [
+"CREDIT-02",
+"CREDIT"
+],
+"q048": [
+"ACCOUNT-08",
+"ACCOUNT"
+],
+"q049": [
+"TRANSFER-05",
+"TRANSFER"
+],
+"q050": [
+"CREDIT-09",
+"CREDIT"
+],
+"q051": [
+"HUMAN-08",
+"HUMAN"
+],
+"q052": [
+"CARD-06",
+"CARD"
+],
+"q053": [
+"NONE-09",
+"NONE"
+],
+"q054": [
+"HUMAN-05",
+"HUMAN"
+],
+"q055": [
+"CARD-03",
+"CARD"
+],
+"q056": [
+"APP-06",
+"APP"
+],
+"q057": [
+"CREDIT-12",
+"CREDIT"
+],
+"q058": [
+"TRANSFER-15",
+"TRANSFER"
+],
+"q059": [
+"NONE-03",
+"NONE"
+],
+"q060": [
+"LONG-05",
+"FRAUD"
+],
+"q061": [
+"LONG-06",
+"ACCOUNT"
+],
+"q062": [
+"FRAUD-08",
+"FRAUD"
+],
+"q063": [
+"NONE-10",
+"NONE"
+],
+"q064": [
+"CARD-01",
+"CARD"
+],
+"q065": [
+"FRAUD-03",
+"FRAUD"
+],
+"q066": [
+"HUMAN-03",
+"HUMAN"
+],
+"q067": [
+"APP-08",
+"APP"
+],
+"q068": [
+"CREDIT-06",
+"CREDIT"
+],
+"q069": [
+"CREDIT-10",
+"CREDIT"
+],
+"q070": [
+"TRANSFER-10",
+"TRANSFER"
+],
+"q071": [
+"ACCOUNT-14",
+"ACCOUNT"
+],
+"q072": [
+"NONE-07",
+"NONE"
+],
+"q073": [
+"FRAUD-15",
+"FRAUD"
+],
+"q074": [
+"APP-14",
+"APP"
+],
+"q075": [
+"APP-01",
+"APP"
+],
+"q076": [
+"APP-03",
+"APP"
+],
+"q077": [
+"CREDIT-11",
+"CREDIT"
+],
+"q078": [
+"NONE-02",
+"NONE"
+],
+"q079": [
+"TRANSFER-06",
+"TRANSFER"
+],
+"q080": [
+"FRAUD-12",
+"FRAUD"
+],
+"q081": [
+"CREDIT-15",
+"CREDIT"
+],
+"q082": [
+"APP-02",
+"APP"
+],
+"q083": [
+"APP-07",
+"APP"
+],
+"q084": [
+"CREDIT-05",
+"CREDIT"
+],
+"q085": [
+"NONE-04",
+"NONE"
+],
+"q086": [
+"CREDIT-14",
+"CREDIT"
+],
+"q087": [
+"HUMAN-04",
+"HUMAN"
+],
+"q088": [
+"FRAUD-01",
+"FRAUD"
+],
+"q089": [
+"TRANSFER-02",
+"TRANSFER"
+],
+"q090": [
+"LONG-01",
+"CARD"
+],
+"q091": [
+"CARD-02",
+"CARD"
+],
+"q092": [
+"ACCOUNT-10",
+"ACCOUNT"
+],
+"q093": [
+"CARD-08",
+"CARD"
+],
+"q094": [
+"LONG-03",
+"TRANSFER"
+],
+"q095": [
+"HUMAN-06",
+"HUMAN"
+],
+"q096": [
+"HUMAN-07",
+"HUMAN"
+],
+"q097": [
+"FRAUD-07",
+"FRAUD"
+],
+"q098": [
+"ACCOUNT-07",
+"ACCOUNT"
+],
+"q099": [
+"TRANSFER-14",
+"TRANSFER"
+],
+"q100": [
+"LONG-04",
+"APP"
+],
+"q101": [
+"FRAUD-06",
+"FRAUD"
+],
+"q102": [
+"ACCOUNT-09",
+"ACCOUNT"
+],
+"q103": [
+"CARD-05",
+"CARD"
+],
+"q104": [
+"FRAUD-11",
+"FRAUD"
+],
+"q105": [
+"CREDIT-08",
+"CREDIT"
+],
+"q106": [
+"CARD-12",
+"CARD"
+],
+"q107": [
+"ACCOUNT-01",
+"ACCOUNT"
+],
+"q108": [
+"ACCOUNT-06",
+"ACCOUNT"
+],
+"q109": [
+"CREDIT-03",
+"CREDIT"
+],
+"q110": [
+"TRANSFER-11",
+"TRANSFER"
+],
+"q111": [
+"TRANSFER-04",
+"TRANSFER"
+],
+"q112": [
+"APP-09",
+"APP"
+],
+"q113": [
+"FRAUD-02",
+"FRAUD"
+],
+"q114": [
+"FRAUD-10",
+"FRAUD"
+]
+},
+"bank_ru": {
+"q000": [
+"APP-05",
+"APP"
+],
+"q001": [
+"CARD-02",
+"CARD"
+],
+"q002": [
+"HUMAN-08",
+"HUMAN"
+],
+"q003": [
+"ACCOUNT-10",
+"ACCOUNT"
+],
+"q004": [
+"CARD-03",
+"CARD"
+],
+"q005": [
+"LONG-06",
+"ACCOUNT"
+],
+"q006": [
+"TRANSFER-11",
+"TRANSFER"
+],
+"q007": [
+"CARD-06",
+"CARD"
+],
+"q008": [
+"HUMAN-04",
+"HUMAN"
+],
+"q009": [
+"NONE-07",
+"NONE"
+],
+"q010": [
+"APP-06",
+"APP"
+],
+"q011": [
+"CARD-07",
+"CARD"
+],
+"q012": [
+"CREDIT-09",
+"CREDIT"
+],
+"q013": [
+"HUMAN-07",
+"HUMAN"
+],
+"q014": [
+"LONG-01",
+"CARD"
+],
+"q015": [
+"FRAUD-08",
+"FRAUD"
+],
+"q016": [
+"APP-12",
+"APP"
+],
+"q017": [
+"LONG-04",
+"APP"
+],
+"q018": [
+"NONE-08",
+"NONE"
+],
+"q019": [
+"APP-08",
+"APP"
+],
+"q020": [
+"ACCOUNT-03",
+"ACCOUNT"
+],
+"q021": [
+"FRAUD-02",
+"FRAUD"
+],
+"q022": [
+"ACCOUNT-13",
+"ACCOUNT"
+],
+"q023": [
+"APP-09",
+"APP"
+],
+"q024": [
+"TRANSFER-05",
+"TRANSFER"
+],
+"q025": [
+"CARD-05",
+"CARD"
+],
+"q026": [
+"TRANSFER-01",
+"TRANSFER"
+],
+"q027": [
+"NONE-04",
+"NONE"
+],
+"q028": [
+"ACCOUNT-06",
+"ACCOUNT"
+],
+"q029": [
+"TRANSFER-14",
+"TRANSFER"
+],
+"q030": [
+"APP-11",
+"APP"
+],
+"q031": [
+"APP-07",
+"APP"
+],
+"q032": [
+"CARD-08",
+"CARD"
+],
+"q033": [
+"APP-15",
+"APP"
+],
+"q034": [
+"CREDIT-03",
+"CREDIT"
+],
+"q035": [
+"NONE-10",
+"NONE"
+],
+"q036": [
+"FRAUD-11",
+"FRAUD"
+],
+"q037": [
+"TRANSFER-07",
+"TRANSFER"
+],
+"q038": [
+"LONG-02",
+"CREDIT"
+],
+"q039": [
+"ACCOUNT-14",
+"ACCOUNT"
+],
+"q040": [
+"ACCOUNT-15",
+"ACCOUNT"
+],
+"q041": [
+"CREDIT-10",
+"CREDIT"
+],
+"q042": [
+"TRANSFER-08",
+"TRANSFER"
+],
+"q043": [
+"CREDIT-12",
+"CREDIT"
+],
+"q044": [
+"FRAUD-15",
+"FRAUD"
+],
+"q045": [
+"CREDIT-08",
+"CREDIT"
+],
+"q046": [
+"FRAUD-13",
+"FRAUD"
+],
+"q047": [
+"LONG-03",
+"TRANSFER"
+],
+"q048": [
+"CREDIT-15",
+"CREDIT"
+],
+"q049": [
+"CARD-13",
+"CARD"
+],
+"q050": [
+"LONG-07",
+"HUMAN"
+],
+"q051": [
+"FRAUD-14",
+"FRAUD"
+],
+"q052": [
+"CREDIT-11",
+"CREDIT"
+],
+"q053": [
+"ACCOUNT-01",
+"ACCOUNT"
+],
+"q054": [
+"APP-10",
+"APP"
+],
+"q055": [
+"TRANSFER-13",
+"TRANSFER"
+],
+"q056": [
+"APP-02",
+"APP"
+],
+"q057": [
+"APP-13",
+"APP"
+],
+"q058": [
+"LONG-05",
+"FRAUD"
+],
+"q059": [
+"FRAUD-05",
+"FRAUD"
+],
+"q060": [
+"TRANSFER-06",
+"TRANSFER"
+],
+"q061": [
+"TRANSFER-03",
+"TRANSFER"
+],
+"q062": [
+"NONE-02",
+"NONE"
+],
+"q063": [
+"HUMAN-02",
+"HUMAN"
+],
+"q064": [
+"CREDIT-07",
+"CREDIT"
+],
+"q065": [
+"CREDIT-14",
+"CREDIT"
+],
+"q066": [
+"ACCOUNT-12",
+"ACCOUNT"
+],
+"q067": [
+"TRANSFER-10",
+"TRANSFER"
+],
+"q068": [
+"ACCOUNT-05",
+"ACCOUNT"
+],
+"q069": [
+"CARD-12",
+"CARD"
+],
+"q070": [
+"NONE-05",
+"NONE"
+],
+"q071": [
+"CARD-11",
+"CARD"
+],
+"q072": [
+"ACCOUNT-07",
+"ACCOUNT"
+],
+"q073": [
+"APP-14",
+"APP"
+],
+"q074": [
+"APP-01",
+"APP"
+],
+"q075": [
+"HUMAN-05",
+"HUMAN"
+],
+"q076": [
+"FRAUD-07",
+"FRAUD"
+],
+"q077": [
+"FRAUD-12",
+"FRAUD"
+],
+"q078": [
+"ACCOUNT-09",
+"ACCOUNT"
+],
+"q079": [
+"FRAUD-04",
+"FRAUD"
+],
+"q080": [
+"FRAUD-01",
+"FRAUD"
+],
+"q081": [
+"TRANSFER-15",
+"TRANSFER"
+],
+"q082": [
+"CREDIT-01",
+"CREDIT"
+],
+"q083": [
+"NONE-09",
+"NONE"
+],
+"q084": [
+"NONE-03",
+"NONE"
+],
+"q085": [
+"HUMAN-06",
+"HUMAN"
+],
+"q086": [
+"TRANSFER-04",
+"TRANSFER"
+],
+"q087": [
+"APP-04",
+"APP"
+],
+"q088": [
+"CARD-10",
+"CARD"
+],
+"q089": [
+"HUMAN-03",
+"HUMAN"
+],
+"q090": [
+"FRAUD-03",
+"FRAUD"
+],
+"q091": [
+"TRANSFER-12",
+"TRANSFER"
+],
+"q092": [
+"CARD-14",
+"CARD"
+],
+"q093": [
+"CREDIT-02",
+"CREDIT"
+],
+"q094": [
+"TRANSFER-02",
+"TRANSFER"
+],
+"q095": [
+"ACCOUNT-04",
+"ACCOUNT"
+],
+"q096": [
+"ACCOUNT-02",
+"ACCOUNT"
+],
+"q097": [
+"CREDIT-05",
+"CREDIT"
+],
+"q098": [
+"FRAUD-09",
+"FRAUD"
+],
+"q099": [
+"CREDIT-13",
+"CREDIT"
+],
+"q100": [
+"TRANSFER-09",
+"TRANSFER"
+],
+"q101": [
+"NONE-06",
+"NONE"
+],
+"q102": [
+"CARD-09",
+"CARD"
+],
+"q103": [
+"APP-03",
+"APP"
+],
+"q104": [
+"CARD-01",
+"CARD"
+],
+"q105": [
+"NONE-01",
+"NONE"
+],
+"q106": [
+"ACCOUNT-08",
+"ACCOUNT"
+],
+"q107": [
+"HUMAN-01",
+"HUMAN"
+],
+"q108": [
+"ACCOUNT-11",
+"ACCOUNT"
+],
+"q109": [
+"FRAUD-06",
+"FRAUD"
+],
+"q110": [
+"CARD-15",
+"CARD"
+],
+"q111": [
+"CARD-04",
+"CARD"
+],
+"q112": [
+"CREDIT-06",
+"CREDIT"
+],
+"q113": [
+"CREDIT-04",
+"CREDIT"
+],
+"q114": [
+"FRAUD-10",
+"FRAUD"
+]
+},
+"town": {
+"q000": [
+"T16",
+"ROADS"
+],
+"q001": [
+"T23",
+"ROADS"
+],
+"q002": [
+"T50",
+"PERMIT"
+],
+"q003": [
+"T03",
+"CIVIL"
+],
+"q004": [
+"T55",
+"PERMIT"
+],
+"q005": [
+"T60",
+"OTHER"
+],
+"q006": [
+"T18",
+"ROADS"
+],
+"q007": [
+"T31",
+"UTILITIES"
+],
+"q008": [
+"T04",
+"CIVIL"
+],
+"q009": [
+"T47",
+"SOCIAL"
+],
+"q010": [
+"T51",
+"PERMIT"
+],
+"q011": [
+"T57",
+"OTHER"
+],
+"q012": [
+"T59",
+"OTHER"
+],
+"q013": [
+"T07",
+"CIVIL"
+],
+"q014": [
+"T61",
+"OTHER"
+],
+"q015": [
+"T41",
+"SOCIAL"
+],
+"q016": [
+"T40",
+"SOCIAL"
+],
+"q017": [
+"T22",
+"ROADS"
+],
+"q018": [
+"T20",
+"ROADS"
+],
+"q019": [
+"T39",
+"SCHOOL"
+],
+"q020": [
+"T28",
+"UTILITIES"
+],
+"q021": [
+"T46",
+"SOCIAL"
+],
+"q022": [
+"T24",
+"UTILITIES"
+],
+"q023": [
+"T42",
+"SOCIAL"
+],
+"q024": [
+"T25",
+"UTILITIES"
+],
+"q025": [
+"T48",
+"PERMIT"
+],
+"q026": [
+"T27",
+"UTILITIES"
+],
+"q027": [
+"T54",
+"PERMIT"
+],
+"q028": [
+"T15",
+"TAX"
+],
+"q029": [
+"T52",
+"PERMIT"
+],
+"q030": [
+"T30",
+"UTILITIES"
+],
+"q031": [
+"T53",
+"PERMIT"
+],
+"q032": [
+"T32",
+"SCHOOL"
+],
+"q033": [
+"T11",
+"TAX"
+],
+"q034": [
+"T02",
+"CIVIL"
+],
+"q035": [
+"T58",
+"OTHER"
+],
+"q036": [
+"T17",
+"ROADS"
+],
+"q037": [
+"T01",
+"CIVIL"
+],
+"q038": [
+"T56",
+"OTHER"
+],
+"q039": [
+"T08",
+"TAX"
+],
+"q040": [
+"T62",
+"OTHER"
+],
+"q041": [
+"T37",
+"SCHOOL"
+],
+"q042": [
+"T33",
+"SCHOOL"
+],
+"q043": [
+"T26",
+"UTILITIES"
+],
+"q044": [
+"T36",
+"SCHOOL"
+],
+"q045": [
+"T05",
+"CIVIL"
+],
+"q046": [
+"T19",
+"ROADS"
+],
+"q047": [
+"T45",
+"SOCIAL"
+],
+"q048": [
+"T63",
+"OTHER"
+],
+"q049": [
+"T43",
+"SOCIAL"
+],
+"q050": [
+"T38",
+"SCHOOL"
+],
+"q051": [
+"T13",
+"TAX"
+],
+"q052": [
+"T29",
+"UTILITIES"
+],
+"q053": [
+"T14",
+"TAX"
+],
+"q054": [
+"T21",
+"ROADS"
+],
+"q055": [
+"T09",
+"TAX"
+],
+"q056": [
+"T06",
+"CIVIL"
+],
+"q057": [
+"T00",
+"CIVIL"
+],
+"q058": [
+"T49",
+"PERMIT"
+],
+"q059": [
+"T34",
+"SCHOOL"
+],
+"q060": [
+"T12",
+"TAX"
+],
+"q061": [
+"T44",
+"SOCIAL"
+],
+"q062": [
+"T35",
+"SCHOOL"
+],
+"q063": [
+"T10",
+"TAX"
+]
+},
+"massive_ro": {
+"q000": [
+"10990",
+"lists_remove"
+],
+"q001": [
+"11744",
+"recommendation_movies"
+],
+"q002": [
+"16627",
+"email_query"
+],
+"q003": [
+"1148",
+"datetime_query"
+],
+"q004": [
+"14770",
+"qa_factoid"
+],
+"q005": [
+"761",
+"music_query"
+],
+"q006": [
+"15983",
+"email_querycontact"
+],
+"q007": [
+"13192",
+"qa_maths"
+],
+"q008": [
+"10302",
+"play_game"
+],
+"q009": [
+"8409",
+"calendar_remove"
+],
+"q010": [
+"8767",
+"calendar_query"
+],
+"q011": [
+"13966",
+"qa_currency"
+],
+"q012": [
+"10808",
+"lists_remove"
+],
+"q013": [
+"16995",
+"email_sendemail"
+],
+"q014": [
+"16318",
+"email_sendemail"
+],
+"q015": [
+"10731",
+"lists_query"
+],
+"q016": [
+"3127",
+"general_quirky"
+],
+"q017": [
+"7152",
+"calendar_set"
+],
+"q018": [
+"8568",
+"calendar_set"
+],
+"q019": [
+"14308",
+"qa_factoid"
+],
+"q020": [
+"11303",
+"play_podcasts"
+],
+"q021": [
+"5974",
+"alarm_query"
+],
+"q022": [
+"16956",
+"email_sendemail"
+],
+"q023": [
+"13457",
+"calendar_set"
+],
+"q024": [
+"4589",
+"calendar_set"
+],
+"q025": [
+"1554",
+"iot_hue_lightoff"
+],
+"q026": [
+"10023",
+"cooking_recipe"
+],
+"q027": [
+"2824",
+"datetime_query"
+],
+"q028": [
+"16730",
+"email_query"
+],
+"q029": [
+"7993",
+"calendar_remove"
+],
+"q030": [
+"12779",
+"transport_taxi"
+],
+"q031": [
+"13983",
+"qa_definition"
+],
+"q032": [
+"10349",
+"play_game"
+],
+"q033": [
+"2205",
+"audio_volume_mute"
+],
+"q034": [
+"12306",
+"transport_ticket"
+],
+"q035": [
+"15225",
+"social_query"
+],
+"q036": [
+"15655",
+"social_post"
+],
+"q037": [
+"2496",
+"news_query"
+],
+"q038": [
+"13043",
+"lists_createoradd"
+],
+"q039": [
+"16888",
+"email_query"
+],
+"q040": [
+"9941",
+"cooking_recipe"
+],
+"q041": [
+"7500",
+"calendar_remove"
+],
+"q042": [
+"12213",
+"transport_taxi"
+],
+"q043": [
+"16056",
+"email_sendemail"
+],
+"q044": [
+"15839",
+"email_query"
+],
+"q045": [
+"4764",
+"weather_query"
+],
+"q046": [
+"1811",
+"play_music"
+],
+"q047": [
+"12310",
+"transport_query"
+],
+"q048": [
+"3441",
+"datetime_query"
+],
+"q049": [
+"3595",
+"iot_hue_lightup"
+],
+"q050": [
+"2908",
+"takeaway_query"
+],
+"q051": [
+"16471",
+"email_query"
+],
+"q052": [
+"11767",
+"recommendation_events"
+],
+"q053": [
+"8165",
+"calendar_query"
+],
+"q054": [
+"13341",
+"general_quirky"
+],
+"q055": [
+"10027",
+"cooking_recipe"
+],
+"q056": [
+"2703",
+"play_music"
+],
+"q057": [
+"9962",
+"cooking_recipe"
+],
+"q058": [
+"13242",
+"general_quirky"
+],
+"q059": [
+"4299",
+"iot_hue_lightchange"
+],
+"q060": [
+"15401",
+"social_post"
+],
+"q061": [
+"6746",
+"calendar_set"
+],
+"q062": [
+"4982",
+"general_joke"
+],
+"q063": [
+"13666",
+"qa_currency"
+],
+"q064": [
+"13064",
+"general_quirky"
+],
+"q065": [
+"14228",
+"qa_currency"
+],
+"q066": [
+"7291",
+"calendar_set"
+],
+"q067": [
+"7120",
+"calendar_query"
+],
+"q068": [
+"10927",
+"lists_query"
+],
+"q069": [
+"11453",
+"play_podcasts"
+],
+"q070": [
+"491",
+"weather_query"
+],
+"q071": [
+"6305",
+"general_quirky"
+],
+"q072": [
+"12019",
+"recommendation_locations"
+],
+"q073": [
+"5250",
+"music_query"
+],
+"q074": [
+"10636",
+"lists_createoradd"
+],
+"q075": [
+"6650",
+"general_quirky"
+],
+"q076": [
+"2220",
+"weather_query"
+],
+"q077": [
+"16677",
+"email_query"
+],
+"q078": [
+"10743",
+"lists_remove"
+],
+"q079": [
+"10214",
+"cooking_recipe"
+],
+"q080": [
+"185",
+"play_music"
+],
+"q081": [
+"11257",
+"play_podcasts"
+],
+"q082": [
+"2373",
+"music_query"
+],
+"q083": [
+"17135",
+"email_query"
+],
+"q084": [
+"12051",
+"recommendation_locations"
+],
+"q085": [
+"15457",
+"social_post"
+],
+"q086": [
+"14792",
+"recommendation_locations"
+],
+"q087": [
+"14317",
+"qa_factoid"
+],
+"q088": [
+"11259",
+"play_podcasts"
+],
+"q089": [
+"17019",
+"email_sendemail"
+],
+"q090": [
+"10756",
+"lists_remove"
+],
+"q091": [
+"14597",
+"qa_factoid"
+],
+"q092": [
+"10981",
+"lists_query"
+],
+"q093": [
+"5358",
+"datetime_query"
+],
+"q094": [
+"6101",
+"alarm_query"
+],
+"q095": [
+"13706",
+"qa_definition"
+],
+"q096": [
+"765",
+"news_query"
+],
+"q097": [
+"261",
+"audio_volume_up"
+],
+"q098": [
+"12354",
+"transport_query"
+],
+"q099": [
+"7380",
+"calendar_query"
+],
+"q100": [
+"5279",
+"play_music"
+],
+"q101": [
+"9384",
+"play_radio"
+],
+"q102": [
+"13744",
+"general_quirky"
+],
+"q103": [
+"16406",
+"email_sendemail"
+],
+"q104": [
+"12121",
+"transport_taxi"
+],
+"q105": [
+"13288",
+"qa_definition"
+],
+"q106": [
+"10753",
+"lists_query"
+],
+"q107": [
+"9931",
+"cooking_recipe"
+],
+"q108": [
+"50",
+"datetime_convert"
+],
+"q109": [
+"11644",
+"recommendation_events"
+],
+"q110": [
+"2983",
+"alarm_remove"
+],
+"q111": [
+"6801",
+"calendar_query"
+],
+"q112": [
+"5966",
+"takeaway_order"
+],
+"q113": [
+"8912",
+"calendar_query"
+],
+"q114": [
+"4826",
+"iot_hue_lightchange"
+],
+"q115": [
+"9528",
+"play_radio"
+],
+"q116": [
+"11628",
+"recommendation_locations"
+],
+"q117": [
+"8466",
+"calendar_set"
+],
+"q118": [
+"6268",
+"general_quirky"
+],
+"q119": [
+"11470",
+"play_podcasts"
+],
+"q120": [
+"10177",
+"cooking_recipe"
+],
+"q121": [
+"6103",
+"weather_query"
+],
+"q122": [
+"11959",
+"recommendation_locations"
+],
+"q123": [
+"11459",
+"play_podcasts"
+],
+"q124": [
+"9363",
+"play_radio"
+],
+"q125": [
+"9406",
+"play_radio"
+],
+"q126": [
+"11987",
+"recommendation_movies"
+],
+"q127": [
+"8731",
+"alarm_set"
+],
+"q128": [
+"16168",
+"email_query"
+],
+"q129": [
+"12982",
+"qa_definition"
+],
+"q130": [
+"11860",
+"recommendation_events"
+],
+"q131": [
+"6663",
+"general_quirky"
+],
+"q132": [
+"1962",
+"play_music"
+],
+"q133": [
+"3413",
+"takeaway_query"
+],
+"q134": [
+"14925",
+"qa_stock"
+],
+"q135": [
+"10090",
+"cooking_recipe"
+],
+"q136": [
+"16754",
+"email_sendemail"
+],
+"q137": [
+"11361",
+"play_podcasts"
+],
+"q138": [
+"15995",
+"email_sendemail"
+],
+"q139": [
+"6720",
+"general_quirky"
+],
+"q140": [
+"15488",
+"social_post"
+],
+"q141": [
+"10534",
+"lists_query"
+],
+"q142": [
+"6127",
+"weather_query"
+],
+"q143": [
+"506",
+"play_music"
+],
+"q144": [
+"2384",
+"news_query"
+],
+"q145": [
+"13297",
+"qa_factoid"
+],
+"q146": [
+"5619",
+"play_music"
+],
+"q147": [
+"15456",
+"social_post"
+],
+"q148": [
+"11467",
+"play_podcasts"
+],
+"q149": [
+"2338",
+"takeaway_order"
+]
+},
+"banking77_en": {
+"q000": [
+"2481",
+"order_physical_card"
+],
+"q001": [
+"474",
+"lost_or_stolen_card"
+],
+"q002": [
+"2194",
+"beneficiary_not_allowed"
+],
+"q003": [
+"1085",
+"card_payment_not_recognised"
+],
+"q004": [
+"70",
+"card_linking"
+],
+"q005": [
+"314",
+"card_delivery_estimate"
+],
+"q006": [
+"2039",
+"verify_source_of_funds"
+],
+"q007": [
+"2729",
+"cash_withdrawal_not_recognised"
+],
+"q008": [
+"1592",
+"declined_cash_withdrawal"
+],
+"q009": [
+"2062",
+"transfer_timing"
+],
+"q010": [
+"2132",
+"change_pin"
+],
+"q011": [
+"554",
+"pin_blocked"
+],
+"q012": [
+"629",
+"top_up_by_bank_transfer_charge"
+],
+"q013": [
+"1265",
+"get_physical_card"
+],
+"q014": [
+"2820",
+"top_up_by_card_charge"
+],
+"q015": [
+"1957",
+"card_swallowed"
+],
+"q016": [
+"1867",
+"pending_transfer"
+],
+"q017": [
+"1652",
+"lost_or_stolen_phone"
+],
+"q018": [
+"1786",
+"Refund_not_showing_up"
+],
+"q019": [
+"1822",
+"declined_card_payment"
+],
+"q020": [
+"896",
+"supported_cards_and_currencies"
+],
+"q021": [
+"1236",
+"unable_to_verify_identity"
+],
+"q022": [
+"1196",
+"why_verify_identity"
+],
+"q023": [
+"2221",
+"transfer_fee_charged"
+],
+"q024": [
+"1079",
+"balance_not_updated_after_cheque_or_cash_deposit"
+],
+"q025": [
+"1911",
+"terminate_account"
+],
+"q026": [
+"1857",
+"pending_transfer"
+],
+"q027": [
+"566",
+"contactless_not_working"
+],
+"q028": [
+"1965",
+"transaction_charged_twice"
+],
+"q029": [
+"2988",
+"apple_pay_or_google_pay"
+],
+"q030": [
+"8",
+"card_arrival"
+],
+"q031": [
+"2796",
+"exchange_charge"
+],
+"q032": [
+"2331",
+"transfer_into_account"
+],
+"q033": [
+"2395",
+"verify_top_up"
+],
+"q034": [
+"2811",
+"top_up_by_card_charge"
+],
+"q035": [
+"2402",
+"getting_spare_card"
+],
+"q036": [
+"997",
+"card_acceptance"
+],
+"q037": [
+"2510",
+"order_physical_card"
+],
+"q038": [
+"909",
+"supported_cards_and_currencies"
+],
+"q039": [
+"3034",
+"verify_my_identity"
+],
+"q040": [
+"208",
+"pending_cash_withdrawal"
+],
+"q041": [
+"2226",
+"transfer_fee_charged"
+],
+"q042": [
+"1400",
+"compromised_card"
+],
+"q043": [
+"2412",
+"getting_spare_card"
+],
+"q044": [
+"702",
+"cancel_transfer"
+],
+"q045": [
+"1906",
+"terminate_account"
+],
+"q046": [
+"77",
+"card_linking"
+],
+"q047": [
+"1561",
+"declined_cash_withdrawal"
+],
+"q048": [
+"1668",
+"lost_or_stolen_phone"
+],
+"q049": [
+"1424",
+"compromised_card"
+],
+"q050": [
+"1149",
+"edit_personal_details"
+],
+"q051": [
+"1613",
+"pending_card_payment"
+],
+"q052": [
+"173",
+"extra_charge_on_statement"
+],
+"q053": [
+"1769",
+"Refund_not_showing_up"
+],
+"q054": [
+"818",
+"card_payment_fee_charged"
+],
+"q055": [
+"1013",
+"top_up_reverted"
+],
+"q056": [
+"31",
+"card_arrival"
+],
+"q057": [
+"269",
+"fiat_currency_support"
+],
+"q058": [
+"187",
+"extra_charge_on_statement"
+],
+"q059": [
+"2050",
+"transfer_timing"
+],
+"q060": [
+"2576",
+"wrong_exchange_rate_for_cash_withdrawal"
+],
+"q061": [
+"2102",
+"reverted_card_payment?"
+],
+"q062": [
+"1989",
+"transaction_charged_twice"
+],
+"q063": [
+"1235",
+"unable_to_verify_identity"
+],
+"q064": [
+"996",
+"card_acceptance"
+],
+"q065": [
+"2264",
+"receiving_money"
+],
+"q066": [
+"1151",
+"edit_personal_details"
+],
+"q067": [
+"443",
+"lost_or_stolen_card"
+],
+"q068": [
+"1801",
+"declined_card_payment"
+],
+"q069": [
+"210",
+"pending_cash_withdrawal"
+],
+"q070": [
+"2354",
+"transfer_into_account"
+],
+"q071": [
+"2614",
+"get_disposable_virtual_card"
+],
+"q072": [
+"3043",
+"country_support"
+],
+"q073": [
+"398",
+"card_not_working"
+],
+"q074": [
+"1508",
+"direct_debit_payment_not_recognised"
+],
+"q075": [
+"2906",
+"cash_withdrawal_charge"
+],
+"q076": [
+"368",
+"card_not_working"
+],
+"q077": [
+"1380",
+"disposable_card_limits"
+],
+"q078": [
+"1939",
+"card_swallowed"
+],
+"q079": [
+"2556",
+"virtual_card_not_working"
+],
+"q080": [
+"2744",
+"cash_withdrawal_not_recognised"
+],
+"q081": [
+"1042",
+"balance_not_updated_after_cheque_or_cash_deposit"
+],
+"q082": [
+"90",
+"exchange_rate"
+],
+"q083": [
+"2604",
+"get_disposable_virtual_card"
+],
+"q084": [
+"1445",
+"atm_support"
+],
+"q085": [
+"618",
+"top_up_by_bank_transfer_charge"
+],
+"q086": [
+"664",
+"pending_top_up"
+],
+"q087": [
+"832",
+"card_payment_fee_charged"
+],
+"q088": [
+"795",
+"wrong_amount_of_cash_received"
+],
+"q089": [
+"2940",
+"card_about_to_expire"
+],
+"q090": [
+"332",
+"automatic_top_up"
+],
+"q091": [
+"3044",
+"country_support"
+],
+"q092": [
+"2091",
+"reverted_card_payment?"
+],
+"q093": [
+"2840",
+"activate_my_card"
+],
+"q094": [
+"2177",
+"beneficiary_not_allowed"
+],
+"q095": [
+"2912",
+"cash_withdrawal_charge"
+],
+"q096": [
+"689",
+"cancel_transfer"
+],
+"q097": [
+"1316",
+"visa_or_mastercard"
+],
+"q098": [
+"1320",
+"topping_up_by_card"
+],
+"q099": [
+"1367",
+"disposable_card_limits"
+],
+"q100": [
+"1275",
+"get_physical_card"
+],
+"q101": [
+"1499",
+"direct_debit_payment_not_recognised"
+],
+"q102": [
+"1177",
+"why_verify_identity"
+],
+"q103": [
+"737",
+"top_up_limits"
+],
+"q104": [
+"931",
+"getting_virtual_card"
+],
+"q105": [
+"2245",
+"receiving_money"
+],
+"q106": [
+"584",
+"contactless_not_working"
+],
+"q107": [
+"2687",
+"balance_not_updated_after_bank_transfer"
+],
+"q108": [
+"2319",
+"failed_transfer"
+],
+"q109": [
+"1740",
+"declined_transfer"
+],
+"q110": [
+"753",
+"top_up_limits"
+],
+"q111": [
+"1474",
+"atm_support"
+],
+"q112": [
+"480",
+"age_limit"
+],
+"q113": [
+"278",
+"fiat_currency_support"
+],
+"q114": [
+"359",
+"automatic_top_up"
+],
+"q115": [
+"485",
+"age_limit"
+],
+"q116": [
+"768",
+"wrong_amount_of_cash_received"
+],
+"q117": [
+"3013",
+"verify_my_identity"
+],
+"q118": [
+"1699",
+"request_refund"
+],
+"q119": [
+"841",
+"transfer_not_received_by_recipient"
+],
+"q120": [
+"2533",
+"virtual_card_not_working"
+],
+"q121": [
+"2566",
+"wrong_exchange_rate_for_cash_withdrawal"
+],
+"q122": [
+"89",
+"exchange_rate"
+],
+"q123": [
+"1298",
+"visa_or_mastercard"
+],
+"q124": [
+"1691",
+"request_refund"
+],
+"q125": [
+"2377",
+"verify_top_up"
+],
+"q126": [
+"2153",
+"change_pin"
+],
+"q127": [
+"2647",
+"top_up_failed"
+],
+"q128": [
+"2668",
+"top_up_failed"
+],
+"q129": [
+"2920",
+"card_about_to_expire"
+],
+"q130": [
+"2799",
+"exchange_charge"
+],
+"q131": [
+"922",
+"getting_virtual_card"
+],
+"q132": [
+"2695",
+"balance_not_updated_after_bank_transfer"
+],
+"q133": [
+"651",
+"pending_top_up"
+],
+"q134": [
+"2473",
+"top_up_by_cash_or_cheque"
+],
+"q135": [
+"1553",
+"passcode_forgotten"
+],
+"q136": [
+"1750",
+"declined_transfer"
+],
+"q137": [
+"130",
+"card_payment_wrong_exchange_rate"
+],
+"q138": [
+"294",
+"card_delivery_estimate"
+],
+"q139": [
+"1106",
+"card_payment_not_recognised"
+],
+"q140": [
+"1334",
+"topping_up_by_card"
+],
+"q141": [
+"1528",
+"passcode_forgotten"
+],
+"q142": [
+"433",
+"exchange_via_app"
+],
+"q143": [
+"2470",
+"top_up_by_cash_or_cheque"
+],
+"q144": [
+"862",
+"transfer_not_received_by_recipient"
+],
+"q145": [
+"1006",
+"top_up_reverted"
+],
+"q146": [
+"2868",
+"activate_my_card"
+],
+"q147": [
+"546",
+"pin_blocked"
+],
+"q148": [
+"1633",
+"pending_card_payment"
+],
+"q149": [
+"2301",
+"failed_transfer"
+],
+"q150": [
+"437",
+"exchange_via_app"
+],
+"q151": [
+"128",
+"card_payment_wrong_exchange_rate"
+],
+"q152": [
+"2007",
+"verify_source_of_funds"
+],
+"q153": [
+"2997",
+"apple_pay_or_google_pay"
+]
+}
+}

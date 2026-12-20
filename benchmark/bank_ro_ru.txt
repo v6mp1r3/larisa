@@ -1,0 +1,115 @@
+CARD-01|Bună ziua, mi s-a blocat cardul și nu pot să plătesc la magazin.|Здравствуйте, у меня заблокировалась карта, и я не могу заплатить в магазине.
+CARD-02|Bancomatul mi-a mâncat cardul, ce să fac acum?|Банкомат съел мою карту, что мне теперь делать?
+CARD-03|Am pierdut cardul aseară, blocați-l urgent, vă rog.|Я вчера вечером потеряла карту, заблокируйте её срочно, пожалуйста.
+CARD-04|Pe scurt, am uitat codul PIN și am greșit de trei ori.|Короче, я забыл пин-код и три раза ошибся.
+CARD-05|Spuneți-mi, vă rog, cât costă un card nou și cât trebuie să aștept?|Подскажите, сколько стоит новая карта и сколько нужно ждать?
+CARD-06|Cardul meu expiră luna viitoare, îl schimbați automat sau trebuie să vin eu?|Моя карта истекает в следующем месяце, вы меняете её автоматически или мне нужно прийти?
+CARD-07|Nu înțeleg deloc, la casă mi-a scris că plata e respinsă, dar bani am.|Вообще не понимаю, на кассе написало, что платёж отклонён, но деньги у меня есть.
+CARD-08|Vreau să ridic limita la card, că plec în concediu.|Хочу повысить лимит по карте, я уезжаю в отпуск.
+CARD-09|Pot să plătesc cu cardul acesta în străinătate, în Turcia?|Можно платить этой картой за границей, в Турции?
+CARD-10|Mi-a venit cardul nou, dar cum îl activez, prin aplicație?|Мне пришла новая карта, а как её активировать, через приложение?
+CARD-11|Bancomatul nu mi-a dat banii, dar de pe cont s-au luat.|Банкомат не выдал мне деньги, а со счёта они списались.
+CARD-12|Cardul e la mine, dar plata fără contact nu mai merge.|Карта у меня, но бесконтактная оплата больше не работает.
+CARD-13|Vreau un card și pentru copil, de la ce vârstă se poate?|Хочу карту и для ребёнка, с какого возраста можно?
+CARD-14|S-a rupt cardul pe la mijloc, mai pot să scot numerar cumva?|Карта сломалась пополам, можно ещё как-то снять наличные?
+CARD-15|Cardul pe care l-am comandat e gata sau încă nu?|Карта, которую я заказал, готова или ещё нет?
+CREDIT-01|Vreau să iau un credit pentru mașină, ce dobândă aveți acum?|Хочу взять кредит на машину, какой у вас сейчас процент?
+CREDIT-02|Pot să achit creditul înainte de termen, fără amendă?|Могу я погасить кредит досрочно, без штрафа?
+CREDIT-03|Luna asta nu pot plăti rata, se poate o amânare?|В этом месяце не могу заплатить взнос, можно отсрочку?
+CREDIT-04|Ce documente trebuie pentru un credit de nevoi personale?|Какие документы нужны для потребительского кредита?
+CREDIT-05|Pe scurt, vreau o ipotecă, dar nu am avansul.|Короче, хочу ипотеку, но у меня нет первого взноса.
+CREDIT-06|Cât îmi iese pe lună dacă iau cincizeci de mii pe trei ani?|Сколько выходит в месяц, если я возьму пятьдесят тысяч на три года?
+CREDIT-07|Mi-ați refuzat creditul, se poate afla de ce?|Вы отказали мне в кредите, можно узнать почему?
+CREDIT-08|Soțul are deja un credit, pot să fiu eu garant la altul?|У мужа уже есть кредит, могу я быть поручителем по другому?
+CREDIT-09|Am întârziat cu plata două zile, o să fie penalitate?|Я опоздал с платежом на два дня, будет пеня?
+CREDIT-10|Lucrez peste hotare neoficial, îmi dați credit sau nu?|Я работаю за границей неофициально, вы дадите мне кредит или нет?
+CREDIT-11|Vreau să unesc două credite într-unul singur, ca să plătesc mai puțin.|Хочу объединить два кредита в один, чтобы платить меньше.
+CREDIT-12|Mi-a venit un SMS că am datorie, dar eu deja am plătit.|Мне пришла смс, что у меня долг, но я уже заплатил.
+CREDIT-13|Când trebuie să plătesc următoarea rată, până pe zece sau după?|Когда нужно платить следующий взнос, до десятого или после?
+CREDIT-14|Am închis creditul, îmi trebuie o adeverință că nu mai am datorii.|Я закрыл кредит, мне нужна справка, что долгов больше нет.
+CREDIT-15|Vreau un frigider în rate, fără dobândă se poate?|Хочу холодильник в рассрочку, без процентов можно?
+TRANSFER-01|Am trimis ieri bani mamei și până acum nu au ajuns.|Вчера отправил деньги маме, и они до сих пор не дошли.
+TRANSFER-02|Am greșit numărul contului la transfer, pot să-l anulez?|Я ошибся номером счёта в переводе, можно его отменить?
+TRANSFER-03|Șeful zice că salariul e trimis, dar la mine pe cont e gol.|Начальник говорит, что зарплата отправлена, а у меня на счету пусто.
+TRANSFER-04|Cât durează un transfer din Italia până aici?|Сколько идёт перевод из Италии сюда?
+TRANSFER-05|Vreau să trimit bani în Germania, ce comision este?|Хочу отправить деньги в Германию, какая комиссия?
+TRANSFER-06|Am plătit pentru lumină de două ori, cum îmi întorc banii?|Я заплатил за свет два раза, как мне вернуть деньги?
+TRANSFER-07|Fratele mi-a trimis bani din străinătate, unde pot să-i primesc în numerar?|Брат прислал мне деньги из-за границы, где можно получить их наличными?
+TRANSFER-08|Plata e în așteptare de trei zile deja, e normal?|Платёж в ожидании уже три дня, это нормально?
+TRANSFER-09|Am trimis bani altui om din greșeală, ce să fac?|Я отправил деньги другому человеку по ошибке, что делать?
+TRANSFER-10|Vreau să pun o plată automată pentru internet și telefon.|Хочу поставить автоплатёж за интернет и телефон.
+TRANSFER-11|Mi s-au luat banii de două ori pentru aceeași cumpărătură.|У меня списали деньги два раза за одну и ту же покупку.
+TRANSFER-12|Magazinul zice că mi-a făcut returul, dar eu nu văd nimic.|Магазин говорит, что сделал возврат, а я ничего не вижу.
+TRANSFER-13|Pot să fac un transfer după numărul de telefon, fără IBAN?|Можно сделать перевод по номеру телефона, без IBAN?
+TRANSFER-14|Îmi trebuie o chitanță pentru plata de ieri, urgent.|Мне нужна квитанция за вчерашний платёж, срочно.
+TRANSFER-15|Vreau să trimit cinci mii de lei, este vreo limită pe zi?|Хочу отправить пять тысяч лей, есть какой-то лимит в день?
+APP-01|Nu pot intra în aplicație, se blochează și gata.|Не могу зайти в приложение, зависает, и всё.
+APP-02|Nu-mi vine codul prin SMS, a cincea oară încerc deja.|Мне не приходит код по смс, уже пятый раз пробую.
+APP-03|Am uitat parola de la internet banking, cum o schimb?|Я забыл пароль от интернет-банкинга, как его поменять?
+APP-04|După actualizare, aplicația nu se mai deschide.|После обновления приложение больше не открывается.
+APP-05|Mi-am luat telefon nou, cum mut aplicația pe el?|Я купил новый телефон, как перенести на него приложение?
+APP-06|Am schimbat numărul de telefon și acum nu pot intra.|Я поменял номер телефона и теперь не могу войти.
+APP-07|Îmi scrie eroare când vreau să plătesc factura.|Мне пишет ошибку, когда я хочу оплатить счёт за услуги.
+APP-08|Unde în aplicație pot să văd toate plățile mele?|Где в приложении можно посмотреть все мои платежи?
+APP-09|Amprenta nu mai merge, îmi cere parola tot timpul.|Отпечаток пальца больше не работает, всё время просит пароль.
+APP-10|Vreau să schimb limba în aplicație, din rusă în română.|Хочу поменять язык в приложении, с русского на румынский.
+APP-11|Aplicația îmi arată un sold vechi, nu se actualizează deloc.|Приложение показывает старый баланс, вообще не обновляется.
+APP-12|Cum opresc notificările, că îmi vin la fiecare plată?|Как отключить уведомления, а то приходят на каждый платёж?
+APP-13|Mi-a blocat intrarea după trei încercări, cât trebuie să aștept?|Мне заблокировало вход после трёх попыток, сколько нужно ждать?
+APP-14|Scrie că nu este internet, dar la mine totul merge.|Пишет, что нет интернета, но у меня всё работает.
+APP-15|Pot să am același cont de utilizator pe două telefoane în același timp?|Можно иметь один и тот же аккаунт на двух телефонах одновременно?
+FRAUD-01|M-a sunat cineva, cică de la bancă, și mi-a cerut codul de pe card.|Мне кто-то позвонил, типа из банка, и попросил код с карты.
+FRAUD-02|Văd o plată de două mii de lei, dar nu sunt eu.|Вижу платёж на две тысячи лей, но это не я.
+FRAUD-03|Cineva mi-a scos banii de pe card noaptea, eu dormeam.|Кто-то снял у меня деньги с карты ночью, я спал.
+FRAUD-04|Mi-a venit un link că am câștigat un premiu, am apăsat și am scris datele cardului.|Мне пришла ссылка, что я выиграл приз, я нажал и ввёл данные карты.
+FRAUD-05|Pe scurt, m-au păcălit, le-am dat codul din SMS.|Короче, меня обманули, я дал им код из смс.
+FRAUD-06|Un om zice că e din serviciul de securitate și vrea să mut banii pe alt cont.|Человек говорит, что он из службы безопасности, и хочет, чтобы я перевёл деньги на другой счёт.
+FRAUD-07|Mi-au spart contul și cer bani de la toți prietenii.|Мне взломали аккаунт и просят деньги у всех друзей.
+FRAUD-08|Mi se iau bani pentru un abonament, dar eu nu m-am înscris nicăieri.|У меня списывают деньги за подписку, но я нигде не подписывался.
+FRAUD-09|Vând o haină pe un site și cumpărătorul îmi cere numărul cardului și codul din spate.|Продаю куртку на сайте, и покупатель просит номер карты и код на обороте.
+FRAUD-10|Sună în fiecare zi și zic că am un credit, dar eu n-am luat nimic.|Звонят каждый день и говорят, что у меня кредит, но я ничего не брал.
+FRAUD-11|Blocați tot urgent, cineva a intrat în aplicație în locul meu.|Заблокируйте всё срочно, кто-то вошёл в приложение вместо меня.
+FRAUD-12|Am plătit pentru un telefon pe internet și vânzătorul a dispărut.|Я заплатил за телефон в интернете, и продавец исчез.
+FRAUD-13|Mi-a venit un email parcă de la bancă, dar adresa e cam ciudată.|Мне пришло письмо вроде от банка, но адрес какой-то странный.
+FRAUD-14|Mi-au propus investiții cu profit mare, am trimis bani și acum nu răspund.|Мне предложили инвестиции с большой прибылью, я отправил деньги, и теперь не отвечают.
+FRAUD-15|Mama a spus cuiva codul PIN la telefon, ce facem acum?|Мама сказала кому-то пин-код по телефону, что теперь делать?
+ACCOUNT-01|Vreau să deschid un cont, ce documente trebuie?|Хочу открыть счёт, какие документы нужны?
+ACCOUNT-02|Vreau să închid contul, că nu-l mai folosesc.|Хочу закрыть счёт, я им больше не пользуюсь.
+ACCOUNT-03|Îmi trebuie un extras pe ultimele trei luni pentru ambasadă.|Мне нужна выписка за последние три месяца для посольства.
+ACCOUNT-04|Mi-am schimbat pașaportul, cum pot actualiza datele?|Я поменял паспорт, как обновить данные?
+ACCOUNT-05|M-am căsătorit și am alt nume de familie, ce trebuie să schimb la bancă?|Я вышла замуж, и у меня другая фамилия, что нужно поменять в банке?
+ACCOUNT-06|Cât costă deservirea contului pe lună?|Сколько стоит обслуживание счёта в месяц?
+ACCOUNT-07|Pot să deschid un cont în euro pentru salariu?|Можно открыть счёт в евро для зарплаты?
+ACCOUNT-08|Vreau să fac o procură pe numele mamei, ca să poată lua bani.|Хочу сделать доверенность на имя мамы, чтобы она могла снимать деньги.
+ACCOUNT-09|Am nevoie de o adeverință că am cont la voi, în engleză.|Мне нужна справка, что у меня есть у вас счёт, на английском.
+ACCOUNT-10|Vreau să deschid un depozit, ce dobândă dați pe un an?|Хочу открыть депозит, какой процент вы даёте на год?
+ACCOUNT-11|Mi s-a schimbat adresa, pot să o schimb online sau doar la bancă?|У меня поменялся адрес, можно изменить его онлайн или только в банке?
+ACCOUNT-12|De ce mi-ați luat un comision pentru cont luna asta?|Почему вы взяли с меня комиссию за счёт в этом месяце?
+ACCOUNT-13|Bunica are un cont vechi, cum aflăm dacă mai sunt bani pe el?|У бабушки есть старый счёт, как узнать, остались ли на нём деньги?
+ACCOUNT-14|Vreau să deschid un cont pentru firmă, ce trebuie pentru asta?|Хочу открыть счёт для фирмы, что для этого нужно?
+ACCOUNT-15|Termenul depozitului s-a terminat, banii se întorc automat pe card?|Срок депозита закончился, деньги автоматически вернутся на карту?
+HUMAN-01|Nu vreau să vorbesc cu un robot, faceți-mi legătura cu un om.|Не хочу говорить с роботом, соедините меня с человеком.
+HUMAN-02|Se poate un operator, vă rog?|Можно оператора, пожалуйста?
+HUMAN-03|Tu nu mă înțelegi, dă-mi un om normal.|Ты меня не понимаешь, дай мне нормального человека.
+HUMAN-04|Vreau să fac o plângere, cu cine pot să vorbesc?|Хочу подать жалобу, с кем можно поговорить?
+HUMAN-05|A treia oară deja sun și nimeni nu-mi rezolvă problema.|Уже третий раз звоню, и никто не решает мою проблему.
+HUMAN-06|Dați-mi pe cineva care vorbește rusește, vă rog.|Дайте мне кого-нибудь, кто говорит по-русски, пожалуйста.
+HUMAN-07|E o situație complicată, mai bine îi explic unui om.|Ситуация сложная, лучше я объясню человеку.
+HUMAN-08|Când mă sunați înapoi? Mi-ați promis încă de ieri.|Когда мне перезвонят? Вы обещали ещё вчера.
+NONE-01|Alo, e farmacia? Aveți ceva pentru tuse?|Алло, это аптека? У вас есть что-нибудь от кашля?
+NONE-02|Vreau să comand o pizza mare cu ciuperci.|Хочу заказать большую пиццу с грибами.
+NONE-03|Cum e vremea mâine la Chișinău?|Какая завтра погода в Кишинёве?
+NONE-04|Sun pentru anunț, mai vindeți bicicleta?|Звоню по объявлению, вы ещё продаёте велосипед?
+NONE-05|Vai, scuzați, am greșit numărul.|Ой, извините, я ошибся номером.
+NONE-06|La ce oră pleacă microbuzul spre Orhei?|Во сколько отправляется маршрутка в Оргеев?
+NONE-07|Vreau să mă înscriu la medic pe miercuri.|Хочу записаться к врачу на среду.
+NONE-08|Nu avem apă caldă de dimineață, când o dați?|У нас с утра нет горячей воды, когда дадите?
+NONE-09|Mi s-a stricat mașina de spălat, veniți s-o reparați?|У меня сломалась стиральная машина, приедете починить?
+NONE-10|Păi, am sunat și eu așa, să văd dacă merge.|Ну, я просто так позвонил, проверить, работает ли.
+LONG-01|Alo, bună ziua. Pe scurt, am o problemă. Am fost ieri la bancomat, am băgat cardul, am scris codul PIN și gata, ecranul s-a stins. Cardul a rămas înăuntru și nici bani nu mi-a dat. Eu întârzii la lucru, nu pot să stau acolo. Se poate să-l blocați acum și să fac unul nou?|Алло, добрый день. Короче, у меня проблема. Я вчера был у банкомата, вставил карту, ввёл пин-код, и всё, экран погас. Карта осталась внутри, и денег он мне не дал. Я на работу опаздываю, не могу там стоять. Можно её сейчас заблокировать и сделать новую?
+LONG-02|Bună ziua, vreau să întreb ceva despre credit. Am luat anul trecut treizeci de mii de lei și acum vreau să-l închid înainte de termen. Am auzit că poate fi un comision, e adevărat? Și încă ceva, dacă plătesc doar jumătate, rata se face mai mică sau termenul se micșorează?|Здравствуйте, хочу спросить кое-что про кредит. Я взял в прошлом году тридцать тысяч лей и теперь хочу закрыть его досрочно. Я слышал, что может быть комиссия, это правда? И ещё, если я заплачу только половину, взнос станет меньше или срок сократится?
+LONG-03|Bună ziua, e a treia zi deja de când aștept un transfer. Sora mea din Italia mi-a trimis trei sute de euro pe card. La ea scrie că totul a trecut, dar la mine nu este nimic. Numărul contului e corect, l-am verificat de două ori. Unde sunt banii aceștia și cât trebuie să mai aștept?|Добрый день, уже третий день жду перевод. Моя сестра из Италии отправила мне триста евро на карту. У неё написано, что всё прошло, а у меня ничего нет. Номер счёта правильный, я два раза проверил. Где эти деньги и сколько мне ещё ждать?
+LONG-04|Ascultați, nu știu ce ați făcut cu aplicația, dar după actualizare nu mai merge nimic. O deschid, pun parola și îmi scrie eroare. Am șters-o, am pus-o din nou, același lucru. Îmi trebuie urgent să plătesc grădinița, azi e ultima zi. Ce să fac?|Слушайте, не знаю, что вы сделали с приложением, но после обновления ничего не работает. Открываю, ввожу пароль, и пишет ошибку. Удалил его, поставил снова, то же самое. Мне срочно нужно оплатить садик, сегодня последний день. Что мне делать?
+LONG-05|Alo, ajutați-mă, vă rog! M-a sunat un om, zice că e de la bancă, și știa cum mă cheamă. Mi-a zis că cineva vrea să-mi ia banii și trebuie să-i spun codul din SMS. Eu m-am speriat și i-am spus. Acum văd că de pe card lipsesc patru mii de lei. Blocați tot, mai repede!|Алло, помогите, пожалуйста! Мне позвонил человек, говорит, я из банка, и он знал, как меня зовут. Сказал, что кто-то хочет забрать мои деньги и нужно назвать ему код из смс. Я испугалась и сказала. Теперь вижу, что с карты пропали четыре тысячи лей. Заблокируйте всё, быстрее!
+LONG-06|Bună ziua, îmi trebuie un extras de cont pentru ambasadă, că fac viză. Ei au zis că trebuie pe ultimele șase luni și cu ștampilă. Pot să-l iau din aplicație sau trebuie să vin la filială? Și cât costă asta?|Добрый день, мне нужна выписка со счёта для посольства, я делаю визу. Они сказали, что нужно за последние шесть месяцев и с печатью. Можно взять её в приложении или нужно прийти в отделение? И сколько это стоит?
+LONG-07|Ascultați, sun a patra oară deja săptămâna asta. De fiecare dată îmi spuneți să aștept și nimeni nu mă sună înapoi. Nu vreau să mai explic totul de la început unui robot. Dați-mi un om, vreau să fac o plângere. Serios, altfel închid contul și plec la altă bancă.|Послушайте, звоню уже четвёртый раз на этой неделе. Каждый раз вы говорите мне ждать, и никто не перезванивает. Не хочу опять объяснять всё сначала роботу. Дайте мне человека, хочу подать жалобу. Я серьёзно, иначе закрою счёт и уйду в другой банк.
