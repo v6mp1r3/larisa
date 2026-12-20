@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { IArrow, IMic, ISend, Mark } from '../components/Icons';
 import { CustomerHistory } from './CustomerHistory';
+import { UrgentBanner, useUrgentAlerts } from './urgentAlerts';
 import {
   buildTicketFromSyncEvent,
   claimOperatorTicket,
@@ -211,7 +212,7 @@ function getTicketSummary(ticket: OperatorTicket) {
             ? 'Gestionat automat de Larisa.'
           : `Escaladat (${ticket.confidence}% încredere).`,
     topics_discussed: [ticket.department],
-    key_points: clientMsgs.slice(-4).map((m, i) => `#${i + 1}: ${m.text}`),
+    key_points: [`Mesaje de la client: ${clientMsgs.length}`],
     extracted_facts: [],
     recommended_action: ticket.quickActionLabel,
     turn_count: clientMsgs.length,
@@ -306,6 +307,11 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
     return subscribeToOperatorWebSocket((payload) => {
       const sessionId = payload.session?.id ?? payload.message?.session_id;
       if (!sessionId) return;
+      if (payload.event === 'session_deleted') {
+        // The customer deleted this chat for good: it must disappear here too.
+        setTickets((prev) => prev.filter((t) => t.id !== sessionId));
+        return;
+      }
       void fetchSingleOperatorTicket(sessionId, confidenceThreshold).then((updated) => {
         if (!updated) return;
         setTickets((prev) => {
@@ -424,6 +430,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   }, [tickets]);
 
   const oldestWaitingMin = Math.max(0, ...waitingTickets.map((t) => t.createdAgoMin));
+  const alerts = useUrgentAlerts(waitingTickets, ticketsLoaded);
 
   const selectedTicket =
     tickets.find((t) => t.id === selectedTicketId) ?? tickets[0] ?? null;
@@ -483,7 +490,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
   const handleTakeNextClient = () => {
     const next = nextWaiting ?? larisaHelpTickets[0] ?? tickets.find((t) => t.status === 'active');
     if (next) {
-      openTicketInConversations(next.id, 'client', true);
+      openTicketInConversations(next.id, 'client', false); // a preview: taking over needs its own click
     } else {
       setActiveTab('conversations');
     }
@@ -515,33 +522,10 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
     );
   };
 
-  const handleQuickAction = (ticket: OperatorTicket) => {
-    if (ticket.quickActionDone) return;
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id !== ticket.id) return t;
-        return {
-          ...t,
-          quickActionDone: true,
-          status: t.status === 'waiting' || t.status === 'larisa_help' ? 'active' : t.status,
-          assignedOperator: t.assignedOperator ?? session.name,
-          messages: [
-            ...t.messages,
-            {
-              id: `sys-qa-${Date.now()}`,
-              sender: 'system',
-              text: ticket.quickActionResult,
-              time: currentTimeHHMM(),
-            },
-          ],
-        };
-      }),
-    );
-  };
-
   const handleSendReply = async (e: FormEvent) => {
     e.preventDefault();
     if (!selectedTicket || !replyDraft.trim() || sendingReply) return;
+    if (selectedTicket.status === 'waiting') return; // answering is only possible after taking the chat
 
     const text = replyDraft.trim();
     setReplyDraft('');
@@ -702,7 +686,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                     className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11.5px] font-bold ${
                       item.badgeTone === 'amber'
                         ? 'bg-[#FEF3C7] text-[#B45309]'
-                        : 'bg-[#FCE7EB] text-ruby'
+                        : 'urgent-badge bg-ruby text-white'
                     }`}
                   >
                     {item.badge}
@@ -767,6 +751,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
 
         <main className="flex-1 overflow-y-auto px-5 py-6 sm:px-8 lg:px-10 lg:py-9">
           <div className="mx-auto max-w-[1200px]">
+            <UrgentBanner waiting={waitingTickets} alerts={alerts} onTake={handleTakeNextClient} />
             {/* ============================================================
                 TAB 1: DASHBOARD (1:1 MATCH TO MOCKUP)
                ============================================================ */}
@@ -796,7 +781,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                       onClick={handleTakeNextClient}
                       className="inline-flex items-center gap-2 rounded-[10px] bg-ruby px-5 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(166,16,43,0.65)] transition hover:bg-[#8D0D25]"
                     >
-                      <span>Preia următorul client</span>
+                      <span>Deschide următorul client</span>
                       <IArrow size={16} />
                     </button>
                   </div>
@@ -924,13 +909,22 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                                 </p>
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => openTicketInConversations(ticket.id, 'client', true)}
-                              className="shrink-0 rounded-[10px] border border-ruby/65 px-4 py-1.5 text-[13px] font-semibold text-ruby transition hover:bg-ruby hover:text-white"
-                            >
-                              Preia
-                            </button>
+                            <div className="flex shrink-0 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openTicketInConversations(ticket.id, 'client', false)}
+                                className="rounded-[10px] border border-line px-3.5 py-1.5 text-[13px] font-semibold text-ink transition hover:bg-warm"
+                              >
+                                Vezi
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openTicketInConversations(ticket.id, 'client', true)}
+                                className="rounded-[10px] border border-ruby/65 px-4 py-1.5 text-[13px] font-semibold text-ruby transition hover:bg-ruby hover:text-white"
+                              >
+                                Preia
+                              </button>
+                            </div>
                           </div>
                         ))
                       )}
@@ -1009,6 +1003,35 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                     </div>
 
                     <div className="mt-4 divide-y divide-line">
+                      {/* Chats that need a person now come first, in red. Opening one is a preview only. */}
+                      {waitingTickets.slice(0, 3).map((item) => (
+                        <button
+                          key={`urgent-${item.id}`}
+                          type="button"
+                          onClick={() => openTicketInConversations(item.id, 'client', false)}
+                          className="-mx-2 mb-1 flex w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-[12px] border border-ruby/40 bg-[#FCE7EB] px-3 py-3 text-left transition hover:bg-[#F9D5DB]"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate text-[14.5px] font-semibold text-ink">
+                                {item.clientName}
+                              </span>
+                              <span className="urgent-badge rounded bg-ruby px-1.5 py-0.5 f-mono text-[10px] font-bold text-white">
+                                URGENT
+                              </span>
+                            </div>
+                            <div className="mt-1 truncate text-[12.5px] text-ruby">
+                              Cere un operator · {item.timeLabel}
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-[12.5px] font-semibold text-ruby">Vezi →</span>
+                        </button>
+                      ))}
+                      {waitingTickets.length > 3 && (
+                        <div className="py-2 text-center text-[12.5px] font-semibold text-ruby">
+                          și încă {waitingTickets.length - 3} în așteptare
+                        </div>
+                      )}
                       {recentAiTickets.map((item) => (
                         <button
                           key={item.id}
@@ -1060,7 +1083,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                       onClick={handleTakeNextClient}
                       className="inline-flex items-center gap-2 rounded-[10px] bg-ruby px-4 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#8D0D25]"
                     >
-                      <span>Preia următorul client</span>
+                      <span>Deschide următorul client</span>
                       <IArrow size={15} />
                     </button>
                   )}
@@ -1075,7 +1098,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                     waitingTickets.map((ticket) => (
                       <div
                         key={ticket.id}
-                        className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-line bg-white p-5 shadow-[0_8px_24px_-18px_rgba(11,11,13,0.1)]"
+                        className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border-2 border-ruby bg-[#FDF1F3] p-5 shadow-[0_8px_24px_-18px_rgba(166,16,43,0.45)]"
                       >
                         <div className="flex min-w-0 items-start gap-3.5">
                           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F3F1EE] text-[13px] font-bold text-[#374151]">
@@ -1106,13 +1129,22 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => openTicketInConversations(ticket.id, 'client', true)}
-                          className="rounded-[10px] bg-ruby px-4 py-2 text-[13.5px] font-semibold text-white transition hover:bg-[#8D0D25]"
-                        >
-                          Preia conversația
-                        </button>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openTicketInConversations(ticket.id, 'client', false)}
+                            className="rounded-[10px] border border-ruby/65 bg-white px-4 py-2 text-[13.5px] font-semibold text-ruby transition hover:bg-[#FDF1F3]"
+                          >
+                            Vezi conversația
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openTicketInConversations(ticket.id, 'client', true)}
+                            className="rounded-[10px] bg-ruby px-4 py-2 text-[13.5px] font-semibold text-white transition hover:bg-[#8D0D25]"
+                          >
+                            Preia conversația
+                          </button>
+                        </div>
                       </div>
                     ))
                   )}
@@ -1263,9 +1295,11 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                               type="button"
                               onClick={() => setSelectedTicketId(t.id)}
                               className={`w-full rounded-[12px] border p-3 text-left transition ${
-                                selected
-                                  ? 'border-ruby/50 bg-[#FDF1F3]'
-                                  : 'border-transparent hover:bg-warm'
+                                t.status === 'waiting'
+                                  ? `border-ruby bg-[#FCE7EB] ${selected ? 'ring-2 ring-ruby/40' : 'hover:bg-[#F9D5DB]'}`
+                                  : selected
+                                    ? 'border-ruby/50 bg-[#FDF1F3]'
+                                    : 'border-transparent hover:bg-warm'
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -1426,7 +1460,27 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                       </div>
 
                       {/* Dual-Mode Composer */}
-                      <form onSubmit={(e) => void handleSendReply(e)} className="border-t border-line p-3.5">
+                      {selectedTicket.status === 'waiting' && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ruby/25 bg-[#FDF1F3] px-4 py-3">
+                          <span className="text-[13px] font-medium text-ruby">
+                            Previzualizare: conversația nu este preluată. Preia-o ca să poți scrie clientului.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openTicketInConversations(selectedTicket.id, 'client', true)}
+                            className="rounded-[10px] bg-ruby px-4 py-2 text-[13px] font-bold text-white transition hover:bg-[#8D0D25]"
+                          >
+                            Preia conversația
+                          </button>
+                        </div>
+                      )}
+                      <form
+                        onSubmit={(e) => void handleSendReply(e)}
+                        className={`border-t border-line p-3.5 ${
+                          selectedTicket.status === 'waiting' ? 'pointer-events-none opacity-45' : ''
+                        }`}
+                        aria-disabled={selectedTicket.status === 'waiting'}
+                      >
                         <div className="mb-2.5 flex items-center gap-2">
                           <button
                             type="button"
@@ -1456,6 +1510,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                           <input
                             type="text"
                             value={replyDraft}
+                            disabled={selectedTicket.status === 'waiting'}
                             onChange={(e) => setReplyDraft(e.target.value)}
                             placeholder={
                               replyMode === 'client'
@@ -1466,7 +1521,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                           />
                           <button
                             type="submit"
-                            disabled={!replyDraft.trim() || sendingReply}
+                            disabled={!replyDraft.trim() || sendingReply || selectedTicket.status === 'waiting'}
                             className="inline-flex h-[42px] items-center gap-1.5 rounded-[10px] bg-ruby px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#8D0D25] disabled:opacity-45"
                           >
                             <span>{replyMode === 'client' ? 'Trimite clientului' : 'Răspunde lui Larisa'}</span>
@@ -1492,90 +1547,55 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                           : { text: 'Automat · Live', cls: 'bg-[#EEF2FF] text-[#3730A3]' };
                     return (
                     <aside className="flex max-h-[620px] flex-col gap-3 overflow-y-auto rounded-[16px] border border-line bg-white p-5">
-                      {/* Live Structured Conversation Summary for Operator Takeover */}
-                      <div className="rounded-[12px] border border-ruby/20 bg-[#FDF8F9] p-3.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-ruby">
-                            Rezumat conversație · Live
-                          </span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${riskBadge.cls}`}>
-                            {riskBadge.text}
-                          </span>
+                      {/* Conversation summary: the situation, where it stands, the key points */}
+                      <div className="rounded-[12px] border border-ruby/20 bg-[#FDF8F9] p-4">
+                        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-ruby">
+                          Rezumat conversație
                         </div>
 
-                        <p className="mt-1.5 text-[13px] font-semibold leading-snug text-ink">
+                        <p className="mt-2 text-[14.5px] font-semibold leading-snug text-ink">
                           {liveSummary.headline}
                         </p>
-                        <p className="mt-1 text-[11.5px] text-muted">
-                          {liveSummary.status_note}
-                        </p>
+
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${riskBadge.cls}`}>
+                            {riskBadge.text}
+                          </span>
+                          <span className="text-[12.5px] text-muted">{liveSummary.status_note}</span>
+                        </div>
 
                         {liveSummary.key_points.length > 0 && (
-                          <div className="mt-2.5 border-t border-line/70 pt-2">
-                            <div className="text-[10px] font-bold uppercase tracking-[0.09em] text-muted">
-                              Puncte cheie ({liveSummary.turn_count} {liveSummary.turn_count === 1 ? 'mesaj' : 'mesaje'})
+                          <div className="mt-3.5 border-t border-line/70 pt-3">
+                            <div className="text-[11px] font-bold uppercase tracking-[0.09em] text-muted">
+                              Puncte cheie
                             </div>
-                            <ul className="mt-1 space-y-1 text-[11.5px] leading-snug text-ink">
-                              {liveSummary.key_points.map((pt, idx) => (
-                                <li key={idx} className="flex gap-1.5">
-                                  <span className="text-ruby">•</span>
-                                  <span>{pt}</span>
-                                </li>
-                              ))}
+                            <ul className="mt-2 space-y-2 text-[13px] leading-snug text-ink">
+                              {liveSummary.key_points.map((pt, idx) => {
+                                const cut = pt.indexOf(': ');
+                                const label = cut > 0 ? pt.slice(0, cut) : '';
+                                const value = cut > 0 ? pt.slice(cut + 2) : pt;
+                                return (
+                                  <li key={idx} className="flex gap-2">
+                                    <span className="mt-[1px] text-ruby">•</span>
+                                    <span>
+                                      {label && <span className="font-semibold">{label}: </span>}
+                                      {value}
+                                    </span>
+                                  </li>
+                                );
+                              })}
                             </ul>
                           </div>
                         )}
 
-                        {(liveSummary.extracted_facts.length > 0 || liveSummary.topics_discussed.length > 1) && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {liveSummary.topics_discussed.map((topic) => (
-                              <span
-                                key={topic}
-                                className="rounded bg-white px-1.5 py-0.5 f-mono text-[10px] font-semibold text-ruby ring-1 ring-ruby/20"
-                              >
-                                {topic}
-                              </span>
-                            ))}
-                            {liveSummary.extracted_facts.map((fact) => (
-                              <span
-                                key={fact}
-                                className="rounded bg-white px-1.5 py-0.5 text-[10.5px] font-medium text-ink ring-1 ring-line"
-                              >
-                                {fact}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="mt-2.5 rounded-lg bg-white px-2.5 py-2 text-[11.5px] leading-snug text-ink ring-1 ring-line">
+                        <div className="mt-3.5 rounded-lg bg-white px-3 py-2.5 text-[12.5px] leading-snug text-ink ring-1 ring-line">
                           <span className="font-bold text-ruby">Recomandare: </span>
                           {liveSummary.recommended_action}
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between border-b border-line pb-2.5 pt-1">
+                      <div className="border-b border-line pb-2.5 pt-1">
                         <h3 className="f-head text-[15px] font-bold text-ink">Inspecție AI</h3>
-                        <span className="f-mono text-[11.5px] font-medium text-muted">
-                          {selectedTicket.latencyMs} ms
-                        </span>
-                      </div>
-
-                      <div>
-                        <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted">
-                          STT Brut (RO+RU)
-                        </div>
-                        <div className="mt-1 rounded-[10px] border border-line bg-warm/70 p-2.5 f-mono text-[12px] leading-relaxed text-ink">
-                          „{selectedTicket.rawTranscript}”
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted">
-                          Normalizare RO Literară
-                        </div>
-                        <div className="mt-1 rounded-[10px] border border-line bg-white p-2.5 text-[12.5px] leading-relaxed text-ink">
-                          {selectedTicket.normalizedText}
-                        </div>
                       </div>
 
                       <div className="rounded-[12px] border border-line bg-warm/50 p-3">
@@ -1607,30 +1627,6 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                             style={{ width: `${selectedTicket.confidence}%` }}
                           />
                         </div>
-                        <div className="mt-2 flex items-center justify-between text-[11.5px] text-muted">
-                          <span>Departament: {selectedTicket.department}</span>
-                          <span>Procesare locală</span>
-                        </div>
-                      </div>
-
-                      <div className="mt-auto border-t border-line pt-4">
-                        <div className="mb-2 text-[10.5px] font-bold uppercase tracking-[0.1em] text-muted">
-                          Acțiune rapidă
-                        </div>
-                        <button
-                          type="button"
-                          disabled={selectedTicket.quickActionDone}
-                          onClick={() => handleQuickAction(selectedTicket)}
-                          className={`w-full rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition ${
-                            selectedTicket.quickActionDone
-                              ? 'bg-[#F3F1EE] text-muted cursor-default'
-                              : 'bg-ruby text-white hover:bg-[#8D0D25]'
-                          }`}
-                        >
-                          {selectedTicket.quickActionDone
-                            ? 'Acțiune executată ✓'
-                            : selectedTicket.quickActionLabel}
-                        </button>
                       </div>
                     </aside>
                     );

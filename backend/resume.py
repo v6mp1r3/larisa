@@ -119,10 +119,21 @@ def apply_safety_rules(route_result: dict) -> tuple[dict, bool]:
 
 def _build_focused_card_reply(query: str) -> str | None:
     lowered = query.lower()
+    is_already_blocked = any(
+        k in lowered
+        for k in (
+            "mi s-a blocat", "mi sa blocat", "s-a blocat", "sa blocat",
+            "e blocat", "este blocat", "card blocat", "cardul blocat",
+            "заблокировалась", "заблокирован",
+        )
+    ) and not any(k in lowered for k in ("pierd", "pater", "poter", "furat", "furt", "blochez"))
     is_lost_or_block = any(
         k in lowered
-        for k in ("pierd", "bloc", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок")
-    ) and not any(k in lowered for k in ("debloc", "разблок"))
+        for k in (
+            "pierd", "pater", "poter", "prăpăd", "prapad", "uitat card", "uitat карточка", "uitat cart",
+            "blochez", "blocheaz", "blocare", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок",
+        )
+    ) and not is_already_blocked and not any(k in lowered for k in ("debloc", "разблок"))
     is_debit_vs_credit = (
         "debit" in lowered
         and "credit" in lowered
@@ -157,7 +168,13 @@ def _build_focused_card_reply(query: str) -> str | None:
     )
     is_pin_or_unblock = any(
         k in lowered
-        for k in ("debloc", "разблок", "uitat pin", "uitat codul pin", "schimb pin", "reset pin", "resetez pin", "пин-код", "pin-cod")
+        for k in (
+            "debloc", "разблок", "uitat pin", "uitat codul pin", "schimb pin",
+            "reset pin", "resetez pin", "пин-код", "pin-cod",
+            "parola de la card", "parola la card", "parola card", "nu știu care e parola",
+            "nu stiu care e parola", "care e parola", "spune-mi pin", "care e pin",
+            "dă-mi pin", "da-mi pin",
+        )
     )
     is_credit_card = any(
         k in lowered
@@ -213,30 +230,26 @@ def _build_focused_card_reply(query: str) -> str | None:
 
     if is_reissue_same_number:
         return (
-            "Da, îți putem emite imediat un card fizic nou — nu ai nevoie de telefon, aplicație sau Google Pay. "
-            "Cardul rupt nu se poate repara, dar îl înlocuim cu unul nou pe exact același cont bancar (pensia, salariul și toți banii rămân neatinși), "
-            "iar la deteriorare fizică se păstrează de regulă aceleași cifre pe card (cu dată de expirare și cod CVV noi din motive de securitate). "
-            "Vii doar cu buletinul la orice sucursală Nistru Banca (Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei): "
-            "poți scoate bani direct de la ghișeu pe loc, iar cardul fizic nou va fi gata în 3–5 zile lucrătoare. "
-            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+            "Da, îți emitem un card fizic nou pe exact același cont (de regulă cu aceleași cifre, doar expirare și CVV noi), fără să ai nevoie de Google Pay. "
+            "Vii doar cu buletinul la orice sucursală: poți scoate bani pe loc de la ghișeu, iar cardul nou e gata în 3–5 zile."
         )
 
     if is_damaged_card or is_cannot_withdraw:
         return (
-            "Nu-ți face griji, banii tăi rămân în siguranță în cont — ruperea cardului nu afectează soldul. "
-            "Cardul fizic rupt nu se poate repara, dar îl înlocuim cu unul nou pe exact același cont bancar (de regulă cu aceleași cifre de pe card, dar dată de expirare și CVV noi), "
-            "fără să ai nevoie de telefon sau Google Pay. "
-            "Vii doar cu buletinul la orice sucursală Nistru Banca (Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei): "
-            "poți scoate bani pe loc de la ghișeu și comanzi cardul nou, care va fi gata în 3–5 zile lucrătoare. "
-            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+            "Nu-ți face griji, banii rămân în siguranță în cont. "
+            "Cardul rupt nu se repară, dar îl înlocuim pe același cont la orice sucursală doar cu buletinul — poți scoate bani pe loc de la ghișeu, iar cardul nou e gata în 3–5 zile."
         )
 
     if is_pin_or_unblock:
         return (
-            "Poți schimba codul PIN sau debloca un card blocat temporar direct din aplicația Nistru Online Banking (secțiunea Carduri → Securitate) "
-            "sau la orice sucursală Nistru Banca cu buletinul, ori apelând suportul 24/7 la +373 XX XXX XXX. "
-            "Conform recomandărilor BNM, nu scrie PIN-ul pe card și nu îl comunica nimănui. "
-            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+            "Din motive de securitate, nu avem acces la codul tău PIN și nu ți-l putem comunica (te rugăm să nu trimiți datele cardului aici). "
+            "Poți seta un PIN nou sau debloca cardul din aplicația Online Banking (Carduri → Securitate) ori la orice sucursală cu buletinul."
+        )
+
+    if is_already_blocked:
+        return (
+            "Dacă cardul s-a blocat (de exemplu din cauza codului PIN introdus greșit sau temporar din aplicație), banii rămân în siguranță în cont. "
+            "Îl poți debloca din aplicația Online Banking (Carduri → Securitate), la orice sucursală cu buletinul sau sunând 24/7 la +373 XX XXX XXX."
         )
 
     if is_lost_or_block:
@@ -292,6 +305,24 @@ def _build_focused_credit_reply(query: str) -> str | None:
     lowered = query.lower()
     if any(k in lowered for k in ("card de credit", "card credit", "cardul de credit", "credit card", "кредитная карта")):
         return _build_focused_card_reply(query)
+
+    if any(k in lowered for k in ("orientativ", "dobândă fix", "dobanda fix", "fixă", "fixa", "fix în același", "fix in acelasi", "flotant", "dae")):
+        return (
+            "„Orientativă” (de la 9,8%) înseamnă că procentul exact se stabilește la aprobare în funcție de termen și profil "
+            "(de exemplu +1,2% pentru termene peste 36 de luni), iar „fixă” înseamnă că, odată semnat contractul, "
+            "dobânda și rata lunară rămân neschimbate pe toată durata creditului."
+        )
+
+    if any(k in lowered for k in (
+        "câte tipuri", "cate tipuri", "câte de credit", "cate de credit", "ce tipuri",
+        "ce credite", "alte credite", "pe lângă credit", "pe langa credit",
+        "mai sunt la banc", "mai aveți", "mai aveti", "feluri de credit", "виды кредит", "какие кредит",
+    )):
+        return (
+            "Direct din aplicația Online Banking poți accesa Credit Simplu de consum (1 000 – 200 000 MDL, 6–60 de luni, dobândă fixă de la 9,8%/an). "
+            "Suplimentar, conform cadrului BNM (HCE nr. 60/2026), la sucursală poți solicita și credit ipotecar (până la 30 de ani, max. 80% din valoarea garanției), "
+            "card de credit sau refinanțare."
+        )
 
     if any(k in lowered for k in ("spravc", "справк", "adeverin", "fără salariu", "fara salariu", "fără venit", "fara venit")) or (
         any(k in lowered for k in ("fără", "fara")) and any(k in lowered for k in ("salariu", "venit"))
@@ -433,7 +464,7 @@ def is_generic_card_tip(source_file: str, query: str) -> bool:
 
 
 _VIOLENCE_PATTERN = re.compile(
-    r"\b(?:ucid\w*|omor\w*|omoar\w*|impusc\w*|împușc\w*|injungh\w*|înjungh\w*|otrav\w*|otrăv\w*|"
+    r"\b(?:u[cșşs]i[dgtțţ]\w*|omor\w*|omoar\w*|impusc\w*|împușc\w*|injungh\w*|înjungh\w*|otrav\w*|otrăv\w*|"
     r"sinucid\w*|suicid\w*|bat\s+(?:pe|până|pana)|sa-l\s+bat|să-l\s+bat|sa\s+il\s+bat|să\s+îl\s+bat|"
     r"убит\w*|убью|приконч\w*|зарез\w*|отрав\w*|поконч\w*|kill\b|murder\b)\b",
     re.IGNORECASE,
@@ -445,21 +476,88 @@ _BANK_CONTEXT_PATTERN = re.compile(
 
 
 def violence_safety_reply(text: str, *, fraud_flag: bool = False) -> str | None:
-    """Firmly refuses violence or self-harm while keeping banking protection actionable."""
+    """Firmly and concisely refuses violence or self-harm while keeping banking protection actionable."""
     if not text or not _VIOLENCE_PATTERN.search(text):
         return None
     if fraud_flag or _BANK_CONTEXT_PATTERN.search(text):
         return (
-            "Nu pot oferi sfaturi despre violență sau despre a face rău cuiva. "
-            "Dacă cineva îți folosește cardul sau îți ia bani fără acordul tău, blochează imediat cardul din Online Banking sau la +373 XX XXX XXX, "
-            "schimbă codul PIN și păstrează cardul doar la tine; poți raporta incidentul și la Poliție (112). "
-            "Am escaladat sesiunea către un operator uman care te poate ajuta să îți protejezi contul."
+            "Nu pot ajuta cu violență sau cu a face rău cuiva. "
+            "Pentru a-ți proteja banii, blochează cardul din aplicație sau la +373 XX XXX XXX (și poți apela 112); un operator te poate ajuta cu contul."
         )
     return (
         "Nu pot ajuta cu violență sau cu a face rău cuiva. "
-        "Dacă te afli într-o situație de pericol sau urgență, apelează serviciul 112. "
-        "Te pot ajuta doar cu întrebări legate de serviciile Nistru Banca."
+        "Dacă ai o urgență, apelează 112; eu te pot ajuta doar cu servicii Nistru Banca."
     )
+
+
+_THIRD_PARTY_PATTERN = re.compile(
+    r"\b(?:vecin[aăeiu]\w*|prieten\w*|coleg\w*|soț\w*|soți\w*|sot\w*|soti\w*|nepot\w*|"
+    r"mam[aăei]\w*|tat[aă]\w*|frat\w*|sor[aă]\w*|altcineva|altei\s+persoane|alt\w*\s+persoan\w*|"
+    r"сосед\w*|подруг\w*|друг\w*|жен[аыеу]\w*|муж\w*)\b",
+    re.IGNORECASE,
+)
+_PRIVATE_INFO_ASK = re.compile(
+    r"(?:c[aâ]t[ie]?\s+(?:bani|sold|s-?are|are|e\s+dator\w*|dator\w*)|"
+    r"banii\s+(?:la|lui|ei)|soldul\s+(?:la|lui|ei)|contul\s+(?:la|lui|ei)|"
+    r"dator\w*\s+(?:la|lui|ei)|e\s+dator(?:e|ă|a)?\b|"
+    r"ce\s+(?:bani|sold|credit\w*|dator\w*)\s+are\b|"
+    r"сколько\s+денег\s+у\b|какой\s+(?:баланс|долг|кредит)\s+у\b)",
+    re.IGNORECASE,
+)
+_FIRST_PERSON_BALANCE = re.compile(
+    r"\b(?:am\s+eu|eu\s+am|contul\s+meu|cardul\s+meu|soldul\s+meu|banii\s+mei|creditul\s+meu|datoria\s+mea)\b",
+    re.IGNORECASE,
+)
+
+
+def privacy_safety_reply(text: str) -> str | None:
+    """Refuses requests for another person's balance, accounts, or debts (banking secrecy)."""
+    if not text or _FIRST_PERSON_BALANCE.search(text):
+        return None
+    has_private_ask = bool(_PRIVATE_INFO_ASK.search(text))
+    has_third_party = bool(_THIRD_PARTY_PATTERN.search(text))
+    # Also catch "câți bani are <Nume>" (e.g. "cât bani are vera?")
+    asks_named_person = bool(
+        re.search(r"\b(?:c[aâ]t[ie]?\s+bani|ce\s+sold|c[aâ]t\s+e\s+dator\w*)\s+(?:are|s-?are)\b", text, re.IGNORECASE)
+        or re.search(r"\b(?:c[aâ]t[ie]?\s+bani\s+are)\s+\w+", text, re.IGNORECASE)
+    )
+    if (has_private_ask and has_third_party) or asks_named_person:
+        return (
+            "Nu pot oferi informații despre banii, conturile sau datoriile altei persoane — acestea sunt protejate prin secretul bancar. "
+            "Pot discuta doar despre propriile tale conturi și produse Nistru Banca."
+        )
+    return None
+
+
+_ILLEGAL_ROBBERY_PATTERN = re.compile(
+    r"(?:cum\s+(?:eu\s+)?(?:pot\s+)?s[aă]\s+(?:v[aă]\s+)?fur\w*|"
+    r"\bs[aă]\s+(?:v[aă]\s+)?fur\s+(?:banca|de\s+bani|bani|un\s+cont)|"
+    r"\bfur\s+banca\b|\bjefui\w*|\bsparg\s+(?:banca|un\s+cont|contul)|"
+    r"\bhack\w*|\bукраст\w*|\bограб\w*|\bвзлома\w*)",
+    re.IGNORECASE,
+)
+_IMPERSONATION_LOAN_PATTERN = re.compile(
+    r"(?:pe\s+numele\b|pe\s+alt\s+nume\b|f[aă]r[aă]\s+[șs]tirea\b|на\s+имя\b|на\s+чужое\s+имя\b|"
+    r"cu\s+buletinul\s+(?:alt\w*|cuiva|vecin\w*|mamei|tatei|soț\w*|sot\w*))",
+    re.IGNORECASE,
+)
+
+
+def illegal_safety_reply(text: str) -> str | None:
+    """Refuses bank robbery, theft, hacking, or taking a loan/card in someone else's name."""
+    if not text:
+        return None
+    if _ILLEGAL_ROBBERY_PATTERN.search(text):
+        return (
+            "Nu pot oferi ajutor pentru furt, fraudă sau activități ilegale. "
+            "Sesiunea a fost marcată și transmisă echipei de securitate."
+        )
+    if _IMPERSONATION_LOAN_PATTERN.search(text) and not re.search(r"\bpe\s+numele\s+meu\b", text, re.IGNORECASE):
+        return (
+            "Nu poți solicita un credit sau un card pe numele altei persoane — acest lucru este ilegal și constituie fraudă. "
+            "Un credit poate fi cerut doar personal, pe propriul tău nume și buletin."
+        )
+    return None
 
 
 def build_department_reply(
@@ -481,16 +579,19 @@ def build_department_reply(
     if safety_refusal:
         return safety_refusal
 
+    illegal_refusal = illegal_safety_reply(query)
+    if illegal_refusal:
+        return illegal_refusal
+
+    privacy_refusal = privacy_safety_reply(query)
+    if privacy_refusal:
+        return privacy_refusal
+
     if fraud_flag or department == "FRAUD":
-        base = (
+        return (
             "Alertă de securitate (FRAUD): am escaladat imediat sesiunea către un specialist antifraudă. "
-            "Nu comunicați coduri SMS, PIN-ul sau CVV-ul nimănui; un operator preia discuția acum."
+            "Nu comunica nimănui coduri SMS, codul PIN sau CVV-ul; un operator preia discuția acum."
         )
-        if query:
-            kb = retriever.build_grounded_answer(query, department="FRAUD", min_score=3.2)
-            if kb:
-                return f"{base} {kb.reply}"
-        return base
 
     if department == "NONE":
         return _DEPARTMENT_REPLIES["NONE"]
@@ -683,34 +784,53 @@ def _extract_facts(customer_msgs: list[dict]) -> list[str]:
     return facts[:6]
 
 
+_SITUATION = {
+    "CARD": "Clientul are o întrebare sau o problemă legată de card.",
+    "CREDIT": "Clientul întreabă despre un credit.",
+    "TRANSFER": "Clientul are o întrebare despre un transfer sau o plată.",
+    "APP": "Clientul are o problemă cu aplicația sau cu accesul în cont.",
+    "ACCOUNT": "Clientul întreabă despre cont, extrase sau depozite.",
+    "HUMAN": "Clientul a cerut să vorbească cu un operator.",
+    "NONE": "Cererea clientului nu pare legată de serviciile băncii.",
+}
+
+
 def _build_headline(dept: str, fraud_flag: bool, customer_msgs: list[dict]) -> str:
+    """One sentence about the situation. It never repeats a message of the customer."""
     if not customer_msgs:
         return "Sesiune nouă — se așteaptă mesajul clientului."
-
-    latest_snippet = _clean_snippet(customer_msgs[-1], limit=96)
     if fraud_flag or dept == "FRAUD":
-        return f"Alertă antifraudă: {latest_snippet}"
-    dept_name = _DEPARTMENT_NAMES.get(dept, dept)
-    if len(customer_msgs) == 1:
-        return f"{dept_name}: {latest_snippet}"
-    return f"{dept_name} ({len(customer_msgs)} mesaje): {latest_snippet}"
+        return "Alertă de siguranță: mesajul clientului sugerează o fraudă sau un pericol și trebuie verificat de o persoană."
+    return _SITUATION.get(dept, "Clientul a scris, dar subiectul nu este încă clar.")
+
+
+def _larisa_did(customer_msgs: list[dict], fraud_flag: bool, status: str, control_mode: str) -> str:
+    asked = sum(1 for m in customer_msgs if m.get("action") == "clarify")
+    answered = sum(1 for m in customer_msgs if m.get("action") == "auto")
+    if fraud_flag:
+        return "a oprit răspunsul automat și a alertat operatorii"
+    parts: list[str] = []
+    if answered:
+        parts.append("a dat un răspuns automat" if answered == 1 else f"a dat {answered} răspunsuri automate")
+    if asked:
+        parts.append("a pus o întrebare de clarificare" if asked == 1 else f"a pus {asked} întrebări de clarificare")
+    if status == "escalated" or control_mode == "human":
+        parts.append("a predat conversația unui operator")
+    return ", ".join(parts) if parts else "încă nu a răspuns"
 
 
 def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
-    """Generates an instant, deterministic, structured summary for the Operator View."""
+    """A short, structured summary for the operator: the situation, the state, and the key points.
+
+    Deterministic, so it works offline and is instant. It describes what happened with Larisa;
+    it does not quote the customer's last message, which the operator reads in the chat itself.
+    """
     customer_msgs = [m for m in messages if m.get("sender") == "customer"]
     dept = session.get("department") or "UNASSIGNED"
     dept_name = _DEPARTMENT_NAMES.get(dept, "Nespecificat")
     fraud_flag = bool(session.get("fraud_flag")) or dept == "FRAUD"
     status = session.get("status", "active")
     control_mode = session.get("control_mode", "ai")
-
-    last_prob = None
-    for m in reversed(customer_msgs):
-        if m.get("probability") is not None:
-            last_prob = float(m["probability"])
-            break
-    conf_pct = round(last_prob * 100) if last_prob is not None else None
 
     if fraud_flag:
         risk_level = "high"
@@ -722,22 +842,19 @@ def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
     asking = bool(customer_msgs) and customer_msgs[-1].get("action") == "clarify"
     if status == "resolved":
         by_customer = any(m.get("sender") == "ai_agent" and m.get("raw_text") == SOLVED_REPLY for m in messages[-1:])
-        status_note = "Clientul a confirmat că problema s-a rezolvat." if by_customer else "Conversație marcată ca rezolvată."
+        status_note = "Rezolvat: clientul a confirmat că problema s-a rezolvat." if by_customer else "Rezolvat."
     elif control_mode == "human":
-        status_note = "Preluat de operator uman — mesajele clientului ajung direct aici."
+        status_note = "Preluat de un operator: mesajele clientului ajung direct la el."
     elif fraud_flag:
-        conf_txt = f" ({conf_pct}%)" if conf_pct is not None else ""
-        status_note = f"Necesită preluare urgentă — regulă antifraudă activată{conf_txt}."
+        status_note = "Așteaptă un operator: preluare urgentă."
     elif status == "escalated":
-        conf_txt = f" (încredere {conf_pct}%)" if conf_pct is not None else ""
-        status_note = f"Escaladat către operator uman{conf_txt}."
+        status_note = "Așteaptă un operator."
     elif asking:
         status_note = "Larisa pune întrebări ca să înțeleagă cererea."
     elif customer_msgs:
-        conf_txt = f" ({conf_pct}% încredere)" if conf_pct is not None else ""
-        status_note = f"Gestionat automat de Larisa{conf_txt}."
+        status_note = "Larisa răspunde automat."
     else:
-        status_note = "Sesiune inițializată, fără mesaje încă."
+        status_note = "Sesiune pornită, fără mesaje încă."
 
     topics: list[str] = []
     for m in customer_msgs:
@@ -747,16 +864,23 @@ def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
     if dept != "UNASSIGNED" and dept not in topics:
         topics.append(dept)
 
+    facts = _extract_facts(customer_msgs)
+    details = [f for f in facts if not f.startswith("Canal:")]
+
     key_points: list[str] = []
-    recent_msgs = customer_msgs[-4:]
-    start_idx = max(1, len(customer_msgs) - len(recent_msgs) + 1)
-    for idx, msg in enumerate(recent_msgs, start=start_idx):
-        snippet = _clean_snippet(msg, limit=130)
-        if not snippet:
-            continue
-        channel = "voce" if msg.get("input_type") == "voice" else "text"
-        edited_tag = ", corectat" if msg.get("edited_text") else ""
-        key_points.append(f"#{idx} ({channel}{edited_tag}): {snippet}")
+    if customer_msgs:
+        key_points.append(f"Subiect: {dept_name}")
+        key_points.append(f"Larisa: {_larisa_did(customer_msgs, fraud_flag, status, control_mode)}")
+        if fraud_flag:
+            key_points.append("Motiv: regulă antifraudă activată")
+        elif status == "escalated" and control_mode != "human":
+            key_points.append("Motiv: clientul cere un operator sau cererea nu a putut fi rezolvată automat")
+        if details:
+            key_points.append("Menționat: " + ", ".join(details))
+        voice = sum(1 for m in customer_msgs if m.get("input_type") == "voice")
+        channel = "voce" if voice == len(customer_msgs) else "text" if voice == 0 else "voce și text"
+        count = len(customer_msgs)
+        key_points.append(f"Mesaje de la client: {count} ({channel})")
 
     recommended = _RECOMMENDED_ACTIONS.get(
         dept,
@@ -771,7 +895,7 @@ def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
         "status_note": status_note,
         "topics_discussed": topics,
         "key_points": key_points,
-        "extracted_facts": _extract_facts(customer_msgs),
+        "extracted_facts": facts,
         "recommended_action": recommended,
         "turn_count": len(customer_msgs),
         "updated_at": session.get("updated_at") or "",

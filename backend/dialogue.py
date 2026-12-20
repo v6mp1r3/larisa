@@ -19,7 +19,9 @@ from backend.resume import (
     SOLVED_REPLY,
     build_department_reply,
     focused_reply,
+    illegal_safety_reply,
     is_generic_card_tip,
+    privacy_safety_reply,
     violence_safety_reply,
 )
 
@@ -229,6 +231,14 @@ def next_step(text: str, full: str, route_result: dict, fraud_flag: bool, histor
         needs_op = bool(re.search(r"card|carocic|cartoc|карт|bani|cont|pin|деньг", f"{text} {full}", re.IGNORECASE))
         return Step("person" if needs_op else "answer", refusal, "human" if needs_op else "auto")
 
+    illegal_refusal = illegal_safety_reply(f"{text} {full}")
+    if illegal_refusal:
+        return Step("fraud", illegal_refusal, "human")
+
+    privacy_refusal = privacy_safety_reply(f"{text} {full}")
+    if privacy_refusal:
+        return Step("answer", privacy_refusal, "auto")
+
     last_reply = next((m["raw_text"] for m in reversed(history) if m["sender"] == "ai_agent"), "")
     mine = set(words(text))
     if last_reply:
@@ -270,7 +280,7 @@ def next_step(text: str, full: str, route_result: dict, fraud_flag: bool, histor
         return Step("person", COMING, "human")
 
     unsure_before = sum(not topic_only(said(m)) for m in asked)
-    if last_reply.endswith(HELPED) and mine & _NO:
+    if last_reply.endswith(HELPED) and mine & _NO and len(words(text)) <= 4:
         return Step("ask", "Îmi pare rău. Spune-mi ce nu a mers și căutăm altă soluție.", "clarify", [PERSON])
     if unsure_before >= MAX_UNSURE_QUESTIONS:
         return Step("person", HANDOVER, "human")

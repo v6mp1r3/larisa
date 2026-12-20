@@ -340,6 +340,23 @@ def refresh_topic(session_id: str) -> None:
         conn.execute("UPDATE sessions SET topic = ? WHERE id = ?", (topic, session_id))
 
 
+def rebuild_summaries() -> int:
+    """Writes every saved summary again in the current format. Safe to run on every start."""
+    with _connect() as conn:
+        rows = conn.execute("SELECT * FROM sessions").fetchall()
+    for row in rows:
+        session = _row_to_session(row)
+        msgs = get_messages(session["id"])
+        summary = build_conversation_summary(session, msgs)
+        live = build_live_resume(session, msgs)
+        with _connect() as conn:
+            conn.execute(
+                "UPDATE sessions SET summary_json = ?, live_resume = ? WHERE id = ?",
+                (json.dumps(summary, ensure_ascii=False), live, session["id"]),
+            )
+    return len(rows)
+
+
 def backfill_topics() -> int:
     """Gives chats that were saved before topics existed their short topic. Safe to run on every start."""
     with _connect() as conn:
@@ -364,6 +381,13 @@ def attach_customer(session_id: str, customer: dict) -> None:
             "UPDATE sessions SET customer_id = ?, customer_alias = ? WHERE id = ? AND customer_id IS NULL",
             (customer["id"], customer["name"], session_id),
         )
+
+
+def delete_session(session_id: str) -> bool:
+    """Deletes a chat for good: its messages and its audit trail go with it (foreign keys cascade)."""
+    with _connect() as conn:
+        cur = conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+        return cur.rowcount > 0
 
 
 def session_owner(session_id: str) -> str | None:
