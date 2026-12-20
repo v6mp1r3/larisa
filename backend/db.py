@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterator
 
-from backend.resume import build_live_resume
+from backend.resume import build_conversation_summary, build_live_resume
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 # Separate files, so numbers invented in practice mode never show up next to real ones.
@@ -57,6 +57,7 @@ def init_db() -> None:
                 department TEXT,
                 fraud_flag INTEGER NOT NULL DEFAULT 0,
                 live_resume TEXT NOT NULL DEFAULT '',
+                summary_json TEXT,
                 is_seeded INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
@@ -102,10 +103,16 @@ def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_audit_session ON audit_events(session_id, created_at);
             """
         )
+        # Safe migration for existing SQLite files created before summary_json existed.
+        cols = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)").fetchall()}
+        if "summary_json" not in cols:
+            conn.execute("ALTER TABLE sessions ADD COLUMN summary_json TEXT;")
 
 
 def _row_to_session(row: sqlite3.Row) -> dict:
-    return {
+    summary_raw = row["summary_json"] if "summary_json" in row.keys() else None
+    summary = json.loads(summary_raw) if summary_raw else None
+    session = {
         "id": row["id"],
         "customer_alias": row["customer_alias"],
         "status": row["status"],
@@ -113,10 +120,12 @@ def _row_to_session(row: sqlite3.Row) -> dict:
         "department": row["department"],
         "fraud_flag": bool(row["fraud_flag"]),
         "live_resume": row["live_resume"],
+        "conversation_summary": summary,
         "is_seeded": bool(row["is_seeded"]),
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
+    return session
 
 
 def _row_to_message(row: sqlite3.Row) -> dict:
@@ -192,18 +201,23 @@ def create_session(customer_alias: str | None = None, is_seeded: bool = False) -
         "control_mode": "ai",
         "department": None,
         "fraud_flag": False,
-        "live_resume": "[AUTO] UNASSIGNED | Mode: AI | Turns: 0\nWaiting for customer message.",
+        "live_resume": "",
+        "conversation_summary": None,
         "is_seeded": is_seeded,
         "created_at": now,
         "updated_at": now,
     }
+    summary = build_conversation_summary(session, [])
+    session["conversation_summary"] = summary
+    session["live_resume"] = build_live_resume(session, [])
+
     with _connect() as conn:
         conn.execute(
             """
             INSERT INTO sessions (
                 id, customer_alias, status, control_mode, department,
-                fraud_flag, live_resume, is_seeded, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                fraud_flag, live_resume, summary_json, is_seeded, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 session["id"],
@@ -213,6 +227,7 @@ def create_session(customer_alias: str | None = None, is_seeded: bool = False) -
                 session["department"],
                 0,
                 session["live_resume"],
+                json.dumps(summary, ensure_ascii=False),
                 1 if is_seeded else 0,
                 now,
                 now,
@@ -224,7 +239,12 @@ def create_session(customer_alias: str | None = None, is_seeded: bool = False) -
 def get_session(session_id: str) -> dict | None:
     with _connect() as conn:
         row = conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
-    return _row_to_session(row) if row else None
+    if not row:
+        return None
+    session = _row_to_session(row)
+    if session["conversation_summary"] is None:
+        session["conversation_summary"] = build_conversation_summary(session, get_messages(session_id))
+    return session
 
 
 def list_sessions() -> list[dict]:
@@ -238,7 +258,11 @@ def list_sessions() -> list[dict]:
                 updated_at DESC
             """
         ).fetchall()
-    return [_row_to_session(r) for r in rows]
+    sessions = [_row_to_session(r) for r in rows]
+    for s in sessions:
+        if s["conversation_summary"] is None:
+            s["conversation_summary"] = build_conversation_summary(s, get_messages(s["id"]))
+    return sessions
 
 
 def get_messages(session_id: str) -> list[dict]:
@@ -375,6 +399,8 @@ def update_session_state(
         "updated_at": utc_now(),
     }
     msgs = get_messages(session_id)
+    summary = build_conversation_summary(updated, msgs)
+    updated["conversation_summary"] = summary
     updated["live_resume"] = build_live_resume(updated, msgs)
 
     with _connect() as conn:
@@ -382,7 +408,7 @@ def update_session_state(
             """
             UPDATE sessions
             SET status = ?, control_mode = ?, department = ?,
-                fraud_flag = ?, live_resume = ?, updated_at = ?
+                fraud_flag = ?, live_resume = ?, summary_json = ?, updated_at = ?
             WHERE id = ?
             """,
             (
@@ -391,6 +417,7 @@ def update_session_state(
                 updated["department"],
                 1 if updated["fraud_flag"] else 0,
                 updated["live_resume"],
+                json.dumps(summary, ensure_ascii=False),
                 updated["updated_at"],
                 session_id,
             ),

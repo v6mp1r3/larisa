@@ -171,6 +171,38 @@ function currentTimeHHMM(): string {
   return new Date().toLocaleTimeString('ro-MD', { hour: '2-digit', minute: '2-digit' });
 }
 
+function getTicketSummary(ticket: OperatorTicket) {
+  if (ticket.conversationSummary) {
+    return ticket.conversationSummary;
+  }
+  const clientMsgs = ticket.messages.filter((m) => m.sender === 'client');
+  const risk_level =
+    ticket.fraudFlag || ticket.department === 'FRAUD'
+      ? ('high' as const)
+      : ticket.status === 'waiting' || ticket.status === 'larisa_help'
+        ? ('medium' as const)
+        : ('normal' as const);
+  return {
+    headline: ticket.summary,
+    department: ticket.department,
+    department_name:
+      DEPARTMENTS.find((d) => d.code === ticket.department)?.name ?? ticket.department,
+    risk_level,
+    status_note:
+      ticket.status === 'resolved'
+        ? 'Conversație marcată ca rezolvată.'
+        : ticket.status === 'active'
+          ? 'Preluat de operator uman.'
+          : `Escaladat (${ticket.confidence}% încredere).`,
+    topics_discussed: [ticket.department],
+    key_points: clientMsgs.slice(-4).map((m, i) => `#${i + 1}: ${m.text}`),
+    extracted_facts: [],
+    recommended_action: ticket.quickActionLabel,
+    turn_count: clientMsgs.length,
+    updated_at: ticket.updatedAt ?? '',
+  };
+}
+
 function statusMeta(status: TicketStatus): { label: string; badgeClass: string } {
   switch (status) {
     case 'waiting':
@@ -987,6 +1019,11 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                             <p className="mt-1 f-mono text-[12px] text-muted">
                               RO literară: {ticket.normalizedText}
                             </p>
+                            {ticket.conversationSummary && (
+                              <p className="mt-1.5 text-[12.5px] font-medium text-[#374151]">
+                                Rezumat: {ticket.conversationSummary.status_note}
+                              </p>
+                            )}
                           </div>
                         </div>
 
@@ -1362,11 +1399,80 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                     </div>
                   )}
 
-                  {/* Right AI Telemetry & Quick Action Panel */}
-                  {selectedTicket && (
-                    <aside className="flex flex-col gap-3 rounded-[16px] border border-line bg-white p-5">
-                      <div className="flex items-center justify-between border-b border-line pb-3">
-                        <h3 className="f-head text-[16px] font-bold text-ink">Inspecție AI</h3>
+                  {/* Right Live Summary, AI Telemetry & Quick Action Panel */}
+                  {selectedTicket && (() => {
+                    const liveSummary = getTicketSummary(selectedTicket);
+                    const riskBadge =
+                      liveSummary.risk_level === 'high'
+                        ? { text: 'Risc ridicat · Fraudă', cls: 'bg-[#FCE7EB] text-ruby' }
+                        : liveSummary.risk_level === 'medium'
+                          ? { text: 'Necesită operator', cls: 'bg-[#FEF3C7] text-[#B45309]' }
+                          : { text: 'Automat · Live', cls: 'bg-[#EEF2FF] text-[#3730A3]' };
+                    return (
+                    <aside className="flex max-h-[620px] flex-col gap-3 overflow-y-auto rounded-[16px] border border-line bg-white p-5">
+                      {/* Live Structured Conversation Summary for Operator Takeover */}
+                      <div className="rounded-[12px] border border-ruby/20 bg-[#FDF8F9] p-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-ruby">
+                            Rezumat conversație · Live
+                          </span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${riskBadge.cls}`}>
+                            {riskBadge.text}
+                          </span>
+                        </div>
+
+                        <p className="mt-1.5 text-[13px] font-semibold leading-snug text-ink">
+                          {liveSummary.headline}
+                        </p>
+                        <p className="mt-1 text-[11.5px] text-muted">
+                          {liveSummary.status_note}
+                        </p>
+
+                        {liveSummary.key_points.length > 0 && (
+                          <div className="mt-2.5 border-t border-line/70 pt-2">
+                            <div className="text-[10px] font-bold uppercase tracking-[0.09em] text-muted">
+                              Puncte cheie ({liveSummary.turn_count} {liveSummary.turn_count === 1 ? 'mesaj' : 'mesaje'})
+                            </div>
+                            <ul className="mt-1 space-y-1 text-[11.5px] leading-snug text-ink">
+                              {liveSummary.key_points.map((pt, idx) => (
+                                <li key={idx} className="flex gap-1.5">
+                                  <span className="text-ruby">•</span>
+                                  <span>{pt}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {(liveSummary.extracted_facts.length > 0 || liveSummary.topics_discussed.length > 1) && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {liveSummary.topics_discussed.map((topic) => (
+                              <span
+                                key={topic}
+                                className="rounded bg-white px-1.5 py-0.5 f-mono text-[10px] font-semibold text-ruby ring-1 ring-ruby/20"
+                              >
+                                {topic}
+                              </span>
+                            ))}
+                            {liveSummary.extracted_facts.map((fact) => (
+                              <span
+                                key={fact}
+                                className="rounded bg-white px-1.5 py-0.5 text-[10.5px] font-medium text-ink ring-1 ring-line"
+                              >
+                                {fact}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="mt-2.5 rounded-lg bg-white px-2.5 py-2 text-[11.5px] leading-snug text-ink ring-1 ring-line">
+                          <span className="font-bold text-ruby">Recomandare: </span>
+                          {liveSummary.recommended_action}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between border-b border-line pb-2.5 pt-1">
+                        <h3 className="f-head text-[15px] font-bold text-ink">Inspecție AI</h3>
                         <span className="f-mono text-[11.5px] font-medium text-muted">
                           {selectedTicket.latencyMs} ms
                         </span>
@@ -1445,7 +1551,8 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                         </button>
                       </div>
                     </aside>
-                  )}
+                    );
+                  })()}
                 </div>
               </div>
             )}
