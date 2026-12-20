@@ -56,7 +56,9 @@ def main():
     p.add_argument("--checks", type=int, default=8)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--resume", action="store_true", help="continue from the saved model; it is replaced only by a better one")
     a = p.parse_args()
+    from safetensors import safe_open
     from safetensors.torch import save_file
     from transformers import AutoTokenizer
 
@@ -70,6 +72,10 @@ def main():
         layer = re.search(r"encoder\.layer\.(\d+)\.", name)
         q.requires_grad = bool(layer) and int(layer[1]) >= a.from_layer
     learn = {n: q for n, q in body.named_parameters() if q.requires_grad} | {f"head.{n}": q for n, q in head.named_parameters()}
+    if a.resume:
+        with safe_open(FILE, "pt") as f, torch.no_grad():
+            for n, q in learn.items():
+                q.copy_(f.get_tensor(n).float().to(device))
     in_body = [q for n, q in learn.items() if not n.startswith("head.")]
     optimizer = torch.optim.AdamW([{"params": in_body, "lr": a.lr}, {"params": head.parameters(), "lr": a.lr * 20}], weight_decay=.01)
     rates = [g["lr"] for g in optimizer.param_groups]
@@ -130,6 +136,9 @@ def main():
             best = (held, {n: q.detach().to("cpu", copy=True) for n, q in learn.items()}, step)
         print(f"{(time.time() - start) / 60:4.0f} min, {step} steps, {shown} examples, loss {np.mean(seen[-20:]):.3f} | never trained on: {text} | distance {held:.4f}", flush=True)
 
+    if a.resume:
+        seen.append(float("nan"))
+        keep()
     for batch in batches():
         done = (time.time() - start) / 60 / a.minutes
         if done >= 1:
@@ -160,7 +169,9 @@ def main():
     sure, same = np.array([float(r.max()) for r, _ in bank]), np.array([int(r.argmax()) == int(w.argmax()) for r, w in bank])
     limit = next((float(t) for t in np.unique(sure) if (~same[sure >= t]).mean() <= .02), 1.01)
     print(f"best after {best[2]} of {step} steps, {(time.time() - start) / 60:.0f} min | {text} | distance {held:.4f}, temperature {temperature}, bank sure from {limit:.2f}", flush=True)
-    if not a.dry_run:
+    if a.resume and best[2] == 0:
+        print("no improvement: the saved model stays")
+    elif not a.dry_run:
         ours = {n: (q.half() if not n.startswith("head.") else q).contiguous() for n, q in best[1].items()}
         about = {"base": BASES[a.base], "temperature": temperature, "bank_limit": limit, "cleanup": cleanup_version(), "trained": time.strftime("%Y-%m-%d"),
                  "examples": shown, "held_places": examples.held_places, "teachers": "Qwen3.6-27B (bank departments), Claude Haiku 5.5 (other questions)"}

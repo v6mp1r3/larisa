@@ -494,6 +494,171 @@
    "milliseconds": 274
   }
  },
+ "larisa-decider-2": {
+  "bank_mixed": {
+   "right": 104,
+   "n": 115,
+   "range": [
+    0.8368062165713755,
+    0.9457480405237829
+   ],
+   "brier": 0.15747193000820106,
+   "log_loss": 0.32718645090699233,
+   "sure": 88,
+   "sure_but_wrong": 3,
+   "automatic": [
+    100,
+    5
+   ],
+   "milliseconds": 65,
+   "fraud": [
+    14,
+    16
+   ],
+   "false_alarms": 3,
+   "fraud_with_our_rule": [
+    15,
+    4
+   ],
+   "fraud_order": 0.9873737373737373,
+   "chance_if_equal_to_ours": 0.34375
+  },
+  "bank_ro": {
+   "right": 102,
+   "n": 115,
+   "range": [
+    0.8161594465142678,
+    0.9327365629638946
+   ],
+   "brier": 0.17857327500638834,
+   "log_loss": 0.37478262446342986,
+   "sure": 87,
+   "sure_but_wrong": 1,
+   "automatic": [
+    95,
+    4
+   ],
+   "milliseconds": 68,
+   "fraud": [
+    12,
+    16
+   ],
+   "false_alarms": 2,
+   "fraud_with_our_rule": [
+    13,
+    5
+   ],
+   "fraud_order": 0.9842171717171717,
+   "chance_if_equal_to_ours": 0.34375
+  },
+  "bank_ru": {
+   "right": 104,
+   "n": 115,
+   "range": [
+    0.8368062165713755,
+    0.9457480405237829
+   ],
+   "brier": 0.11352814027219521,
+   "log_loss": 0.2198373593748693,
+   "sure": 89,
+   "sure_but_wrong": 0,
+   "automatic": [
+    105,
+    5
+   ],
+   "milliseconds": 65,
+   "fraud": [
+    15,
+    16
+   ],
+   "false_alarms": 3,
+   "fraud_with_our_rule": [
+    16,
+    4
+   ],
+   "fraud_order": 0.9955808080808081,
+   "chance_if_equal_to_ours": 0.2890625
+  },
+  "bank_real": {
+   "right": 24,
+   "n": 40,
+   "range": [
+    0.44595619827393507,
+    0.7365188938759865
+   ],
+   "brier": 0.508378407284963,
+   "log_loss": 1.0485091219126352,
+   "sure": 14,
+   "sure_but_wrong": 1,
+   "automatic": [
+    9,
+    0
+   ],
+   "milliseconds": 65,
+   "fraud": [
+    7,
+    8
+   ],
+   "false_alarms": 8,
+   "fraud_with_our_rule": [
+    7,
+    9
+   ],
+   "fraud_order": 0.87890625,
+   "chance_if_equal_to_ours": 0.14599609375
+  },
+  "town": {
+   "right": 48,
+   "n": 64,
+   "range": [
+    0.6318349082561627,
+    0.8398520802582591
+   ],
+   "brier": 0.32539782035095755,
+   "log_loss": 0.6086617504200447,
+   "sure": 24,
+   "sure_but_wrong": 0,
+   "automatic": [
+    31,
+    1
+   ],
+   "milliseconds": 46
+  },
+  "massive_ro": {
+   "right": 97,
+   "n": 150,
+   "range": [
+    0.5673798898960487,
+    0.7186285759545403
+   ],
+   "brier": 0.5104116313870065,
+   "log_loss": 1.389305235701297,
+   "sure": 23,
+   "sure_but_wrong": 0,
+   "automatic": [
+    35,
+    1
+   ],
+   "milliseconds": 83
+  },
+  "banking77_en": {
+   "right": 120,
+   "n": 154,
+   "range": [
+    0.7073616257914898,
+    0.8374884010708836
+   ],
+   "brier": 0.33956993002544134,
+   "log_loss": 0.9104435852174066,
+   "sure": 37,
+   "sure_but_wrong": 0,
+   "automatic": [
+    92,
+    4
+   ],
+   "milliseconds": 110
+  }
+ },
  "larisa-decider": {
   "bank_mixed": {
    "right": 104,
@@ -1007,6 +1172,40 @@
     1
    ],
    "milliseconds": 3092
+  },
+  "massive_ro": {
+   "right": 126,
+   "n": 150,
+   "range": [
+    0.7729589426564779,
+    0.8900606827244333
+   ],
+   "brier": 0.24150061489957161,
+   "log_loss": 0.7955282834741633,
+   "sure": 115,
+   "sure_but_wrong": 8,
+   "automatic": [
+    108,
+    5
+   ],
+   "milliseconds": 6235
+  },
+  "banking77_en": {
+   "right": 124,
+   "n": 154,
+   "range": [
+    0.7355351350275087,
+    0.8599986152639228
+   ],
+   "brier": 0.2980617469817472,
+   "log_loss": 0.9258490188676428,
+   "sure": 115,
+   "sure_but_wrong": 9,
+   "automatic": [
+    103,
+    5
+   ],
+   "milliseconds": 7512
   }
  }
 }
