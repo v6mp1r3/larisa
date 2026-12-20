@@ -484,6 +484,10 @@ export function mapBackendSessionToTicket(
     status = 'active';
   } else if (detail.fraud_flag) {
     status = 'waiting';
+  } else if (detail.status === 'escalated' && lastCust?.action === 'human') {
+    // The customer asked for a person, or Larisa handed the chat over: a person must answer now,
+    // however sure or unsure the model was about the topic.
+    status = 'waiting';
   } else if (detail.status === 'escalated' && confPct < confidenceThreshold) {
     status = 'larisa_help';
   } else if (detail.status === 'escalated' || lastCust?.action === 'human') {

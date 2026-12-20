@@ -18,6 +18,7 @@ import { PRODUCTS } from './data/products';
 import { OperatorPortal } from './operator/OperatorPortal';
 import {
   connectCustomerSocket,
+  deleteCustomerChat,
   editMessageTranscript,
   getCustomer,
   LARISA_CONFIG,
@@ -311,6 +312,18 @@ function PublicBankSite() {
     });
   };
 
+  const handleDeleteChat = async (id: string) => {
+    await deleteCustomerChat(id); // throws on failure, so the list keeps the chat
+    // Deleting the chat that is open leaves an empty window, so start a fresh one.
+    if (id === sessionId) {
+      resetCustomerSession();
+      seenOperatorMsgIds.current.clear();
+      setSessionId(null);
+      setHumanMode(false);
+      setMessages([WELCOME]);
+    }
+  };
+
   const handleOpenChat = async (id: string) => {
     if (busyRef.current) return;
     try {
@@ -388,6 +401,7 @@ function PublicBankSite() {
         onNewChat={handleNewChat}
         signedIn={customer !== null}
         onOpenChat={handleOpenChat}
+        onDeleteChat={handleDeleteChat}
       />
       {customer && profileOpen && (
         <ProfileModal

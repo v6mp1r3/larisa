@@ -428,6 +428,15 @@ export async function listCustomerChats(): Promise<ChatListItem[]> {
   return (await res.json()) as ChatListItem[];
 }
 
+/** Deletes one of the customer's chats for good. Operators lose it too. */
+export async function deleteCustomerChat(sessionId: string): Promise<void> {
+  const res = await fetch(apiUrl(`/api/customer/chats/${sessionId}`), {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!res.ok) throw new LarisaApiError(await readErrorDetail(res), res.status);
+}
+
 /** Reopens one of the customer's chats and makes it the chat that new messages go to. */
 export async function openCustomerChat(sessionId: string): Promise<BackendSessionDetail> {
   const res = await fetch(apiUrl(`/api/customer/chats/${sessionId}/open`), {

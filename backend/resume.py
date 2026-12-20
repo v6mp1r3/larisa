@@ -649,34 +649,53 @@ def _extract_facts(customer_msgs: list[dict]) -> list[str]:
     return facts[:6]
 
 
+_SITUATION = {
+    "CARD": "Clientul are o întrebare sau o problemă legată de card.",
+    "CREDIT": "Clientul întreabă despre un credit.",
+    "TRANSFER": "Clientul are o întrebare despre un transfer sau o plată.",
+    "APP": "Clientul are o problemă cu aplicația sau cu accesul în cont.",
+    "ACCOUNT": "Clientul întreabă despre cont, extrase sau depozite.",
+    "HUMAN": "Clientul a cerut să vorbească cu un operator.",
+    "NONE": "Cererea clientului nu pare legată de serviciile băncii.",
+}
+
+
 def _build_headline(dept: str, fraud_flag: bool, customer_msgs: list[dict]) -> str:
+    """One sentence about the situation. It never repeats a message of the customer."""
     if not customer_msgs:
         return "Sesiune nouă — se așteaptă mesajul clientului."
-
-    latest_snippet = _clean_snippet(customer_msgs[-1], limit=96)
     if fraud_flag or dept == "FRAUD":
-        return f"Alertă antifraudă: {latest_snippet}"
-    dept_name = _DEPARTMENT_NAMES.get(dept, dept)
-    if len(customer_msgs) == 1:
-        return f"{dept_name}: {latest_snippet}"
-    return f"{dept_name} ({len(customer_msgs)} mesaje): {latest_snippet}"
+        return "Alertă de siguranță: mesajul clientului sugerează o fraudă sau un pericol și trebuie verificat de o persoană."
+    return _SITUATION.get(dept, "Clientul a scris, dar subiectul nu este încă clar.")
+
+
+def _larisa_did(customer_msgs: list[dict], fraud_flag: bool, status: str, control_mode: str) -> str:
+    asked = sum(1 for m in customer_msgs if m.get("action") == "clarify")
+    answered = sum(1 for m in customer_msgs if m.get("action") == "auto")
+    if fraud_flag:
+        return "a oprit răspunsul automat și a alertat operatorii"
+    parts: list[str] = []
+    if answered:
+        parts.append("a dat un răspuns automat" if answered == 1 else f"a dat {answered} răspunsuri automate")
+    if asked:
+        parts.append("a pus o întrebare de clarificare" if asked == 1 else f"a pus {asked} întrebări de clarificare")
+    if status == "escalated" or control_mode == "human":
+        parts.append("a predat conversația unui operator")
+    return ", ".join(parts) if parts else "încă nu a răspuns"
 
 
 def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
-    """Generates an instant, deterministic, structured summary for the Operator View."""
+    """A short, structured summary for the operator: the situation, the state, and the key points.
+
+    Deterministic, so it works offline and is instant. It describes what happened with Larisa;
+    it does not quote the customer's last message, which the operator reads in the chat itself.
+    """
     customer_msgs = [m for m in messages if m.get("sender") == "customer"]
     dept = session.get("department") or "UNASSIGNED"
     dept_name = _DEPARTMENT_NAMES.get(dept, "Nespecificat")
     fraud_flag = bool(session.get("fraud_flag")) or dept == "FRAUD"
     status = session.get("status", "active")
     control_mode = session.get("control_mode", "ai")
-
-    last_prob = None
-    for m in reversed(customer_msgs):
-        if m.get("probability") is not None:
-            last_prob = float(m["probability"])
-            break
-    conf_pct = round(last_prob * 100) if last_prob is not None else None
 
     if fraud_flag:
         risk_level = "high"
@@ -688,22 +707,19 @@ def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
     asking = bool(customer_msgs) and customer_msgs[-1].get("action") == "clarify"
     if status == "resolved":
         by_customer = any(m.get("sender") == "ai_agent" and m.get("raw_text") == SOLVED_REPLY for m in messages[-1:])
-        status_note = "Clientul a confirmat că problema s-a rezolvat." if by_customer else "Conversație marcată ca rezolvată."
+        status_note = "Rezolvat: clientul a confirmat că problema s-a rezolvat." if by_customer else "Rezolvat."
     elif control_mode == "human":
-        status_note = "Preluat de operator uman — mesajele clientului ajung direct aici."
+        status_note = "Preluat de un operator: mesajele clientului ajung direct la el."
     elif fraud_flag:
-        conf_txt = f" ({conf_pct}%)" if conf_pct is not None else ""
-        status_note = f"Necesită preluare urgentă — regulă antifraudă activată{conf_txt}."
+        status_note = "Așteaptă un operator: preluare urgentă."
     elif status == "escalated":
-        conf_txt = f" (încredere {conf_pct}%)" if conf_pct is not None else ""
-        status_note = f"Escaladat către operator uman{conf_txt}."
+        status_note = "Așteaptă un operator."
     elif asking:
         status_note = "Larisa pune întrebări ca să înțeleagă cererea."
     elif customer_msgs:
-        conf_txt = f" ({conf_pct}% încredere)" if conf_pct is not None else ""
-        status_note = f"Gestionat automat de Larisa{conf_txt}."
+        status_note = "Larisa răspunde automat."
     else:
-        status_note = "Sesiune inițializată, fără mesaje încă."
+        status_note = "Sesiune pornită, fără mesaje încă."
 
     topics: list[str] = []
     for m in customer_msgs:
@@ -713,16 +729,23 @@ def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
     if dept != "UNASSIGNED" and dept not in topics:
         topics.append(dept)
 
+    facts = _extract_facts(customer_msgs)
+    details = [f for f in facts if not f.startswith("Canal:")]
+
     key_points: list[str] = []
-    recent_msgs = customer_msgs[-4:]
-    start_idx = max(1, len(customer_msgs) - len(recent_msgs) + 1)
-    for idx, msg in enumerate(recent_msgs, start=start_idx):
-        snippet = _clean_snippet(msg, limit=130)
-        if not snippet:
-            continue
-        channel = "voce" if msg.get("input_type") == "voice" else "text"
-        edited_tag = ", corectat" if msg.get("edited_text") else ""
-        key_points.append(f"#{idx} ({channel}{edited_tag}): {snippet}")
+    if customer_msgs:
+        key_points.append(f"Subiect: {dept_name}")
+        key_points.append(f"Larisa: {_larisa_did(customer_msgs, fraud_flag, status, control_mode)}")
+        if fraud_flag:
+            key_points.append("Motiv: regulă antifraudă activată")
+        elif status == "escalated" and control_mode != "human":
+            key_points.append("Motiv: clientul cere un operator sau cererea nu a putut fi rezolvată automat")
+        if details:
+            key_points.append("Menționat: " + ", ".join(details))
+        voice = sum(1 for m in customer_msgs if m.get("input_type") == "voice")
+        channel = "voce" if voice == len(customer_msgs) else "text" if voice == 0 else "voce și text"
+        count = len(customer_msgs)
+        key_points.append(f"Mesaje de la client: {count} ({channel})")
 
     recommended = _RECOMMENDED_ACTIONS.get(
         dept,
@@ -737,7 +760,7 @@ def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
         "status_note": status_note,
         "topics_discussed": topics,
         "key_points": key_points,
-        "extracted_facts": _extract_facts(customer_msgs),
+        "extracted_facts": facts,
         "recommended_action": recommended,
         "turn_count": len(customer_msgs),
         "updated_at": session.get("updated_at") or "",
