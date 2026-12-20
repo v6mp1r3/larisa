@@ -5,6 +5,10 @@ from __future__ import annotations
 import io
 import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import threading
 import wave
 from pathlib import Path
@@ -19,17 +23,36 @@ _lock = threading.Lock()
 _voices: dict[str, object] = {}
 
 
+def _has_macos_romanian_say() -> bool:
+    return sys.platform == "darwin" and shutil.which("say") is not None
+
+
+def _has_piper_installed() -> bool:
+    try:
+        import piper_tts  # noqa: F401
+        return True
+    except ImportError:
+        try:
+            import piper  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+
 def list_available_voices() -> list[dict[str, str]]:
     available: list[dict[str, str]] = []
-    for entry in VOICE_CATALOG:
-        if (TTS_MODELS_DIR / entry["file"]).is_file():
-            available.append({"id": entry["id"], "label": entry["label"], "note": entry["note"]})
+    if _has_piper_installed():
+        for entry in VOICE_CATALOG:
+            if (TTS_MODELS_DIR / entry["file"]).is_file():
+                available.append({"id": entry["id"], "label": entry["label"], "note": entry["note"]})
+    if not available and _has_macos_romanian_say():
+        available.append({"id": "ioana", "label": "Ioana", "note": "macOS · Română local"})
     return available
 
 
 def is_tts_available() -> bool:
     env = os.getenv("LARISA_TTS_MODEL")
-    if env and Path(env).is_file():
+    if env and Path(env).is_file() and _has_piper_installed():
         return True
     return len(list_available_voices()) > 0
 
@@ -130,32 +153,72 @@ def prepare_romanian_speech_text(text: str) -> str:
     return s
 
 
+def _synthesize_macos_romanian_wav(spoken: str) -> bytes:
+    """Offline macOS fallback using the built-in Romanian female voice 'Ioana'."""
+    fd, tmp_path = tempfile.mkstemp(prefix="larisa_tts_", suffix=".wav")
+    os.close(fd)
+    try:
+        cmd = [
+            "say",
+            "-v",
+            "Ioana",
+            "-r",
+            "185",
+            "-o",
+            tmp_path,
+            "--data-format=LEI16@22050",
+            spoken,
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+        if res.returncode != 0:
+            raise RuntimeError(f"macOS say failed: {res.stderr.strip()}")
+        return Path(tmp_path).read_bytes()
+    finally:
+        if os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
 def warm_up_tts() -> None:
-    """Preload the local Romanian Piper ONNX voice on server startup."""
-    if is_tts_available():
-        try:
-            _get_voice("raluca")
-        except Exception:
-            pass
+    """Preload the local Romanian Piper ONNX voice on server startup (if installed)."""
+    if not _has_piper_installed():
+        return
+    try:
+        _get_voice("raluca")
+    except Exception:
+        pass
 
 
 def synthesize_romanian_wav(text: str, voice_id: str | None = None) -> bytes:
     spoken = prepare_romanian_speech_text(text)
     if not spoken:
         raise ValueError("Empty text for TTS.")
-    voice = _get_voice(voice_id)
-    syn_config = None
-    try:
-        from piper.config import SynthesisConfig
-
-        syn_config = SynthesisConfig(length_scale=0.92)
-    except Exception:
+    if _has_piper_installed():
+        try:
+            voice = _get_voice(voice_id)
+        except RuntimeError:
+            if _has_macos_romanian_say():
+                return _synthesize_macos_romanian_wav(spoken)
+            raise
         syn_config = None
-    buf = io.BytesIO()
-    with _lock:
-        with wave.open(buf, "wb") as wf:
-            if syn_config is not None:
-                voice.synthesize_wav(spoken, wf, syn_config=syn_config)
-            else:
-                voice.synthesize_wav(spoken, wf)
-    return buf.getvalue()
+        try:
+            from piper.config import SynthesisConfig
+
+            syn_config = SynthesisConfig(length_scale=0.92)
+        except Exception:
+            syn_config = None
+        buf = io.BytesIO()
+        with _lock:
+            with wave.open(buf, "wb") as wf:
+                if syn_config is not None:
+                    voice.synthesize_wav(spoken, wf, syn_config=syn_config)
+                else:
+                    voice.synthesize_wav(spoken, wf)
+        return buf.getvalue()
+
+    if _has_macos_romanian_say():
+        return _synthesize_macos_romanian_wav(spoken)
+
+    raise RuntimeError(f"No local Romanian TTS engine available (install piper-tts + model in {TTS_MODELS_DIR}).")
