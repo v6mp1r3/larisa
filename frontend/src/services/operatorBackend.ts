@@ -12,6 +12,7 @@ import {
   operatorTakeover,
   type BackendMessage,
   type BackendSessionDetail,
+  type ConversationSummary,
   type LarisaSyncEvent,
   type OperatorWsPayload,
 } from './larisaBackend';
@@ -67,6 +68,7 @@ export interface OperatorTicket {
   liveFromPublicSite?: boolean;
   isBackendSession?: boolean;
   fraudFlag?: boolean;
+  conversationSummary?: ConversationSummary;
   messages: TicketMessage[];
 }
 
@@ -523,6 +525,7 @@ export function mapBackendSessionToTicket(
     liveFromPublicSite: !detail.is_seeded,
     isBackendSession: true,
     fraudFlag: detail.fraud_flag,
+    conversationSummary: detail.conversation_summary ?? undefined,
     messages: detail.messages.map(mapBackendMessage),
   };
 }

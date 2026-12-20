@@ -81,6 +81,7 @@ interface BubbleProps {
   busy: boolean;
   onFollow: (text: string) => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
+  onNewChat?: () => void;
 }
 
 function Bubble({ m, busy, onFollow, onEditTranscript }: BubbleProps) {
@@ -293,6 +294,7 @@ interface LarisaWidgetProps {
   onSend: (input: SendMessageInput) => Promise<void>;
   onFollow: (text: string) => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
+  onNewChat?: () => void;
 }
 
 export function LarisaWidget({
@@ -304,6 +306,7 @@ export function LarisaWidget({
   onSend,
   onFollow,
   onEditTranscript,
+  onNewChat,
 }: LarisaWidgetProps) {
   const [mic, setMic] = useState<'idle' | 'listening' | 'processing'>('idle');
   const [draft, setDraft] = useState('');
@@ -491,6 +494,17 @@ export function LarisaWidget({
             {humanMode ? 'Operator uman conectat · Live' : 'AI Local · Suveran'}
           </div>
         </div>
+        {onNewChat && messages.length > 1 && (
+          <button
+            type="button"
+            disabled={ui !== 'idle'}
+            onClick={onNewChat}
+            className="rounded-lg border border-white/25 px-2.5 py-1 text-[11.5px] font-semibold text-white/90 transition hover:bg-white/15 disabled:opacity-40"
+            title="Începe o conversație nouă"
+          >
+            Chat nou
+          </button>
+        )}
         <button
           type="button"
           onClick={handleClose}

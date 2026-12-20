@@ -19,6 +19,7 @@ import {
   LarisaApiError,
   makeDemoBlob,
   onCustomerSessionReady,
+  resetCustomerSession,
   sendToLarisaBackend,
 } from './services/larisaBackend';
 
@@ -47,6 +48,8 @@ function PublicBankSite() {
   const nid = () => idRef.current++;
 
   useEffect(() => {
+    // Always start a fresh backend session when a fresh public chat view mounts.
+    resetCustomerSession();
     return onCustomerSessionReady((session) => {
       setSessionId(session.id);
       setHumanMode(session.control_mode === 'human');
@@ -66,6 +69,18 @@ function PublicBankSite() {
             id: nid(),
             role: 'system',
             text: 'Un operator uman a preluat conversația.',
+          },
+        ]);
+      } else if (payload.event === 'session_resolved' || payload.session?.status === 'resolved') {
+        resetCustomerSession();
+        setSessionId(null);
+        setHumanMode(false);
+        setMessages((m) => [
+          ...m,
+          {
+            id: nid(),
+            role: 'system',
+            text: 'Conversația a fost marcată rezolvată. Următorul mesaj va deschide o sesiune nouă.',
           },
         ]);
       } else if (payload.event === 'operator_left') {
@@ -212,6 +227,15 @@ function PublicBankSite() {
     setBusy(false);
   };
 
+  const handleNewChat = () => {
+    if (busyRef.current) return;
+    resetCustomerSession();
+    seenOperatorMsgIds.current.clear();
+    setSessionId(null);
+    setHumanMode(false);
+    setMessages([WELCOME]);
+  };
+
   const ask = (q: string) => void handleSend({ text: q });
   const tryPhrase = (p: string) => void handleSend({ voicePhrase: p });
 
@@ -241,6 +265,7 @@ function PublicBankSite() {
         onSend={handleSend}
         onFollow={pushLarisa}
         onEditTranscript={handleEditTranscript}
+        onNewChat={handleNewChat}
       />
     </div>
   );
