@@ -71,28 +71,58 @@ def _get_voice(voice_id: str | None = None):
 
 
 def prepare_romanian_speech_text(text: str) -> str:
-    """Normalizes abbreviations and citations so Romanian neural TTS sounds natural."""
+    """Normalizes abbreviations, English terms, and citations so Romanian neural TTS
+    always speaks pure, natural Romanian with a Romanian accent."""
     s = text.strip()
     # Drop parenthetical source tags anywhere in the text and placeholder phone digits from spoken TTS
     s = re.sub(r"\s*\(surs[aă]:[^)]*\)", "", s, flags=re.IGNORECASE).strip()
+    s = re.sub(r"\s*\((?:CARD|CREDIT|TRANSFER|ACCOUNT|APP|FRAUD|HUMAN|NONE)\)", "", s)
     s = re.sub(r"\s*\(\+373\s*XX\s*XXX\s*XXX\)", "", s)
     s = re.sub(r"\+373\s*XX\s*XXX\s*XXX", "numărul de suport al băncii", s)
     s = re.sub(r"https?://\S+", "", s)
     s = s.replace("**", "")
+    s = s.replace("→", ", apoi ")
     replacements = (
+        (r"\bNistru\s+Online\s+Banking\b", "aplicația bancară Nistru"),
+        (r"\bOnline\s+Banking\b", "aplicația bancară online"),
+        (r"\binternet-banking\b", "aplicația bancară online"),
+        (r"\bmobile-banking\b", "aplicația mobilă"),
+        (r"\b(?:prin\s+|cu\s+)?Apple\s+Pay\s*(?:/|sau)\s*Google\s+Pay\b", "cu telefonul"),
+        (r"\b(?:prin\s+|cu\s+)?Apple\s+Pay\b", "cu telefonul"),
+        (r"\b(?:prin\s+|cu\s+)?Google\s+Pay\b", "cu telefonul"),
+        (r"\bnistrubanca\.md\b", "site-ul nistru banca punct em de"),
+        (r"\bSWIFT/SEPA\b", "internațional"),
+        (r"\bSWIFT\b", "bancar internațional"),
+        (r"\b3D-?\s*Secure\b", "securitate trei de"),
         (r"\b24/7/365\b", "non-stop"),
         (r"\b24/7\b", "non-stop"),
         (r"\bMDL\b", "lei"),
+        (r"\bEUR\b", "euro"),
+        (r"\bUSD\b", "dolari americani"),
+        (r"\bRON\b", "lei românești"),
         (r"\bBNM\b", "Banca Națională"),
         (r"\bFGDSB\b", "Fondul de garantare a depozitelor"),
         (r"\bRSDV\b", "rata de îndatorare"),
         (r"\bRCG\b", "raportul dintre credit și garanție"),
+        (r"\bMIA\b", "Mia"),
+        (r"\bIBAN\b", "iban"),
+        (r"\bSMS\b", "mesaj text"),
+        (r"\bPIN\b", "pin"),
+        (r"\bATM(?:-uri)?\b", "bancomat"),
         (r"\bPOS-terminal\w*", "terminalul de plată"),
         (r"\bCVV2/CVC2/CID\b", "codul de securitate de pe spatele cardului"),
+        (r"\bCVV\b", "codul de securitate"),
+        (r"\bFRAUD\b", "fraudă"),
+        (r"\bHCE\b", "hotărârea"),
+        (r"\bnr\.\s*", "numărul "),
+        (r"\bbd\.\s*", "bulevardul "),
+        (r"\bstr\.\s*", "strada "),
+        (r"\bmax\.\s*", "maximum "),
+        (r"\bmin\.\s*", "minimum "),
         (r"%", " la sută"),
     )
     for pattern, repl in replacements:
-        s = re.sub(pattern, repl, s)
+        s = re.sub(pattern, repl, s, flags=re.IGNORECASE if pattern.startswith(r"\b(Online|Apple|Google|internet|mobile|nistrubanca|nr|bd|str|max|min)") else 0)
     s = re.sub(r"\s+", " ", s).strip()
     if len(s) > 950:
         cut = s.rfind(".", 0, 950)

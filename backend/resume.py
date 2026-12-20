@@ -449,7 +449,17 @@ def build_department_reply(
         lowered_q = query.lower()
         # Cross-department clear domain topics (so replies stay accurate even if router probability is split)
         focused_reply: str | None = None
-        if any(k in lowered_q for k in ("nalic", "naliș", "nalis", "налич", "bancomat", "atm")):
+        if any(k in lowered_q for k in (
+            "transnistr", "pridnestr", "prenestr", "prednestr", "prinestr",
+            "приднестр", "принестр", "пренестр", "преднестр", "транснистр",
+            "tiraspol", "тираспол", "bender", "бендер", "râbnița", "ribnita", "rabnita",
+            "stânga nistrului", "stanga nistrului",
+        )):
+            focused_reply = (
+                "Nu — cardurile din Republica Moldova (Visa / Mastercard) nu funcționează în regiunea transnistreană, "
+                "unde se folosește sistemul local în ruble transnistrene."
+            )
+        elif any(k in lowered_q for k in ("nalic", "naliș", "nalis", "налич", "bancomat", "atm")):
             focused_reply = _build_focused_card_reply(query)
         elif any(k in lowered_q for k in ("sucursal", "filial", "adres", "program de lucru", "orar", "sediu")):
             focused_reply = _build_focused_account_reply(query)
@@ -481,6 +491,16 @@ def build_department_reply(
         else:
             kb_dept = None if department in ("HUMAN", "") else department
         kb = retriever.build_grounded_answer(query, department=kb_dept)
+        # Never dump generic BNM lost-card/security tips unless the user actually asked about security/PIN/3D-Secure/CVV
+        if (
+            kb
+            and kb.source_file == "legis_regulament_carduri_plata.md"
+            and not any(
+                k in lowered_q
+                for k in ("pin", "cvv", "3d", "secure", "online", "internet", "sigur", "limit", "sms", "notific", "pierd", "furt", "bloc", "wi-fi", "wifi")
+            )
+        ):
+            kb = None
         if kb:
             if action == "human" or department == "HUMAN":
                 return (
