@@ -14,7 +14,14 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from backend.knowledge_retriever import retriever
-from backend.resume import AUTO_THRESHOLD, SOLVED_REPLY, build_department_reply, focused_reply, is_generic_card_tip
+from backend.resume import (
+    AUTO_THRESHOLD,
+    SOLVED_REPLY,
+    build_department_reply,
+    focused_reply,
+    is_generic_card_tip,
+    violence_safety_reply,
+)
 
 MAX_UNSURE_QUESTIONS = 2
 HELPED = "Te-am ajutat?"
@@ -216,6 +223,11 @@ def next_step(text: str, full: str, route_result: dict, fraud_flag: bool, histor
     answer = lambda act: build_department_reply(department, act, fraud_flag, raw_text=full)
     if fraud_flag:
         return Step("fraud", answer("human"), "human")
+
+    refusal = violence_safety_reply(f"{text} {full}", fraud_flag=False)
+    if refusal:
+        needs_op = bool(re.search(r"card|carocic|cartoc|карт|bani|cont|pin|деньг", f"{text} {full}", re.IGNORECASE))
+        return Step("person" if needs_op else "answer", refusal, "human" if needs_op else "auto")
 
     last_reply = next((m["raw_text"] for m in reversed(history) if m["sender"] == "ai_agent"), "")
     mine = set(words(text))

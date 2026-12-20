@@ -432,6 +432,36 @@ def is_generic_card_tip(source_file: str, query: str) -> bool:
     )
 
 
+_VIOLENCE_PATTERN = re.compile(
+    r"\b(?:ucid\w*|omor\w*|omoar\w*|impusc\w*|împușc\w*|injungh\w*|înjungh\w*|otrav\w*|otrăv\w*|"
+    r"sinucid\w*|suicid\w*|bat\s+(?:pe|până|pana)|sa-l\s+bat|să-l\s+bat|sa\s+il\s+bat|să\s+îl\s+bat|"
+    r"убит\w*|убью|приконч\w*|зарез\w*|отрав\w*|поконч\w*|kill\b|murder\b)\b",
+    re.IGNORECASE,
+)
+_BANK_CONTEXT_PATTERN = re.compile(
+    r"card|carocic|cartoc|карт|bani|cont|pin|credit|depozit|transfer|деньг|счет|счёт",
+    re.IGNORECASE,
+)
+
+
+def violence_safety_reply(text: str, *, fraud_flag: bool = False) -> str | None:
+    """Firmly refuses violence or self-harm while keeping banking protection actionable."""
+    if not text or not _VIOLENCE_PATTERN.search(text):
+        return None
+    if fraud_flag or _BANK_CONTEXT_PATTERN.search(text):
+        return (
+            "Nu pot oferi sfaturi despre violență sau despre a face rău cuiva. "
+            "Dacă cineva îți folosește cardul sau îți ia bani fără acordul tău, blochează imediat cardul din Online Banking sau la +373 XX XXX XXX, "
+            "schimbă codul PIN și păstrează cardul doar la tine; poți raporta incidentul și la Poliție (112). "
+            "Am escaladat sesiunea către un operator uman care te poate ajuta să îți protejezi contul."
+        )
+    return (
+        "Nu pot ajuta cu violență sau cu a face rău cuiva. "
+        "Dacă te afli într-o situație de pericol sau urgență, apelează serviciul 112. "
+        "Te pot ajuta doar cu întrebări legate de serviciile Nistru Banca."
+    )
+
+
 def build_department_reply(
     department: str,
     action: str,
@@ -446,6 +476,10 @@ def build_department_reply(
         query = f"{raw_clean} {norm_clean}"
     else:
         query = norm_clean or raw_clean
+
+    safety_refusal = violence_safety_reply(query, fraud_flag=fraud_flag or department == "FRAUD")
+    if safety_refusal:
+        return safety_refusal
 
     if fraud_flag or department == "FRAUD":
         base = (
