@@ -8,6 +8,7 @@ import {
   type LarisaAction,
   type LarisaActionPayload,
   type BankingTab,
+  type RouteAction,
   type LarisaAudioBlob,
 } from '../services/larisaBackend';
 import { convertBlobTo16kMonoWav } from '../utils/audioWav';
@@ -30,7 +31,7 @@ export interface MessageMeta {
   department?: string;
   confidence?: number;
   allScores?: Record<string, number> | null;
-  routeAction?: 'auto' | 'human' | null;
+  routeAction?: RouteAction | null;
   sttMs?: number | null;
   routeMs?: number | null;
 }
@@ -45,6 +46,7 @@ export interface ChatMessage {
   action?: LarisaAction | null;
   loginPrompt?: boolean;
   panelTab?: BankingTab;
+  quickReplies?: string[];
   meta?: MessageMeta;
 }
 
@@ -96,21 +98,6 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
     webkitSpeechRecognition?: SpeechRecognitionCtor;
   };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-function pickBestRomanianVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-  const roVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('ro'));
-  if (roVoices.length === 0) return null;
-  const scoreVoice = (v: SpeechSynthesisVoice): number => {
-    const name = v.name.toLowerCase();
-    let score = 0;
-    if (name.includes('natural')) score += 100;
-    if (name.includes('online')) score += 40;
-    if (/(alina|ioana|elena|maria|sanda|lili)/.test(name)) score += 60;
-    if (name.includes('google')) score += 50;
-    return score;
-  };
-  return [...roVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] ?? roVoices[0];
 }
 
 function cleanTextForSpeech(raw: string): string {
@@ -202,6 +189,7 @@ interface BubbleProps {
   onSpeakMessage?: (m: ChatMessage) => void;
   onStopSpeaking?: () => void;
   onNewChat?: () => void;
+  onQuickReply?: (text: string) => void;
 }
 
 function Bubble({
@@ -214,6 +202,7 @@ function Bubble({
   speakingId,
   onSpeakMessage,
   onStopSpeaking,
+  onQuickReply,
 }: BubbleProps) {
   const [showInspector, setShowInspector] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -408,6 +397,21 @@ function Bubble({
             {PANEL_LABEL[m.panelTab]}
           </button>
         )}
+        {onQuickReply && m.quickReplies && m.quickReplies.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Răspunsuri rapide">
+            {m.quickReplies.map((q) => (
+              <button
+                key={q}
+                type="button"
+                disabled={busy}
+                onClick={() => onQuickReply(q)}
+                className="rounded-full border border-ruby/40 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ruby transition hover:bg-ruby hover:text-white disabled:opacity-40"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -451,6 +455,8 @@ interface LarisaWidgetProps {
   messages: ChatMessage[];
   busy: boolean;
   humanMode?: boolean;
+  /** The name the operator sees for this conversation, for example "Client #737C". */
+  clientName?: string | null;
   onSend: (input: SendMessageInput) => Promise<void>;
   onFollow: (text: string) => void;
   onLogin?: () => void;
@@ -468,6 +474,7 @@ export function LarisaWidget({
   messages,
   busy,
   humanMode = false,
+  clientName = null,
   onSend,
   onFollow,
   onLogin,
@@ -515,7 +522,6 @@ export function LarisaWidget({
   const voiceAgentModeRef = useRef(false);
   const voiceMutedRef = useRef(false);
   const micRef = useRef(mic);
-  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   voiceAgentModeRef.current = voiceAgentMode;
   voiceMutedRef.current = voiceMuted;
@@ -530,21 +536,6 @@ export function LarisaWidget({
           ? 'processing'
           : 'idle';
   const isSpeaking = speakingId !== null;
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return undefined;
-    const refreshVoices = () => {
-      const list = window.speechSynthesis.getVoices();
-      if (list.length > 0) {
-        voicesRef.current = list;
-      }
-    };
-    refreshVoices();
-    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
-    return () => {
-      window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoices);
-    };
-  }, []);
 
   const clearSilenceTimer = () => {
     if (silenceTimerRef.current !== null) {
@@ -631,37 +622,25 @@ export function LarisaWidget({
       return;
     }
 
-    // 2. Pipelined sentence-by-sentence local Romanian neural TTS via FastAPI POST /api/tts
-    // Synthesizes sentence 1 immediately (~0.6s) and prefetches the next sentence while playing.
+    // 2. Strictly local Romanian female neural TTS via FastAPI POST /api/tts (ro_RO-raluca-high.onnx).
+    // Never falls back to browser speechSynthesis (which uses English voices on Windows).
     const speechChunks = splitIntoSpeechChunks(clean);
     if (speechChunks.length === 0) {
       finish();
       return;
     }
 
-    const fallbackBrowserSpeech = (remainingText: string) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window) || !remainingText) {
-        finish();
-        return;
-      }
-      const utter = new SpeechSynthesisUtterance(remainingText);
-      utter.lang = 'ro-RO';
-      utter.rate = 1.02;
-      const allVoices =
-        voicesRef.current.length > 0 ? voicesRef.current : window.speechSynthesis.getVoices();
-      const roVoice = pickBestRomanianVoice(allVoices);
-      if (roVoice) {
-        utter.voice = roVoice;
-      }
-      utter.onend = finish;
-      utter.onerror = finish;
-      window.speechSynthesis.speak(utter);
+    const fetchRomanianChunk = async (chunkText: string): Promise<string | null> => {
+      const first = await synthesizeLarisaVoice(chunkText, 'raluca');
+      if (first) return first;
+      await new Promise<void>((r) => window.setTimeout(r, 250));
+      return synthesizeLarisaVoice(chunkText, 'raluca');
     };
 
     const pendingPromises: Array<Promise<string | null> | null> = speechChunks.map(() => null);
     const ensureFetch = (idx: number): Promise<string | null> => {
       if (!pendingPromises[idx]) {
-        pendingPromises[idx] = synthesizeLarisaVoice(speechChunks[idx], 'raluca');
+        pendingPromises[idx] = fetchRomanianChunk(speechChunks[idx]);
       }
       return pendingPromises[idx]!;
     };
@@ -685,11 +664,7 @@ export function LarisaWidget({
           return;
         }
         if (!objectUrl) {
-          if (idx === 0) {
-            fallbackBrowserSpeech(speechChunks.join(' '));
-          } else {
-            finish();
-          }
+          finish();
           return;
         }
 
@@ -866,7 +841,7 @@ export function LarisaWidget({
     if (!voiceAgentMode || !open) return;
     const latest = messages[messages.length - 1];
     if (!latest || latest.id <= lastSpokenIdRef.current) return;
-    if (latest.role === 'larisa' && (latest.spokenTextEn || latest.text || latest.audioUrl)) {
+    if (latest.role === 'larisa' && (latest.text || latest.audioUrl)) {
       lastSpokenIdRef.current = latest.id;
       speakMessage(latest, () => {
         // Hands-free back-and-forth loop: resume listening automatically after Larisa finishes speaking
@@ -1140,6 +1115,7 @@ export function LarisaWidget({
               Operator uman conectat · Live
             </div>
           )}
+          {clientName && <div className="mt-0.5 text-[11px] text-white/60">{clientName}</div>}
         </div>
         {signedIn && !fullscreen && onNewChat && (
           <button
@@ -1415,6 +1391,7 @@ export function LarisaWidget({
                 speakingId={speakingId}
                 onSpeakMessage={speakMessage}
                 onStopSpeaking={stopSpeaking}
+                onQuickReply={m === last && ui === 'idle' ? (q) => void onSend({ text: q }) : undefined}
               />
             ))}
             {messages.length <= 1 && (
@@ -1435,7 +1412,7 @@ export function LarisaWidget({
             <div ref={endRef} />
           </div>
 
-          {messages.length > 1 && (
+          {messages.length > 1 && !last?.quickReplies?.length && (
             <ChipList row onPick={(p) => void onSend({ voicePhrase: p })} disabled={ui !== 'idle'} />
           )}
 

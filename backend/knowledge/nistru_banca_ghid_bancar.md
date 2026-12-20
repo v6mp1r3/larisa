@@ -40,3 +40,6 @@ Poți închide cardul sau contul bancar din aplicația Nistru Online Banking (Ca
 
 ## Resetare PIN și deblocare card
 Poți modifica codul PIN sau debloca un card blocat temporar din aplicația Nistru Online Banking (Carduri → Securitate), la orice sucursală cu buletinul, sau apelând linia de suport 24/7 la +373 XX XXX XXX. Nu scrie niciodată codul PIN pe card și nu îl comunica nimănui.
+
+## Utilizarea cardului în regiunea transnistreană (Transnistria / Pridnestrovie)
+Nu — cardurile din Republica Moldova (Visa / Mastercard) nu funcționează în regiunea transnistreană, unde se folosește sistemul local în ruble transnistrene.

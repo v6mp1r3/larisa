@@ -5,6 +5,7 @@ from backend.knowledge_retriever import retriever
 
 FRAUD_THRESHOLD = float(os.getenv("ROUTER_FRAUD_THRESHOLD", "0.20"))
 AUTO_THRESHOLD = float(os.getenv("ROUTER_AUTO_THRESHOLD", "0.65"))
+SOLVED_REPLY = "Mă bucur că s-a rezolvat! Am închis conversația. Dacă mai ai nevoie de ceva, scrie-mi oricând."
 
 _CARD_PATTERN = re.compile(r"(?<!\d)(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})(?!\d)")
 _MASKED_CARD_PATTERN = re.compile(r"\*{4}-\*{4}-\*{4}-\d{4}")
@@ -80,21 +81,10 @@ def mask_card_numbers(text: str) -> str:
     return _CARD_PATTERN.sub(r"****-****-****-\4", text)
 
 
-_PHYSICAL_DAMAGE_MARKERS = (
-    "rupt", "rupe", "stricat", "deterior", "crăpat", "crapat",
-    "îndoit", "indoit", "nu mai lucreaz", "nu lucreaz", "nu se citește",
-    "nu mai citește", "demagnetiz", "сломал", "порвал", "треснул", "повред",
-)
-_REAL_FRAUD_MARKERS = (
-    "sms", "cod", "pin", "cvv", "link", "sunat", "suna", "furat", "furt",
-    "scos bani", "scos деньги", "nu eu", "не я", "fără acord", "fara acord",
-    "escroc", "scam", "fraud", "păcălit", "pacalit", "мошен", "украл",
-    "позвонил", "ссылка", "cineva a intrat", "tranzacți", "tranzacti",
-)
-
-
-def apply_safety_rules(route_result: dict, text: str = "") -> tuple[dict, bool]:
+def apply_safety_rules(route_result: dict) -> tuple[dict, bool]:
     """Applies Plan 1 fraud override and confidence thresholds.
+
+    Nothing may overrule a fraud warning of the model, and the probability is always the model's own.
 
     Returns (updated_route_result, fraud_flag).
     """
@@ -104,23 +94,8 @@ def apply_safety_rules(route_result: dict, text: str = "") -> tuple[dict, bool]:
     prob = float(route_result.get("probability", 0.0))
     action = str(route_result.get("action", "human"))
 
-    lowered = text.lower()
-    is_accidental_card_damage = (
-        bool(lowered)
-        and any(m in lowered for m in _PHYSICAL_DAMAGE_MARKERS)
-        and not any(m in lowered for m in _REAL_FRAUD_MARKERS)
-        and any(c in lowered for c in ("card", "cart", "карт", "copil", "copti"))
-    )
-
     fraud_flag = False
-    if is_accidental_card_damage:
-        # Physical damage to one's own card (e.g. broken by a child) is a CARD reissue case, not FRAUD.
-        dept = "CARD"
-        card_prob = float(scores.get("CARD", 0.0))
-        prob = max(card_prob, 0.86)
-        action = "auto"
-        fraud_flag = False
-    elif fraud_prob >= FRAUD_THRESHOLD or dept == "FRAUD":
+    if fraud_prob >= FRAUD_THRESHOLD or dept == "FRAUD":
         prob = max(fraud_prob, prob) if dept == "FRAUD" else fraud_prob
         dept = "FRAUD"
         action = "human"
@@ -354,7 +329,7 @@ def _build_focused_account_reply(query: str) -> str | None:
             "(Sursă: Nistru Banca — Rețea sucursale demo)"
         )
 
-    if re.search(r"\b(curs\w*|euro|dolar\w*|usd|ron|valut\w*|schimb)\b", lowered):
+    if re.search(r"\b(curs\w*|euro|dolar\w*|usd|ron|valut\w*|schimb (?:bani|valut\w*|lei)|курс\w*)\b", lowered):
         return (
             "Cursurile valutare orientative Nistru Banca de azi (valori demo) sunt: "
             "EUR 19,70 cumpărare / 19,94 vânzare, USD 18,12 / 18,36 și RON 3,94 / 4,02 MDL. "
@@ -389,7 +364,7 @@ def _build_focused_account_reply(query: str) -> str | None:
 
 def _build_focused_transfer_reply(query: str) -> str | None:
     lowered = query.lower()
-    is_intl = any(k in lowered for k in ("internațional", "international", "străinătate", "strainatate", "swift", "germania", "românia", "romania", "europa"))
+    is_intl = any(k in lowered for k in ("internațional", "international", "străinătate", "strainatate", "swift", "germania", "românia", "romania", "europa", "italia", "franța", "franta", "spania", "anglia", "peste hotare", "за границу", "за рубеж"))
     is_mia = any(
         k in lowered
         for k in ("mia", "prin mie", "instant", "me2me", "număr de telefon", "numar de telefon", "телефон")
@@ -414,6 +389,47 @@ def _build_focused_transfer_reply(query: str) -> str | None:
             "(Sursă: Tarife Nistru Banca & BNM — MIA Plăți Instant)"
         )
     return None
+
+
+def focused_reply(query: str, department: str) -> str | None:
+    """A prepared answer for this exact topic, or None. department "" : only topics that are clear from the words alone."""
+    lowered_q = query.lower()
+    # Cross-department clear domain topics (so replies stay accurate even if router probability is split)
+    if any(k in lowered_q for k in (
+        "transnistr", "pridnestr", "prenestr", "prednestr", "prinestr",
+        "приднестр", "принестр", "пренестр", "преднестр", "транснистр",
+        "tiraspol", "тираспол", "bender", "бендер", "râbnița", "ribnita", "rabnita",
+        "stânga nistrului", "stanga nistrului",
+    )):
+        return (
+            "Nu — cardurile din Republica Moldova (Visa / Mastercard) nu funcționează în regiunea transnistreană, "
+            "unde se folosește sistemul local în ruble transnistrene."
+        )
+    if any(k in lowered_q for k in ("nalic", "naliș", "nalis", "налич", "bancomat", "atm")):
+        return _build_focused_card_reply(query)
+    elif any(k in lowered_q for k in ("sucursal", "filial", "adres", "program de lucru", "orar", "sediu")):
+        return _build_focused_account_reply(query)
+    elif "debit" in lowered_q and "credit" in lowered_q:
+        return _build_focused_card_reply(query)
+    elif any(k in lowered_q for k in ("închid", "inchid", "rezili", "nu mai folosesc", "nu mă mai folosesc", "nu ma mai folosesc")) and any(k in lowered_q for k in ("card", "карт", "cont")):
+        return _build_focused_card_reply(query)
+    elif department == "CARD":
+        return _build_focused_card_reply(query)
+    elif department == "CREDIT":
+        return _build_focused_credit_reply(query)
+    elif department == "ACCOUNT":
+        return _build_focused_account_reply(query)
+    elif department == "TRANSFER":
+        return _build_focused_transfer_reply(query)
+    return None
+
+
+def is_generic_card_tip(source_file: str, query: str) -> bool:
+    """Generic BNM lost-card/security tips, although the user did not ask about security/PIN/3D-Secure/CVV."""
+    return source_file == "legis_regulament_carduri_plata.md" and not any(
+        k in query.lower()
+        for k in ("pin", "cvv", "3d", "secure", "online", "internet", "sigur", "limit", "sms", "notific", "pierd", "furt", "bloc", "wi-fi", "wifi")
+    )
 
 
 def build_department_reply(
@@ -446,33 +462,14 @@ def build_department_reply(
         return _DEPARTMENT_REPLIES["NONE"]
 
     if query:
-        lowered_q = query.lower()
-        # Cross-department clear domain topics (so replies stay accurate even if router probability is split)
-        focused_reply: str | None = None
-        if any(k in lowered_q for k in ("nalic", "naliș", "nalis", "налич", "bancomat", "atm")):
-            focused_reply = _build_focused_card_reply(query)
-        elif any(k in lowered_q for k in ("sucursal", "filial", "adres", "program de lucru", "orar", "sediu")):
-            focused_reply = _build_focused_account_reply(query)
-        elif "debit" in lowered_q and "credit" in lowered_q:
-            focused_reply = _build_focused_card_reply(query)
-        elif any(k in lowered_q for k in ("închid", "inchid", "rezili", "nu mai folosesc", "nu mă mai folosesc", "nu ma mai folosesc")) and any(k in lowered_q for k in ("card", "карт", "cont")):
-            focused_reply = _build_focused_card_reply(query)
-        elif department == "CARD":
-            focused_reply = _build_focused_card_reply(query)
-        elif department == "CREDIT":
-            focused_reply = _build_focused_credit_reply(query)
-        elif department == "ACCOUNT":
-            focused_reply = _build_focused_account_reply(query)
-        elif department == "TRANSFER":
-            focused_reply = _build_focused_transfer_reply(query)
-
-        if focused_reply:
+        prepared = focused_reply(query, department)
+        if prepared:
             if action == "human":
                 return (
-                    f"{focused_reply} "
+                    f"{prepared} "
                     "Dacă ai nevoie de asistență personalizată pe cont, un operator uman îți poate prelua solicitarea."
                 )
-            return focused_reply
+            return prepared
 
     if query:
         lowered_q = query.lower()
@@ -481,6 +478,8 @@ def build_department_reply(
         else:
             kb_dept = None if department in ("HUMAN", "") else department
         kb = retriever.build_grounded_answer(query, department=kb_dept)
+        if kb and is_generic_card_tip(kb.source_file, query):
+            kb = None
         if kb:
             if action == "human" or department == "HUMAN":
                 return (
@@ -686,8 +685,10 @@ def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
     else:
         risk_level = "normal"
 
+    asking = bool(customer_msgs) and customer_msgs[-1].get("action") == "clarify"
     if status == "resolved":
-        status_note = "Conversație marcată ca rezolvată."
+        by_customer = any(m.get("sender") == "ai_agent" and m.get("raw_text") == SOLVED_REPLY for m in messages[-1:])
+        status_note = "Clientul a confirmat că problema s-a rezolvat." if by_customer else "Conversație marcată ca rezolvată."
     elif control_mode == "human":
         status_note = "Preluat de operator uman — mesajele clientului ajung direct aici."
     elif fraud_flag:
@@ -696,6 +697,8 @@ def build_conversation_summary(session: dict, messages: list[dict]) -> dict:
     elif status == "escalated":
         conf_txt = f" (încredere {conf_pct}%)" if conf_pct is not None else ""
         status_note = f"Escaladat către operator uman{conf_txt}."
+    elif asking:
+        status_note = "Larisa pune întrebări ca să înțeleagă cererea."
     elif customer_msgs:
         conf_txt = f" ({conf_pct}% încredere)" if conf_pct is not None else ""
         status_note = f"Gestionat automat de Larisa{conf_txt}."
