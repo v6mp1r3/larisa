@@ -4,9 +4,10 @@ import { IArrow, Mark } from './Icons';
 interface ProductsProps {
   flash: string | null;
   ask: (question: string) => void;
+  openService: (tab: 'card_open' | 'credit_open' | 'deposit_open' | 'payment') => void;
 }
 
-export function Products({ flash, ask }: ProductsProps) {
+export function Products({ flash, ask, openService }: ProductsProps) {
   return (
     <section
       id="produse"
@@ -34,19 +35,26 @@ export function Products({ flash, ask }: ProductsProps) {
               {p.unit}
             </div>
             <p className="mb-6 text-[14.5px] leading-relaxed text-muted">{p.text}</p>
+            {p.action && (
+              <button
+                type="button"
+                onClick={() => openService(p.action!.tab)}
+                className="btn btn-ruby mt-auto !py-2.5 !text-[14px]"
+              >
+                {p.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => ask(p.ask)}
-              className="mt-auto flex items-center gap-2 text-[14.5px] font-bold text-ruby"
+              className={`${p.action ? 'mt-3' : 'mt-auto'} flex items-center gap-2 text-[14.5px] font-bold text-ruby`}
             >
-              Află de la Larisa <IArrow size={16} />
+              Întreabă Larisa <IArrow size={16} />
             </button>
           </article>
         ))}
       </div>
-      <p className="mt-4 text-xs text-muted">
-        Banca și ofertele sunt fictive și există doar pentru demonstrație.
-      </p>
+      <p className="mt-4 text-xs text-muted">Bancă fictivă, doar pentru demo.</p>
     </section>
   );
 }

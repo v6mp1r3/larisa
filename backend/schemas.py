@@ -63,6 +63,7 @@ class TurnResponse(BaseModel):
     ai_message: MessageOut | None = None
     session: SessionOut
     login_required: bool = False
+    banking_hint: Literal["card_open", "credit_open", "credit_close", "deposit_open", "payment"] | None = None
 
 
 class CustomerRegisterRequest(BaseModel):

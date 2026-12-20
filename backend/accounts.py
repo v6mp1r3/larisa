@@ -36,9 +36,7 @@ def needs_account(department: str | None, action: str | None, fraud_flag: bool, 
 
 
 LOGIN_REQUIRED_REPLY = (
-    "Pentru această acțiune am nevoie de un cont Nistru Banca, ca să știm cine face cererea. "
-    "Autentifică-te sau creează un cont (buton mai jos), apoi trimite din nou mesajul. "
-    "Pentru întrebări simple nu ai nevoie de cont."
+    "Pentru asta ai nevoie de un cont. Autentifică-te sau creează unul, apoi trimite din nou mesajul."
 )
 
 

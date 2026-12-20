@@ -5,9 +5,18 @@ import {
   makeDemoBlob,
   type LarisaAction,
   type LarisaActionPayload,
+  type BankingTab,
   type LarisaAudioBlob,
 } from '../services/larisaBackend';
 import { IClose, IMic, ISend, IStop, LarisaAvatar } from './Icons';
+
+const PANEL_LABEL: Record<BankingTab, string> = {
+  card_open: 'Deschide un card',
+  credit_open: 'Cere un credit',
+  credit_close: 'Închide un credit',
+  deposit_open: 'Deschide un depozit',
+  payment: 'Trimite bani',
+};
 
 export interface MessageMeta {
   backendId?: string;
@@ -27,6 +36,7 @@ export interface ChatMessage {
   text: string | null;
   action?: LarisaAction | null;
   loginPrompt?: boolean;
+  panelTab?: BankingTab;
   meta?: MessageMeta;
 }
 
@@ -82,10 +92,11 @@ interface BubbleProps {
   busy: boolean;
   onFollow: (text: string) => void;
   onLogin?: () => void;
+  onPanel?: (tab: BankingTab) => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
 }
 
-function Bubble({ m, busy, onFollow, onLogin, onEditTranscript }: BubbleProps) {
+function Bubble({ m, busy, onFollow, onLogin, onPanel, onEditTranscript }: BubbleProps) {
   const [showInspector, setShowInspector] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(m.text ?? '');
@@ -254,6 +265,15 @@ function Bubble({ m, busy, onFollow, onLogin, onEditTranscript }: BubbleProps) {
             Autentificare / Cont nou
           </button>
         )}
+        {m.panelTab && onPanel && (
+          <button
+            type="button"
+            className="btn btn-ruby mt-2 !px-4 !py-2 !text-[13px]"
+            onClick={() => onPanel(m.panelTab!)}
+          >
+            {PANEL_LABEL[m.panelTab]}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -300,6 +320,7 @@ interface LarisaWidgetProps {
   onSend: (input: SendMessageInput) => Promise<void>;
   onFollow: (text: string) => void;
   onLogin?: () => void;
+  onPanel?: (tab: BankingTab) => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
 }
 
@@ -312,6 +333,7 @@ export function LarisaWidget({
   onSend,
   onFollow,
   onLogin,
+  onPanel,
   onEditTranscript,
 }: LarisaWidgetProps) {
   const [mic, setMic] = useState<'idle' | 'listening' | 'processing'>('idle');
@@ -518,6 +540,7 @@ export function LarisaWidget({
             busy={busy}
             onFollow={onFollow}
             onLogin={onLogin}
+            onPanel={onPanel}
             onEditTranscript={onEditTranscript}
           />
         ))}

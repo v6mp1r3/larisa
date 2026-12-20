@@ -49,10 +49,6 @@ export function AuthModal({ onClose, onDone }: AuthModalProps) {
             <IClose size={18} />
           </button>
         </div>
-        <p className="mb-4 text-sm text-muted">
-          Un cont este necesar doar pentru acțiuni, de exemplu deschiderea unui card. Întrebările simple rămân
-          deschise tuturor.
-        </p>
         <form onSubmit={submit} className="space-y-3">
           {mode === 'register' && (
             <input
@@ -77,7 +73,7 @@ export function AuthModal({ onClose, onDone }: AuthModalProps) {
           <input
             className={field}
             type="password"
-            placeholder={mode === 'register' ? 'Parolă (minim 8 caractere)' : 'Parolă'}
+            placeholder={mode === 'register' ? 'Parolă, min. 8 caractere' : 'Parolă'}
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -101,9 +97,9 @@ export function AuthModal({ onClose, onDone }: AuthModalProps) {
             setError(null);
           }}
         >
-          {mode === 'login' ? 'Nu ai cont? Creează unul' : 'Ai deja cont? Autentifică-te'}
+          {mode === 'login' ? 'Cont nou' : 'Am deja cont'}
         </button>
-        <p className="mt-3 text-center text-xs text-muted">Bancă fictivă pentru demo. Nu folosi date reale.</p>
+        <p className="mt-3 text-center text-xs text-muted">Demo · date inventate</p>
       </div>
     </div>
   );

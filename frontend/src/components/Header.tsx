@@ -6,6 +6,7 @@ interface HeaderProps {
   openLarisa: () => void;
   customer: CustomerAccount | null;
   onAuth: () => void;
+  onAccount: () => void;
   onLogout: () => void;
 }
 
@@ -16,7 +17,7 @@ const NAV_ITEMS: ReadonlyArray<[string, string]> = [
   ['Curs valutar', 'curs'],
 ];
 
-export function Header({ go, openLarisa, customer, onAuth, onLogout }: HeaderProps) {
+export function Header({ go, openLarisa, customer, onAuth, onAccount, onLogout }: HeaderProps) {
   return (
     <header className="hdr sticky top-0 z-50">
       <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-4">
@@ -39,7 +40,10 @@ export function Header({ go, openLarisa, customer, onAuth, onLogout }: HeaderPro
         <div className="flex items-center gap-2">
           {customer ? (
             <>
-              <span className="hidden text-sm font-semibold sm:inline">{customer.name}</span>
+              <button type="button" className="navbtn font-bold" onClick={onAccount}>
+                Contul meu
+              </button>
+              <span className="hidden text-sm font-semibold lg:inline">{customer.name}</span>
               <button type="button" className="navbtn" onClick={onLogout}>
                 Ieșire
               </button>

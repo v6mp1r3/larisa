@@ -47,10 +47,31 @@ from backend.schemas import (
     TranscriptEditRequest,
     TurnResponse,
 )
+from backend import bankdb, banking
 from backend.accounts import LOGIN_REQUIRED_REPLY, hash_password, needs_account, verify_password
+from backend.bank_routes import make_router
 from backend.ws import ws_manager
 
-SECRET_KEY = os.getenv("DEMO_SECRET_KEY") or secrets.token_hex(32)
+
+
+def _load_secret_key() -> str:
+    """The signing key survives restarts, so people stay signed in. DEMO_SECRET_KEY overrides it."""
+    env = os.getenv("DEMO_SECRET_KEY")
+    if env:
+        return env
+    key_file = Path(__file__).resolve().parent / "data" / "secret.key"  # backend/data/ is not in git
+    try:
+        return key_file.read_text().strip()
+    except FileNotFoundError:
+        key = secrets.token_hex(32)
+        key_file.parent.mkdir(parents=True, exist_ok=True)
+        key_file.write_text(key)
+        key_file.chmod(0o600)
+        return key
+
+
+SECRET_KEY = _load_secret_key()
+ACCOUNT_COOKIE_DAYS = 7
 OPERATOR_PIN = os.getenv("OPERATOR_PIN", "2026")
 CUSTOMER_COOKIE = "bank_customer_session"
 OPERATOR_COOKIE = "bank_operator_auth"
@@ -97,6 +118,15 @@ def _require_customer_or_operator(
     )
 
 
+BANKING_HINT_REPLIES = {
+    "card_open": "Poți cere cardul chiar acum. Apasă butonul.",
+    "credit_open": "Poți cere creditul chiar acum. Apasă butonul.",
+    "credit_close": "Poți închide creditul chiar acum. Apasă butonul.",
+    "deposit_open": "Poți deschide depozitul chiar acum. Apasă butonul.",
+    "payment": "Poți trimite banii chiar acum. Apasă butonul.",
+}
+
+
 def _current_customer(account_token: str | None) -> dict | None:
     value = _verify_signed_value(account_token)
     if not value or not value.startswith("acct:"):
@@ -110,6 +140,7 @@ def _set_account_cookie(response: Response, customer_id: str) -> None:
         value=_sign_value(f"acct:{customer_id}"),
         httponly=True,
         samesite="lax",
+        max_age=ACCOUNT_COOKIE_DAYS * 24 * 3600,
     )
 
 
@@ -134,6 +165,7 @@ def _score_example(text: str) -> dict:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db.init_db()
+    bankdb.init_bank_tables()
     await run_in_threadpool(adapters.warm_up)
     await run_in_threadpool(db.seed_demo_sessions, None if db.is_stub_mode() else _score_example)
     yield
@@ -234,11 +266,19 @@ async def _process_customer_turn(
     login_required = not signed_in and needs_account(
         route_result["department"], route_result["action"], fraud_flag, f"{safe_raw} {normalized}"
     )
-    reply_text = LOGIN_REQUIRED_REPLY if login_required else build_department_reply(
-        route_result["department"],
-        route_result["action"],
-        fraud_flag,
-    )
+    hint = None
+    if signed_in and route_result["action"] == "auto" and not fraud_flag:
+        hint = banking.banking_hint(route_result["department"], f"{safe_raw} {normalized}")
+    if login_required:
+        reply_text = LOGIN_REQUIRED_REPLY
+    elif hint:
+        reply_text = BANKING_HINT_REPLIES[hint]
+    else:
+        reply_text = build_department_reply(
+            route_result["department"],
+            route_result["action"],
+            fraud_flag,
+        )
     ai_msg = db.add_message(
         session_id=session["id"],
         sender="ai_agent",
@@ -288,6 +328,7 @@ async def _process_customer_turn(
         ai_message=MessageOut(**ai_msg),
         session=SessionOut(**updated_session),
         login_required=login_required,
+        banking_hint=hint,
     )
 
 
@@ -521,6 +562,9 @@ def customer_logout(response: Response):
 def customer_me(account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE)):
     customer = _current_customer(account_token)
     return CustomerOut(**customer) if customer else None
+
+
+app.include_router(make_router(lambda token: _current_customer(token), ACCOUNT_COOKIE))
 
 
 @app.post("/api/operator/login")

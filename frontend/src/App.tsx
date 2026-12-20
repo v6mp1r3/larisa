@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { AccountPanel, type PanelTab } from './components/AccountPanel';
+import { ServiceModal, type Service } from './components/ServiceModal';
 import { AuthModal } from './components/AuthModal';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -23,6 +25,7 @@ import {
   makeDemoBlob,
   onCustomerSessionReady,
   sendToLarisaBackend,
+  type BankingTab,
   type CustomerAccount,
 } from './services/larisaBackend';
 
@@ -46,6 +49,9 @@ function PublicBankSite() {
   const [humanMode, setHumanMode] = useState(false);
   const [customer, setCustomer] = useState<CustomerAccount | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [panelTab, setPanelTab] = useState<PanelTab | null>(null);
+  const [service, setService] = useState<Service | null>(null);
+  const pendingTab = useRef<BankingTab | null>(null);
 
   const idRef = useRef(1);
   const busyRef = useRef(false);
@@ -156,6 +162,7 @@ function PublicBankSite() {
             text: res.reply,
             action: res.action,
             loginPrompt: res.loginRequired,
+            panelTab: res.bankingHint ?? undefined,
           });
         }
         return updated;
@@ -226,15 +233,29 @@ function PublicBankSite() {
   const handleAuthenticated = (account: CustomerAccount) => {
     setCustomer(account);
     setAuthOpen(false);
+    if (pendingTab.current) {
+      openTarget(pendingTab.current);
+      pendingTab.current = null;
+      return;
+    }
     setMessages((m) => [
       ...m,
-      {
-        id: nid(),
-        role: 'larisa',
-        text: `Bine ai venit, ${account.name}! Acum poți trimite din nou cererea și o preiau.`,
-        action: null,
-      },
+      { id: nid(), role: 'larisa', text: `Bine ai venit, ${account.name}! Trimite din nou cererea.`, action: null },
     ]);
+  };
+
+  const openTarget = (tab: BankingTab) => {
+    if (tab === 'credit_close') setPanelTab('credits');
+    else setService(tab);
+  };
+
+  const openService = (tab: BankingTab) => {
+    if (customer) {
+      openTarget(tab);
+    } else {
+      pendingTab.current = tab;
+      setAuthOpen(true);
+    }
   };
 
   const handleLogout = () => {
@@ -251,12 +272,13 @@ function PublicBankSite() {
         openLarisa={() => setOpen(true)}
         customer={customer}
         onAuth={() => setAuthOpen(true)}
+        onAccount={() => setPanelTab('account')}
         onLogout={handleLogout}
       />
       <main>
         <Hero openLarisa={() => setOpen(true)} go={go} tryPhrase={tryPhrase} />
         <RateStrip />
-        <Products flash={flash} ask={ask} />
+        <Products flash={flash} ask={ask} openService={openService} />
         <TryBand tryPhrase={tryPhrase} />
       </main>
       <footer className="border-t border-line">
@@ -276,9 +298,37 @@ function PublicBankSite() {
         onSend={handleSend}
         onFollow={pushLarisa}
         onLogin={() => setAuthOpen(true)}
+        onPanel={openService}
         onEditTranscript={handleEditTranscript}
       />
-      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} onDone={handleAuthenticated} />}
+      {customer && service && (
+        <ServiceModal
+          service={service}
+          onClose={() => setService(null)}
+          onOpenAccount={() => setPanelTab('credits')}
+          onDone={(text) => {
+            setMessages((m) => [...m, { id: nid(), role: 'larisa', text, action: null }]);
+          }}
+        />
+      )}
+      {customer && panelTab && (
+        <AccountPanel
+          initialTab={panelTab}
+          onClose={() => setPanelTab(null)}
+          onDone={(text) => {
+            setMessages((m) => [...m, { id: nid(), role: 'larisa', text, action: null }]);
+          }}
+        />
+      )}
+      {authOpen && (
+        <AuthModal
+          onClose={() => {
+            pendingTab.current = null;
+            setAuthOpen(false);
+          }}
+          onDone={handleAuthenticated}
+        />
+      )}
     </div>
   );
 }

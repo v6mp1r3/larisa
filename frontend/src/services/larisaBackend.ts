@@ -60,11 +60,14 @@ export interface BackendSessionDetail extends BackendSession {
   messages: BackendMessage[];
 }
 
+export type BankingTab = 'card_open' | 'credit_open' | 'credit_close' | 'deposit_open' | 'payment';
+
 export interface BackendTurnResponse {
   customer_message: BackendMessage;
   ai_message: BackendMessage | null;
   session: BackendSession;
   login_required?: boolean;
+  banking_hint?: BankingTab | null;
 }
 
 export interface LarisaResponse {
@@ -83,6 +86,7 @@ export interface LarisaResponse {
   reply: string | null;
   action: LarisaAction | null;
   loginRequired?: boolean;
+  bankingHint?: BankingTab | null;
   latencyMs: number;
 }
 
@@ -447,6 +451,7 @@ function mapTurnResponse(turn: BackendTurnResponse, totalElapsedMs: number): Lar
     reply: turn.ai_message ? turn.ai_message.raw_text : null,
     action: cardAction,
     loginRequired: turn.login_required === true,
+    bankingHint: turn.banking_hint ?? null,
     latencyMs: backendLatency > 0 ? backendLatency : totalElapsedMs,
   };
 }
@@ -603,6 +608,130 @@ export const loginCustomer = (email: string, password: string) =>
 
 export const registerCustomer = (name: string, email: string, password: string) =>
   postCustomer('/api/customer/register', { name, email, password });
+
+export interface BankCard {
+  id: string;
+  name: string;
+  card_type: 'nistru' | 'nistru_gold';
+  holder: string;
+  number: string;
+  expires: string;
+  branch: string;
+  status: 'preparing' | 'ready' | 'active' | 'blocked';
+}
+
+export interface BankCredit {
+  id: string;
+  amount: number;
+  months: number;
+  rate: number;
+  apr: number;
+  fee: number;
+  monthly_payment: number;
+  income: number;
+  dti: number;
+  status: 'in_review' | 'approved' | 'rejected' | 'declined' | 'active' | 'closed';
+  reason: string;
+  paid_installments: number;
+  next_due?: string;
+  remaining_principal?: number;
+  disbursed_at: string | null;
+}
+
+export interface BankDeposit {
+  id: string;
+  amount: number;
+  months: 3 | 6 | 12;
+  rate: number;
+  status: 'active' | 'matured' | 'closed';
+  paid_months: number;
+  monthly_interest: number;
+}
+
+export interface BankTransaction {
+  kind: string;
+  amount: number;
+  balance_after: number;
+  description: string;
+  created_at: string;
+}
+
+export interface BankOverview {
+  profile: { complete: boolean; phone: string | null; idnp: string | null };
+  account: { iban: string; balance: number; currency: string };
+  transactions: BankTransaction[];
+  cards: BankCard[];
+  credits: BankCredit[];
+  deposits: BankDeposit[];
+  limits: { branches: string[] };
+}
+
+export interface ScheduleRow {
+  n: number;
+  due: string;
+  payment: number;
+  principal: number;
+  interest: number;
+  balance: number;
+  paid: boolean;
+}
+
+export interface EarlyQuote {
+  principal: number;
+  fee: number;
+  total: number;
+  fee_percent: number;
+  paid_installments: number;
+  months: number;
+  balance: number;
+  note: string;
+}
+
+export interface CreditApplication {
+  amount: number;
+  months: number;
+  income: number;
+  employment: 'salariat' | 'pensionar' | 'antreprenor' | 'fara_venit';
+  obligations: number;
+  purpose: 'consum' | 'renovare' | 'auto' | 'educatie' | 'altele';
+}
+
+async function bankRequest<T>(path: string, method: 'GET' | 'POST' = 'POST', body?: unknown): Promise<T> {
+  const res = await fetch(apiUrl(`/api/customer${path}`), {
+    method,
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    if (res.status === 422) throw new LarisaApiError('Verifică valorile introduse.', 422);
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as T;
+}
+
+export const bank = {
+  overview: () => bankRequest<BankOverview>('/bank', 'GET'),
+  saveProfile: (phone: string, idnp: string) => bankRequest<unknown>('/profile', 'POST', { phone, idnp }),
+  deposit: (amount: number) => bankRequest<unknown>('/account/deposit', 'POST', { amount }),
+  requestCard: (card_type: BankCard['card_type'], branch: string) =>
+    bankRequest<unknown>('/cards', 'POST', { card_type, branch }),
+  activateCard: (id: string, pin: string) => bankRequest<unknown>(`/cards/${id}/activate`, 'POST', { pin }),
+  blockCard: (id: string) => bankRequest<unknown>(`/cards/${id}/block`),
+  unblockCard: (id: string) => bankRequest<unknown>(`/cards/${id}/unblock`),
+  applyCredit: (a: CreditApplication) => bankRequest<BankCredit>('/credits/apply', 'POST', a),
+  acceptCredit: (id: string) => bankRequest<unknown>(`/credits/${id}/accept`),
+  declineCredit: (id: string) => bankRequest<unknown>(`/credits/${id}/decline`),
+  schedule: (id: string) => bankRequest<ScheduleRow[]>(`/credits/${id}/schedule`, 'GET'),
+  payInstallment: (id: string) => bankRequest<unknown>(`/credits/${id}/pay-installment`),
+  earlyQuote: (id: string) => bankRequest<EarlyQuote>(`/credits/${id}/early-quote`, 'GET'),
+  closeCredit: (id: string) => bankRequest<EarlyQuote>(`/credits/${id}/close`),
+  openDeposit: (amount: number, months: number) => bankRequest<unknown>('/deposits', 'POST', { amount, months }),
+  depositInterest: (id: string) => bankRequest<unknown>(`/deposits/${id}/interest`),
+  closeDeposit: (id: string) => bankRequest<unknown>(`/deposits/${id}/close`),
+  transfer: (iban: string, amount: number, description: string) =>
+    bankRequest<{ amount: number; fee: number; internal: boolean }>('/transfer', 'POST', { iban, amount, description }),
+};
 
 export async function logoutCustomer(): Promise<void> {
   await fetch(apiUrl('/api/customer/logout'), { method: 'POST', credentials: 'include' });
