@@ -1,6 +1,8 @@
 import os
 import re
 
+from backend.knowledge_retriever import retriever
+
 FRAUD_THRESHOLD = float(os.getenv("ROUTER_FRAUD_THRESHOLD", "0.20"))
 AUTO_THRESHOLD = float(os.getenv("ROUTER_AUTO_THRESHOLD", "0.65"))
 
@@ -39,7 +41,20 @@ def mask_card_numbers(text: str) -> str:
     return _CARD_PATTERN.sub(r"****-****-****-\4", text)
 
 
-def apply_safety_rules(route_result: dict) -> tuple[dict, bool]:
+_PHYSICAL_DAMAGE_MARKERS = (
+    "rupt", "rupe", "stricat", "deterior", "crăpat", "crapat",
+    "îndoit", "indoit", "nu mai lucreaz", "nu lucreaz", "nu se citește",
+    "nu mai citește", "demagnetiz", "сломал", "порвал", "треснул", "повред",
+)
+_REAL_FRAUD_MARKERS = (
+    "sms", "cod", "pin", "cvv", "link", "sunat", "suna", "furat", "furt",
+    "scos bani", "scos деньги", "nu eu", "не я", "fără acord", "fara acord",
+    "escroc", "scam", "fraud", "păcălit", "pacalit", "мошен", "украл",
+    "позвонил", "ссылка", "cineva a intrat", "tranzacți", "tranzacti",
+)
+
+
+def apply_safety_rules(route_result: dict, text: str = "") -> tuple[dict, bool]:
     """Applies Plan 1 fraud override and confidence thresholds.
 
     Returns (updated_route_result, fraud_flag).
@@ -50,8 +65,23 @@ def apply_safety_rules(route_result: dict) -> tuple[dict, bool]:
     prob = float(route_result.get("probability", 0.0))
     action = str(route_result.get("action", "human"))
 
+    lowered = text.lower()
+    is_accidental_card_damage = (
+        bool(lowered)
+        and any(m in lowered for m in _PHYSICAL_DAMAGE_MARKERS)
+        and not any(m in lowered for m in _REAL_FRAUD_MARKERS)
+        and any(c in lowered for c in ("card", "cart", "карт", "copil", "copti"))
+    )
+
     fraud_flag = False
-    if fraud_prob >= FRAUD_THRESHOLD or dept == "FRAUD":
+    if is_accidental_card_damage:
+        # Physical damage to one's own card (e.g. broken by a child) is a CARD reissue case, not FRAUD.
+        dept = "CARD"
+        card_prob = float(scores.get("CARD", 0.0))
+        prob = max(card_prob, 0.86)
+        action = "auto"
+        fraud_flag = False
+    elif fraud_prob >= FRAUD_THRESHOLD or dept == "FRAUD":
         prob = max(fraud_prob, prob) if dept == "FRAUD" else fraud_prob
         dept = "FRAUD"
         action = "human"
@@ -73,12 +103,296 @@ def apply_safety_rules(route_result: dict) -> tuple[dict, bool]:
     )
 
 
-def build_department_reply(department: str, action: str, fraud_flag: bool) -> str:
-    if fraud_flag or department == "FRAUD":
-        return (
-            "Alertă de securitate (FRAUD): am escaladat imediat sesiunea către un specialist antifraudă. "
-            "Nu comunicați coduri SMS sau PIN-ul nimănui; un operator preia discuția acum."
+def _build_focused_card_reply(query: str) -> str | None:
+    lowered = query.lower()
+    is_lost_or_block = any(
+        k in lowered
+        for k in ("pierd", "bloc", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок")
+    ) and not any(k in lowered for k in ("debloc", "разблок"))
+    is_debit_vs_credit = (
+        "debit" in lowered
+        and "credit" in lowered
+        and not is_lost_or_block
+    )
+    is_close_card = any(
+        k in lowered
+        for k in (
+            "închid", "inchid", "rezili", "anulez", "nu mai folosesc",
+            "nu mă mai folosesc", "nu ma mai folosesc", "nu-l mai folosesc",
+            "nu l mai folosesc", "nu mai am nevoie", "закрыт", "закро",
         )
+    )
+    is_damaged_card = any(
+        k in lowered
+        for k in (
+            "rupt", "rupe", "stricat", "deterior", "crăpat", "crapat",
+            "îndoit", "indoit", "spart card", "spart cart", "nu mai citește",
+            "nu se citește", "demagnetiz", "сломал", "порвал", "треснул", "повред",
+        )
+    )
+    is_pin_or_unblock = any(
+        k in lowered
+        for k in ("debloc", "разблок", "uitat pin", "uitat codul pin", "schimb pin", "reset pin", "resetez pin", "пин-код", "pin-cod")
+    )
+    is_credit_card = any(
+        k in lowered
+        for k in (
+            "card de credit", "card credit", "cardul de credit",
+            "linie de credit", "limită de credit", "limita de credit",
+            "credit card", "кредитная карта", "кредитную карту",
+        )
+    )
+    is_cash = any(
+        k in lowered
+        for k in ("nalic", "naliș", "nalis", "налич", "numerar", "bancomat", "atm", "scot", "retrag")
+    )
+    is_pickup = any(
+        k in lowered
+        for k in (
+            "mi-a creat", "mi a creat", "am creat", "am făcut", "am facut",
+            "ridic", "să-l iau", "să l iau", "sa-l iau", "sa l iau", "să îl iau",
+            "sa il iau", "când e gata", "cand e gata", "unde îl iau", "unde il iau",
+        )
+    )
+    is_open_or_new = any(
+        k in lowered
+        for k in (
+            "deschid", "card nou", "fac un card", "fac rost", "emite", "emitere",
+            "comand", "solicit", "obțin", "obtin", "vreau un card", "pot lua un card",
+            "cum fac card", "cum fac un card", "unde pot face", "cum pot face", "creat",
+        )
+    )
+
+    if is_debit_vs_credit:
+        return (
+            "Cu un card de debit cheltuiești doar banii proprii din contul tău (salariu sau economii), cu 0% dobândă și fără riscul de a intra în datorii — "
+            "este alegerea recomandată pentru cumpărăturile de zi cu zi (Card Nistru, 0 MDL administrare). "
+            "Cu un card de credit folosești o linie de credit aprobată de bancă (conform regulilor BNM, HCE nr. 60/2026), utilă ca rezervă pentru cheltuieli neprevăzute sau plăți în rate: "
+            "dacă achiți integral în perioada de grație (până la 55 de zile), nu plătești dobândă, altfel se aplică dobândă. "
+            "Recomandare: dacă vrei un card simplu pentru uz zilnic, alege cardul de debit; dacă ai nevoie de flexibilitate financiară suplimentară, alege cardul de credit. "
+            "(Sursă: Ghid Bancar Nistru Banca & BNM — Legea nr. 114/2012 & HCE nr. 60/2026)"
+        )
+
+    if is_close_card:
+        return (
+            "Poți închide cardul în două moduri: 1) Online — din aplicația Nistru Online Banking (Carduri → Setări → Închide cardul), "
+            "dacă soldul este zero și nu ai datorii active; 2) Fizic, cu buletinul de identitate, la orice sucursală Nistru Banca "
+            "(Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei). "
+            "Înainte de închidere, transferă sau retrage banii rămași și dezactivează plățile recurente; conform Legii nr. 114/2012, închiderea cardului sau a contului de plăți este gratuită după 6 luni de utilizare. "
+            "(Sursă: Nistru Banca & BNM — Legea nr. 114/2012)"
+        )
+
+    if is_damaged_card:
+        return (
+            "Banii tăi rămân în siguranță în contul bancar — ruperea sau deteriorarea cardului fizic nu afectează soldul. "
+            "Poți solicita reemiterea unui card nou direct din aplicația Nistru Online Banking (Carduri → Reemitere) "
+            "sau la orice sucursală Nistru Banca cu buletinul de identitate (Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei). "
+            "Până sosește cardul fizic nou (în 3–5 zile lucrătoare), poți plăti imediat cu cardul virtual din aplicație sau cu telefonul prin Apple Pay / Google Pay. "
+            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+        )
+
+    if is_pin_or_unblock:
+        return (
+            "Poți schimba codul PIN sau debloca un card blocat temporar direct din aplicația Nistru Online Banking (secțiunea Carduri → Securitate) "
+            "sau la orice sucursală Nistru Banca cu buletinul, ori apelând suportul 24/7 la +373 XX XXX XXX. "
+            "Conform recomandărilor BNM, nu scrie PIN-ul pe card și nu îl comunica nimănui. "
+            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+        )
+
+    if is_lost_or_block:
+        return (
+            "Blochează imediat cardul din Online Banking sau sună la linia de suport carduri (+373 XX XXX XXX), disponibilă non-stop (24/7). "
+            "Banii tăi rămân în siguranță în contul bancar: blocarea oprește doar plățile și retragerile de pe cardul pierdut, "
+            "iar soldul îl poți accesa la sucursală cu buletinul sau de pe un card nou reemis. "
+            "Verifică și ultimele notificări din aplicație ca să te asiguri că nu au existat tranzacții neautorizate. "
+            "(Sursă: BNM — Recomandări și reguli privind cardurile de plată & Legea nr. 114/2012)"
+        )
+
+    if is_credit_card and not any(k in lowered for k in ("grați", "grati", "perioad", "expir", "cvv", "pin", "3d-secure", "3d secure")):
+        return (
+            "Poți deschide un card de credit Nistru Banca în două locuri: online (pe nistrubanca.md sau în aplicația Nistru Online Banking) "
+            "sau fizic, cu buletinul, la sediul central din Chișinău (bd. Ștefan cel Mare și Sfânt 128), în filialele Botanica, Buiucani, Râșcani și Ciocana, "
+            "ori în sucursalele din Bălți, Cahul și Orhei (Luni–Vineri 09:00–17:00). "
+            "Conform regulilor BNM privind creditarea responsabilă (HCE nr. 60/2026), banca evaluează bonitatea, iar ratele lunare totale nu pot depăși de regulă 40% din venitul net confirmat (până la 55% pentru venituri mai mari). "
+            "După aprobare, cardul virtual este activ imediat, iar cel fizic se ridică din sucursală în 3–5 zile lucrătoare. "
+            "(Sursă: Nistru Banca & BNM — HCE nr. 60/2026)"
+        )
+
+    if is_cash:
+        return (
+            "Poți retrage numerar cu 0% comision de la bancomatele Nistru Banca în limita a 5 000 MDL pe lună, "
+            "iar la alte bancomate comisionul standard este de 1% (minim 10 MDL). "
+            "Conform recomandărilor BNM, verifică mereu suma afișată pe ecranul bancomatului și acoperă tastatura când introduci codul PIN. "
+            "(Sursă: Tarife Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+        )
+
+    if is_pickup:
+        return (
+            "Cardul virtual Nistru este disponibil imediat în Online Banking, iar cardul fizic se pregătește de regulă în 3–5 zile lucrătoare de la solicitare. "
+            "Vei primi un SMS de confirmare imediat ce cardul ajunge la sucursala aleasă (Chișinău — bd. Ștefan cel Mare 128 sau filialele de sector, Bălți, Cahul, Orhei) "
+            "și îl poți ridica personal cu buletinul de identitate. "
+            "La primire, semnează cardul pe verso și păstrează codul PIN separat de card, conform recomandărilor BNM. "
+            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+        )
+
+    if is_open_or_new:
+        return (
+            "Poți deschide un card de debit (Card Nistru, 0 MDL administrare) în două locuri: "
+            "1) Online — pe nistrubanca.md sau în aplicația Nistru Online Banking, unde cardul virtual este emis imediat; "
+            "2) Fizic, cu buletinul de identitate, la sediul central din Chișinău (bd. Ștefan cel Mare și Sfânt 128), "
+            "în filialele Botanica, Buiucani, Râșcani și Ciocana, sau în sucursalele din Bălți, Cahul și Orhei (Luni–Vineri 09:00–17:00). "
+            "Cardul fizic se pregătește în 3–5 zile lucrătoare și primești SMS când îl poți ridica. "
+            "(Sursă: Nistru Banca — Rețea sucursale demo & BNM)"
+        )
+
+    return None
+
+
+def _build_focused_credit_reply(query: str) -> str | None:
+    lowered = query.lower()
+    if any(k in lowered for k in ("card de credit", "card credit", "cardul de credit", "credit card", "кредитная карта")):
+        return _build_focused_card_reply(query)
+
+    if any(k in lowered for k in ("spravc", "справк", "adeverin", "fără salariu", "fara salariu", "fără venit", "fara venit")) or (
+        any(k in lowered for k in ("fără", "fara")) and any(k in lowered for k in ("salariu", "venit"))
+    ):
+        return (
+            "Poți solicita un Credit Simplu Nistru Banca fără adeverință de salariu (doar cu buletinul, până la 150 000 MDL, dobândă orientativă 9,8% fixă), "
+            "iar banca îți analizează încasările. "
+            "Conform HCE BNM nr. 60/2026 privind creditarea responsabilă, dacă venitul nu poate fi demonstrat oficial, "
+            "rata lunară maximă se limitează la 40% din salariul minim pe economie, iar termenul maxim pentru creditele de consum este de 5 ani. "
+            "(Sursă: Nistru Banca & BNM — Cerințele de creditare responsabilă, HCE nr. 60/2026)"
+        )
+
+    if any(k in lowered for k in (
+        "deschid", "cum iau", "unde iau", "unde pot", "cum pot", "vreau un credit",
+        "solicit", "obțin", "obtin", "ipotec", "imobiliar",
+    )):
+        return (
+            "Poți solicita un credit direct din aplicația Online Banking sau în orice sucursală Nistru Banca, cu buletinul de identitate. "
+            "Potrivit cerințelor BNM de creditare responsabilă (HCE nr. 60/2026), ratele lunare totale nu pot depăși de regulă 40% din venitul net confirmat "
+            "(55% pentru venituri mai mari, 30% pentru credite în valută), cu raport credit-garanție de cel mult 80% la ipotecă "
+            "și scadență maximă de 5 ani pentru credite de consum sau 30 de ani pentru credite ipotecare. "
+            "(Sursă: Nistru Banca & BNM — Cerințele de creditare responsabilă, HCE nr. 60/2026)"
+        )
+
+    return None
+
+
+def _build_focused_account_reply(query: str) -> str | None:
+    lowered = query.lower()
+    if any(k in lowered for k in ("sucursal", "filial", "adres", "program de lucru", "orar", "sediu")):
+        return (
+            "Sucursalele Nistru Banca (date demo) sunt deschise Luni–Vineri 09:00–17:00 (iar sâmbăta la sediul central 09:00–14:00). "
+            "În Chișinău ne găsești la sediul central (bd. Ștefan cel Mare și Sfânt 128) și în filialele Botanica (bd. Dacia 24), Buiucani (str. Alba Iulia 75), Râșcani (bd. Moscova 11) și Ciocana (bd. Mircea cel Bătrân 12), "
+            "iar în țară în Bălți, Cahul și Orhei; suportul telefonic este disponibil 24/7 la +373 XX XXX XXX. "
+            "(Sursă: Nistru Banca — Rețea sucursale demo)"
+        )
+
+    if re.search(r"\b(curs\w*|euro|dolar\w*|usd|ron|valut\w*|schimb)\b", lowered):
+        return (
+            "Cursurile valutare orientative Nistru Banca de azi (valori demo) sunt: "
+            "EUR 19,70 cumpărare / 19,94 vânzare, USD 18,12 / 18,36 și RON 3,94 / 4,02 MDL. "
+            "Poți efectua schimbul valutar direct în Online Banking sau în orice sucursală. "
+            "(Sursă: Curs valutar Nistru Banca · valori demo)"
+        )
+
+    if any(k in lowered for k in ("fgdsb", "garant", "deponent", "acoperire", "160/2023", "faliment")):
+        return (
+            "În Republica Moldova, depozitele bancare sunt garantate de FGDSB până la 200 000 MDL per deponent, per bancă, conform Legii nr. 160/2023. "
+            "Garanția acoperă atât persoanele fizice, cât și cele juridice, în lei moldovenești sau valută străină (echivalent în MDL la cursul oficial BNM), "
+            "iar plata compensațiilor începe în cel mult 7 zile lucrătoare de la indisponibilitatea depozitelor. "
+            "(Sursă: FGDSB — Legea nr. 160/2023 privind garantarea depozitelor)"
+        )
+
+    if any(k in lowered for k in ("depozit", "депозит", "tezaur", "economis")):
+        return (
+            "Depozitul Tezaur de la Nistru Banca oferă o dobândă orientativă de 7,25% pe an, plătită lunar, pe un termen de 3–24 de luni, cu sumă minimă de 1 000 MDL. "
+            "Îl poți deschide direct din Online Banking sau la orice sucursală, iar toate depozitele sunt garantate până la 200 000 MDL per deponent per bancă prin FGDSB (Legea nr. 160/2023). "
+            "(Sursă: Nistru Banca & FGDSB — Legea nr. 160/2023)"
+        )
+
+    if any(k in lowered for k in ("deschid un cont", "deschide un cont", "cont nou", "cont curent", "deschid")):
+        return (
+            "Poți deschide un cont bancar la Nistru Banca online din aplicația Online Banking sau la orice sucursală, prezentând buletinul de identitate, cu 0 MDL la deschidere. "
+            "Toate sumele păstrate în conturi și depozite sunt garantate până la 200 000 MDL per deponent per bancă prin FGDSB, conform Legii nr. 160/2023. "
+            "(Sursă: Nistru Banca & FGDSB — Legea nr. 160/2023)"
+        )
+
+    return None
+
+
+def build_department_reply(
+    department: str,
+    action: str,
+    fraud_flag: bool,
+    *,
+    raw_text: str = "",
+    normalized_text: str = "",
+) -> str:
+    raw_clean = raw_text.strip()
+    norm_clean = normalized_text.strip()
+    if raw_clean and norm_clean and raw_clean.lower() != norm_clean.lower():
+        query = f"{raw_clean} {norm_clean}"
+    else:
+        query = norm_clean or raw_clean
+
+    if fraud_flag or department == "FRAUD":
+        base = (
+            "Alertă de securitate (FRAUD): am escaladat imediat sesiunea către un specialist antifraudă. "
+            "Nu comunicați coduri SMS, PIN-ul sau CVV-ul nimănui; un operator preia discuția acum."
+        )
+        if query:
+            kb = retriever.build_grounded_answer(query, department="FRAUD", min_score=3.2)
+            if kb:
+                return f"{base} {kb.reply}"
+        return base
+
+    if department == "NONE":
+        return _DEPARTMENT_REPLIES["NONE"]
+
+    if query:
+        lowered_q = query.lower()
+        # Cross-department clear domain topics (so replies stay accurate even if router probability is split)
+        focused_reply: str | None = None
+        if any(k in lowered_q for k in ("nalic", "naliș", "nalis", "налич", "bancomat", "atm")):
+            focused_reply = _build_focused_card_reply(query)
+        elif any(k in lowered_q for k in ("sucursal", "filial", "adres", "program de lucru", "orar", "sediu")):
+            focused_reply = _build_focused_account_reply(query)
+        elif "debit" in lowered_q and "credit" in lowered_q:
+            focused_reply = _build_focused_card_reply(query)
+        elif any(k in lowered_q for k in ("închid", "inchid", "rezili", "nu mai folosesc", "nu mă mai folosesc", "nu ma mai folosesc")) and any(k in lowered_q for k in ("card", "карт", "cont")):
+            focused_reply = _build_focused_card_reply(query)
+        elif department == "CARD":
+            focused_reply = _build_focused_card_reply(query)
+        elif department == "CREDIT":
+            focused_reply = _build_focused_credit_reply(query)
+        elif department == "ACCOUNT":
+            focused_reply = _build_focused_account_reply(query)
+
+        if focused_reply:
+            if action == "human":
+                return (
+                    f"{focused_reply} "
+                    "Dacă ai nevoie de asistență personalizată pe cont, un operator uman îți poate prelua solicitarea."
+                )
+            return focused_reply
+
+    if query:
+        lowered_q = query.lower()
+        if any(k in lowered_q for k in ("mia", "plăți instant", "plati instant", "me2me")):
+            kb_dept: str | None = "TRANSFER"
+        else:
+            kb_dept = None if department in ("HUMAN", "") else department
+        kb = retriever.build_grounded_answer(query, department=kb_dept)
+        if kb:
+            if action == "human" or department == "HUMAN":
+                return (
+                    f"{kb.reply} "
+                    "Am transmis totodată solicitarea către un operator uman pentru verificare suplimentară."
+                )
+            return kb.reply
+
     if action == "human" or department == "HUMAN":
         return (
             "Vă conectăm cu un operator uman. "
@@ -87,6 +401,111 @@ def build_department_reply(department: str, action: str, fraud_flag: bool) -> st
     return _DEPARTMENT_REPLIES.get(
         department,
         "Cererea a fost înregistrată și direcționată către departamentul responsabil.",
+    )
+
+
+def build_english_voice_reply(
+    department: str,
+    action: str,
+    fraud_flag: bool,
+    *,
+    raw_text: str = "",
+    normalized_text: str = "",
+) -> str:
+    """Produces a natural, conversational 2-3 sentence English spoken reply
+    grounded in our official BNM / FGDSB / MIA knowledge base for Voice Agent TTS.
+    """
+    combined = f"{raw_text} {normalized_text}".lower()
+
+    if fraud_flag or department == "FRAUD":
+        return (
+            "Security alert: I have immediately escalated your session to an anti-fraud specialist. "
+            "Please do not share any SMS codes, PIN, or card security code with anyone, and lock your card right away. "
+            "A human security operator is joining now."
+        )
+
+    if department == "NONE":
+        return (
+            "That does not sound related to banking services. "
+            "Feel free to ask me about cards, loans, deposits, MIA instant transfers, or exchange rates in Moldova."
+        )
+
+    # Credit without salary certificate / BNM responsible lending (HCE 60/2026)
+    if any(k in combined for k in ("spravc", "справк", "adeverin", "fără salariu", "fara salariu", "fără venit", "fara venit")):
+        return (
+            "Under National Bank of Moldova responsible lending rules, if you cannot provide a formal income certificate, "
+            "a loan can still be assessed using a debt-service-to-income cap of 40 percent of the national minimum wage. "
+            "Consumer loans have a maximum maturity of 5 years, and mortgage loans up to 30 years."
+        )
+
+    if department == "CREDIT" or any(k in combined for k in ("credit", "кредит", "responsabil", "rsdv", "rcg", "60/2026", "ipotec", "leasing", "îndatorar")):
+        return (
+            "Under National Bank of Moldova Decision 60 of 2026 on responsible lending, total monthly loan payments cannot exceed "
+            "40 percent of confirmed net monthly income, or up to 55 percent for higher earners and 30 percent for foreign-currency-linked loans. "
+            "Mortgages are capped at 80 percent loan-to-value, with maximum terms of 5 years for consumer loans, 30 years for mortgages, and 7 years for financial leasing."
+        )
+
+    # FGDSB Deposit Guarantee (Law 160/2023)
+    if any(k in combined for k in ("fgdsb", "garant", "deponent", "acoperire", "160/2023", "depozit", "депозит", "tezaur")):
+        return (
+            "Under Moldova's Deposit Guarantee Fund law, bank deposits are guaranteed up to 200,000 Moldovan lei per depositor per bank, "
+            "covering both individuals and companies in MDL or foreign currency converted at the National Bank official rate. "
+            "Payouts begin within 7 business days if deposits become unavailable."
+        )
+
+    # MIA Instant Payments
+    if any(k in combined for k in ("mia", "instant", "me2me")):
+        if any(k in combined for k in ("internațional", "international", "germania", "străinătate", "strainatate")):
+            return (
+                "MIA Instant Payments currently works only for Moldovan lei transfers between accounts inside the Republic of Moldova, "
+                "completing in up to 10 seconds, 24/7. For international transfers abroad, you will need a standard SWIFT wire transfer."
+            )
+        return (
+            "MIA Instant Payments in Moldova are 24/7 and settle in up to 10 seconds, with zero commission up to 10,000 MDL per month "
+            "and 0.5 percent, capped at 5 MDL per transfer, above that. "
+            "The standard limit is 5,000 MDL per transaction and up to 25,000 MDL recommended per day."
+        )
+
+    # Lost / blocked card
+    if department == "CARD" and any(k in combined for k in ("pierd", "bloc", "furat", "furt", "card", "карточ", "карт")):
+        if any(k in combined for k in ("nalic", "naliș", "nalis", "налич", "numerar", "bancomat", "atm", "scot", "retrag")):
+            return (
+                "With a Nistru Card you can withdraw cash with zero commission at Nistru Banca ATMs up to 5,000 MDL per month. "
+                "Per National Bank of Moldova safety guidance, always check the amount on the ATM screen and shield your PIN when withdrawing cash."
+            )
+        return (
+            "According to National Bank of Moldova payment card rules, if your card is lost, stolen, or compromised, "
+            "contact your bank immediately to block it through 24/7 card support or Online Banking. "
+            "You can also check your recent notifications to make sure no unauthorized transactions occurred."
+        )
+
+    if department == "TRANSFER":
+        return (
+            "Transfers between Nistru Banca accounts carry zero commission, and MIA Instant Payments settle in seconds across Moldova "
+            "with zero fee up to 10,000 MDL per month. Let me know if you need help with a specific payment or international transfer."
+        )
+
+    if department == "APP":
+        return (
+            "For mobile banking login or password issues, you can reset your access securely in the app using your registered phone number. "
+            "Never share one-time SMS codes with anyone, and let me know if you want me to connect technical support."
+        )
+
+    if department == "ACCOUNT":
+        return (
+            "Today's demo exchange rates at Nistru Banca are 19.70 buy and 19.94 sell for Euro, and 18.12 buy and 18.36 sell for US Dollars. "
+            "All deposits are protected up to 200,000 MDL under Moldova's Deposit Guarantee Fund."
+        )
+
+    if action == "human" or department == "HUMAN":
+        return (
+            "I have forwarded your question and a full summary to a human banking operator so you will not have to repeat yourself. "
+            "Feel free to ask another question while we connect you."
+        )
+
+    return (
+        "Your request has been routed to the right banking department. "
+        "Ask me anything about Moldovan loans, payment cards, MIA instant transfers, or deposit protection."
     )
 
 

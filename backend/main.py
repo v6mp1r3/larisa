@@ -10,6 +10,7 @@ from fastapi import (
     Cookie,
     FastAPI,
     File,
+    Form,
     HTTPException,
     Request,
     Response,
@@ -26,9 +27,11 @@ from fastapi.staticfiles import StaticFiles
 from backend import db
 from backend.adapters import adapters
 from backend.audio import AudioConversionError, convert_to_16k_mono_wav, safe_unlink
+from backend.knowledge_retriever import retriever
 from backend.resume import (
     apply_safety_rules,
     build_department_reply,
+    build_english_voice_reply,
     mask_card_numbers,
 )
 from backend.schemas import (
@@ -42,8 +45,10 @@ from backend.schemas import (
     SessionOut,
     TextMessageRequest,
     TranscriptEditRequest,
+    TtsRequest,
     TurnResponse,
 )
+from backend.tts import is_tts_available, list_available_voices, synthesize_romanian_wav, warm_up_tts
 from backend.ws import ws_manager
 
 SECRET_KEY = os.getenv("DEMO_SECRET_KEY") or secrets.token_hex(32)
@@ -96,7 +101,7 @@ def _score_example(text: str) -> dict:
     """What the real pipeline answers for an example message, in the shape db.py seeds."""
     t0 = time.perf_counter()
     normalized = adapters.normalize(text)
-    result, fraud_flag = apply_safety_rules(adapters.route(normalized))
+    result, fraud_flag = apply_safety_rules(adapters.route(normalized), text=normalized)
     return {
         "normalized": normalized,
         "dept": result["department"],
@@ -105,7 +110,13 @@ def _score_example(text: str) -> dict:
         "action": result["action"],
         "status": "escalated" if result["action"] == "human" else "active",
         "fraud_flag": fraud_flag,
-        "reply": build_department_reply(result["department"], result["action"], fraud_flag),
+        "reply": build_department_reply(
+            result["department"],
+            result["action"],
+            fraud_flag,
+            raw_text=text,
+            normalized_text=normalized,
+        ),
         "route_ms": int((time.perf_counter() - t0) * 1000),
     }
 
@@ -114,6 +125,7 @@ def _score_example(text: str) -> dict:
 async def lifespan(_app: FastAPI):
     db.init_db()
     await run_in_threadpool(adapters.warm_up)
+    await run_in_threadpool(warm_up_tts)
     await run_in_threadpool(db.seed_demo_sessions, None if db.is_stub_mode() else _score_example)
     yield
 
@@ -192,7 +204,7 @@ async def _process_customer_turn(
     t0 = time.perf_counter()
     normalized = adapters.normalize(safe_raw)
     raw_route = await run_in_threadpool(adapters.route, normalized, also_text)
-    route_result, fraud_flag = apply_safety_rules(raw_route)
+    route_result, fraud_flag = apply_safety_rules(raw_route, text=f"{safe_raw} {normalized}")
     route_ms = int((time.perf_counter() - t0) * 1000)
 
     customer_msg = db.add_message(
@@ -213,6 +225,15 @@ async def _process_customer_turn(
         route_result["department"],
         route_result["action"],
         fraud_flag,
+        raw_text=safe_raw,
+        normalized_text=normalized,
+    )
+    spoken_en = build_english_voice_reply(
+        route_result["department"],
+        route_result["action"],
+        fraud_flag,
+        raw_text=safe_raw,
+        normalized_text=normalized,
     )
     ai_msg = db.add_message(
         session_id=session["id"],
@@ -261,7 +282,31 @@ async def _process_customer_turn(
         customer_message=MessageOut(**customer_msg),
         ai_message=MessageOut(**ai_msg),
         session=SessionOut(**updated_session),
+        spoken_text_en=spoken_en,
     )
+
+
+@app.get("/api/knowledge/status")
+def knowledge_status():
+    return retriever.status()
+
+
+@app.get("/api/tts/voices")
+def tts_voices():
+    return {"voices": list_available_voices()}
+
+
+@app.post("/api/tts")
+async def tts_romanian(payload: TtsRequest):
+    if not is_tts_available():
+        raise HTTPException(status_code=503, detail="Local Romanian TTS model is not installed.")
+    try:
+        wav_bytes = await run_in_threadpool(synthesize_romanian_wav, payload.text, payload.voice)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"TTS synthesis failed: {exc}") from exc
+    return Response(content=wav_bytes, media_type="audio/wav")
 
 
 @app.get("/api/health", response_model=HealthOut)
@@ -323,6 +368,7 @@ async def post_text_message(
 async def post_voice_message(
     session_id: str,
     audio: UploadFile = File(...),
+    client_transcript: str | None = Form(default=None),
     customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
     operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
 ):
@@ -336,7 +382,12 @@ async def post_voice_message(
     try:
         wav_path = await run_in_threadpool(convert_to_16k_mono_wav, raw_bytes, audio.filename or "upload.webm")
         t0 = time.perf_counter()
-        stt_out = await run_in_threadpool(adapters.transcribe, wav_path)
+        if db.is_stub_mode() and client_transcript and client_transcript.strip():
+            # In stub mode (no local Whisper weights), preserve the exact words spoken by the user
+            # instead of substituting hardcoded sample transcripts.
+            stt_out = {"text": client_transcript.strip(), "also": ""}
+        else:
+            stt_out = await run_in_threadpool(adapters.transcribe, wav_path)
         stt_ms = int((time.perf_counter() - t0) * 1000)
     except AudioConversionError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -377,7 +428,7 @@ async def edit_message_transcript(
     t0 = time.perf_counter()
     normalized = adapters.normalize(safe_edited)
     raw_route = await run_in_threadpool(adapters.route, normalized)
-    route_result, fraud_flag = apply_safety_rules(raw_route)
+    route_result, fraud_flag = apply_safety_rules(raw_route, text=f"{safe_edited} {normalized}")
     route_ms = int((time.perf_counter() - t0) * 1000)
 
     updated_msg = db.update_message_transcript(
@@ -393,11 +444,21 @@ async def edit_message_transcript(
     assert updated_msg is not None
 
     ai_msg: dict | None = None
+    spoken_en: str | None = None
     if session["control_mode"] == "ai":
         reply_text = build_department_reply(
             route_result["department"],
             route_result["action"],
             fraud_flag,
+            raw_text=safe_edited,
+            normalized_text=normalized,
+        )
+        spoken_en = build_english_voice_reply(
+            route_result["department"],
+            route_result["action"],
+            fraud_flag,
+            raw_text=safe_edited,
+            normalized_text=normalized,
         )
         ai_msg = db.add_message(
             session_id=session_id,
@@ -449,6 +510,7 @@ async def edit_message_transcript(
         customer_message=MessageOut(**updated_msg),
         ai_message=MessageOut(**ai_msg) if ai_msg else None,
         session=SessionOut(**updated_session),
+        spoken_text_en=spoken_en,
     )
 
 

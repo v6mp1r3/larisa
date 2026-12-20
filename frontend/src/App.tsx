@@ -144,6 +144,8 @@ function PublicBankSite() {
             id: nid(),
             role: 'larisa',
             text: res.reply,
+            spokenTextEn: res.spokenTextEn ?? null,
+            audioUrl: res.audioUrl ?? null,
             action: res.action,
           });
         }
@@ -153,7 +155,9 @@ function PublicBankSite() {
       const errMsg =
         err instanceof LarisaApiError && err.status === 422
           ? 'Nu am detectat voce clară în înregistrare. Încearcă din nou sau scrie mesajul.'
-          : 'Ceva nu a mers la conectarea cu serverul local. Verifică dacă backend-ul rulează pe portul 8000.';
+          : err instanceof LarisaApiError && err.status === 400
+            ? `Nu am putut procesa înregistrarea audio (${err.message}). Încearcă din nou sau scrie mesajul.`
+            : 'Ceva nu a mers la conectarea cu serverul local. Verifică dacă backend-ul rulează pe portul 8000.';
       setMessages((m) =>
         m
           .map((x) => (x.id === uid ? { ...x, text: x.text ?? '…' } : x))
@@ -200,6 +204,8 @@ function PublicBankSite() {
             id: nid(),
             role: 'larisa',
             text: res.reply,
+            spokenTextEn: res.spokenTextEn ?? null,
+            audioUrl: res.audioUrl ?? null,
             action: res.action,
           });
         }

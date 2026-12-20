@@ -6,6 +6,11 @@ class TextMessageRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=2000)
 
 
+class TtsRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+    voice: str | None = Field(default=None, max_length=32)
+
+
 class TranscriptEditRequest(BaseModel):
     edited_text: str = Field(..., min_length=1, max_length=2000)
 
@@ -62,6 +67,7 @@ class TurnResponse(BaseModel):
     customer_message: MessageOut
     ai_message: MessageOut | None = None
     session: SessionOut
+    spoken_text_en: str | None = None
 
 
 class AuditEventOut(BaseModel):

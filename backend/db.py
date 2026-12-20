@@ -16,7 +16,7 @@ LIVE_DB_PATH = DATA_DIR / "bank_live.db"
 
 
 def is_stub_mode() -> bool:
-    return os.getenv("DEMO_STUB_MODE", "1").strip() == "1"
+    return os.getenv("DEMO_STUB_MODE", "0").strip() == "1"
 
 
 def get_db_path() -> Path:

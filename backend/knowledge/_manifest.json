@@ -1,0 +1,58 @@
+[
+  {
+    "filename": "bnm_creditare_responsabila.md",
+    "status": "ok",
+    "primary_url": "https://www.bnm.md/ro/content/cerintele-de-creditare-responsabila",
+    "used_url": "https://www.bnm.md/ro/content/cerintele-de-creditare-responsabila",
+    "chars": 8817
+  },
+  {
+    "filename": "legis_hce_bnm_60_2026_creditare.md",
+    "status": "failed",
+    "primary_url": "https://www.legis.md/cautare/getResults?doc_id=153521&lang=ro",
+    "used_url": "https://www.legis.md/cautare/getResults?doc_id=153521&lang=ro",
+    "error": "HTTPError: HTTP Error 403: Forbidden"
+  },
+  {
+    "filename": "mia_bnm_faq_persoane_fizice.md",
+    "status": "ok",
+    "primary_url": "https://mia.bnm.md/ro/page/intrebari-frecvente-mia-persoane-fizice",
+    "used_url": "https://mia.bnm.md/ro/page/intrebari-frecvente-mia-persoane-fizice",
+    "chars": 3507
+  },
+  {
+    "filename": "mia_bnm_faq_persoane_juridice.md",
+    "status": "ok",
+    "primary_url": "https://mia.bnm.md/ro/page/intrebari-frecvente-mia-persoane-juridice",
+    "used_url": "https://mia.bnm.md/ro/page/intrebari-frecvente-mia-persoane-juridice",
+    "chars": 1676
+  },
+  {
+    "filename": "fgdsb_garantare_depozite.md",
+    "status": "ok",
+    "primary_url": "https://fgdsb.md/pentru-deponenti/",
+    "used_url": "https://fgdsb.md/pentru-deponenti/",
+    "chars": 10888
+  },
+  {
+    "filename": "legis_regulament_carduri_plata.md",
+    "status": "ok_fallback",
+    "primary_url": "https://www.legis.md/cautare/downloadpdf/86170",
+    "used_url": "https://www.bnm.md/ro/content/recomandari-pentru-sporirea-sigurantei-utilizarea-cardului-de-plata",
+    "chars": 12771
+  },
+  {
+    "filename": "legis_legea_114_2012_servicii_plata.md",
+    "status": "ok_fallback",
+    "primary_url": "https://www.legis.md/cautare/getResults?doc_id=139642&lang=ro",
+    "used_url": "https://www.bnm.md/files/Legea%20nr_114-2012%20(RO).pdf",
+    "chars": 277241
+  },
+  {
+    "filename": "bnm_protectie_fraude.md",
+    "status": "ok",
+    "primary_url": "https://www.bnm.md/ro/content/cum-te-protejezi-de-fraude-si-tentativele-de-inselaciune",
+    "used_url": "https://www.bnm.md/ro/content/cum-te-protejezi-de-fraude-si-tentativele-de-inselaciune",
+    "chars": 9569
+  }
+]

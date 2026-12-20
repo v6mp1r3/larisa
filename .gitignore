@@ -27,6 +27,7 @@ colab/
 # Python / Backend
 *.py[cod]
 backend/data/
+backend/tts_models/*.onnx
 # Frontend / Node
 frontend/node_modules/
 frontend/dist/
