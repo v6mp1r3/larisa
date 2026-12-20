@@ -11,17 +11,39 @@ class AudioConversionError(RuntimeError):
     """Raised when browser audio cannot be converted to 16 kHz mono WAV."""
 
 
-def _is_valid_16k_mono_wav(raw_bytes: bytes) -> bool:
+def _resample_pcm_wav_to_16k_mono(raw_bytes: bytes) -> bytes | None:
+    """Converts any uncompressed 16-bit PCM WAV (any sample rate / channels) to 16 kHz mono WAV."""
     try:
         with wave.open(io.BytesIO(raw_bytes), "rb") as wf:
-            return (
-                wf.getnchannels() == 1
-                and wf.getsampwidth() == 2
-                and wf.getframerate() == 16000
-                and wf.getcomptype() == "NONE"
-            )
+            if wf.getsampwidth() != 2 or wf.getcomptype() != "NONE":
+                return None
+            channels = wf.getnchannels()
+            sr = wf.getframerate()
+            frames = wf.readframes(wf.getnframes())
     except Exception:
-        return False
+        return None
+
+    if channels == 1 and sr == 16000:
+        return raw_bytes
+
+    import numpy as np
+
+    pcm = np.frombuffer(frames, dtype=np.int16).astype(np.float32)
+    if channels > 1:
+        pcm = pcm.reshape(-1, channels).mean(axis=1)
+    if sr != 16000 and len(pcm) > 0:
+        x_old = np.linspace(0.0, 1.0, len(pcm), endpoint=False)
+        x_new = np.linspace(0.0, 1.0, max(1, int(len(pcm) * 16000 / sr)), endpoint=False)
+        pcm = np.interp(x_new, x_old, pcm)
+    out_i16 = np.clip(np.round(pcm), -32768, 32767).astype(np.int16)
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as out_wf:
+        out_wf.setnchannels(1)
+        out_wf.setsampwidth(2)
+        out_wf.setframerate(16000)
+        out_wf.writeframes(out_i16.tobytes())
+    return buf.getvalue()
 
 
 def convert_to_16k_mono_wav(raw_bytes: bytes, filename: str = "upload.webm") -> str:
@@ -34,12 +56,13 @@ def convert_to_16k_mono_wav(raw_bytes: bytes, filename: str = "upload.webm") -> 
     if len(raw_bytes) > MAX_AUDIO_BYTES:
         raise AudioConversionError("Audio payload exceeds the 10 MB limit.")
 
-    # Fast-path: if the uploaded file is already 16 kHz mono 16-bit PCM WAV, no ffmpeg needed.
-    if _is_valid_16k_mono_wav(raw_bytes):
+    # Fast-path: handle any 16-bit PCM WAV directly in Python (no ffmpeg needed).
+    wav_16k = _resample_pcm_wav_to_16k_mono(raw_bytes)
+    if wav_16k is not None:
         out_fd, out_path = tempfile.mkstemp(prefix="bank_16k_", suffix=".wav")
         try:
             with os.fdopen(out_fd, "wb") as f:
-                f.write(raw_bytes)
+                f.write(wav_16k)
             return out_path
         except Exception:
             safe_unlink(out_path)

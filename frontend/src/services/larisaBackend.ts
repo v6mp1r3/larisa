@@ -19,6 +19,7 @@ export interface LarisaAction {
 export interface LarisaAudioBlob extends Blob {
   mockPhrase?: string;
   isSyntheticDemo?: boolean;
+  spokenTranscript?: string;
 }
 
 export interface LarisaRequest {
@@ -81,6 +82,7 @@ export interface BackendTurnResponse {
   customer_message: BackendMessage;
   ai_message: BackendMessage | null;
   session: BackendSession;
+  spoken_text_en?: string | null;
   login_required?: boolean;
   banking_hint?: BankingTab | null;
 }
@@ -99,6 +101,8 @@ export interface LarisaResponse {
   sttMs?: number | null;
   routeMs?: number | null;
   reply: string | null;
+  spokenTextEn?: string | null;
+  audioUrl?: string | null;
   action: LarisaAction | null;
   loginRequired?: boolean;
   bankingHint?: BankingTab | null;
@@ -176,7 +180,7 @@ const SCENARIOS: Scenario[] = [
         title: 'Card pierdut · pașii de urmat',
         rows: [
           ['1. Online Banking', 'Carduri → Blochează'],
-          ['2. Linia băncii 24/7', 'număr demo'],
+          ['2. Linia băncii 24/7', '+373 XX XXX XXX'],
           ['3. Sucursala', 'cu buletinul'],
         ],
       },
@@ -213,10 +217,10 @@ const SCENARIOS: Scenario[] = [
     department: 'CARD',
     intent: 'CARD',
     confidence: 0.91,
-    phrase: 'Cum scot nalișca fără procente?',
-    raw: 'cum scot nalișca fără procente',
+    phrase: 'Cum scot nalicica fără procente?',
+    raw: 'cum scot nalicica fără procente',
     normalized: 'Cum scot наличка fără procente?',
-    test: /nalis|наличк|numerar|retrag|scot|bancomat/,
+    test: /nalic|nalis|наличк|numerar|retrag|scot|bancomat/,
     reply: 'Retragi numerarul fără comision de la bancomatele Nistru Banca. Pe scurt:',
     action: {
       type: 'SHOW_INFO',
@@ -441,14 +445,22 @@ function matchContextualAction(text: string, department?: string | null): Larisa
     return null;
   }
   const clean = stripDia(text);
+  // Do not show a "Solicită card" promo card when closing, unblocking, or comparing cards
+  if (
+    department === 'CARD' &&
+    (/inchid|rezili|anulez|nu.*folosesc|debloc|gratie|cvv|3d/.test(clean) ||
+      (/debit/.test(clean) && /credit/.test(clean)))
+  ) {
+    return null;
+  }
   const found = SCENARIOS.find((s) => s.department === department && s.test.test(clean));
   return found ? found.action : null;
 }
 
 function mapTurnResponse(turn: BackendTurnResponse, totalElapsedMs: number): LarisaResponse {
   const cm = turn.customer_message;
-  const display = cm.edited_text ?? cm.raw_text;
-  const normalized = cm.normalized_text ?? display;
+  const normalized = cm.normalized_text ?? cm.edited_text ?? cm.raw_text;
+  const display = cm.edited_text ?? cm.normalized_text ?? cm.raw_text;
   const isAuto = cm.action === 'auto' && !turn.session.fraud_flag;
   const cardAction = isAuto ? matchContextualAction(`${display} ${normalized}`, cm.department) : null;
   const backendLatency = (cm.stt_ms ?? 0) + (cm.route_ms ?? 0);
@@ -469,6 +481,8 @@ function mapTurnResponse(turn: BackendTurnResponse, totalElapsedMs: number): Lar
     sttMs: cm.stt_ms ?? null,
     routeMs: cm.route_ms ?? null,
     reply: turn.ai_message ? turn.ai_message.raw_text : null,
+    spokenTextEn: turn.spoken_text_en ?? null,
+    audioUrl: (turn.ai_message as { audio_url?: string | null } | null)?.audio_url ?? null,
     action: cardAction,
     loginRequired: turn.login_required === true,
     bankingHint: turn.banking_hint ?? null,
@@ -513,6 +527,9 @@ async function postCustomerTurn(
           ? 'wav'
           : 'webm';
     body.append('audio', audioBlob, `speech.${ext}`);
+    if (audioBlob.spokenTranscript && audioBlob.spokenTranscript.trim()) {
+      body.append('client_transcript', audioBlob.spokenTranscript.trim());
+    }
     return fetch(apiUrl(`/api/sessions/${sessionId}/voice`), {
       method: 'POST',
       credentials: 'include',
@@ -546,6 +563,43 @@ async function realLarisaBackend(req: LarisaRequest): Promise<LarisaResponse> {
 
   const turn = (await res.json()) as BackendTurnResponse;
   return mapTurnResponse(turn, Math.round(performance.now() - t0));
+}
+
+export interface TtsVoiceOption {
+  id: string;
+  label: string;
+  note: string;
+}
+
+export async function fetchLarisaVoices(): Promise<TtsVoiceOption[]> {
+  if (LARISA_CONFIG.useMock) return [];
+  try {
+    const res = await fetch(apiUrl('/api/tts/voices'), { credentials: 'include' });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { voices?: TtsVoiceOption[] };
+    return data.voices ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function synthesizeLarisaVoice(text: string, voice?: string): Promise<string | null> {
+  const trimmed = text.trim();
+  if (!trimmed || LARISA_CONFIG.useMock) return null;
+  try {
+    const res = await fetch(apiUrl('/api/tts'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ text: trimmed, voice: voice || undefined }),
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (blob.size === 0) return null;
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
 }
 
 export async function editMessageTranscript(

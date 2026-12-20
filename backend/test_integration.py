@@ -147,7 +147,7 @@ async def _run_checks() -> None:
         cases = [
             ("Vreau să blochez cardul, l-am pierdut la piață", "CARD", "auto", None),
             ("Îmi trebuie un credit fără spravcă de salariu", "CREDIT", "auto", "справка"),
-            ("Cum scot nalișca fără procente?", "CARD", "auto", "наличка"),
+            ("Cum scot nalicica fără procente?", "CARD", "auto", "наличка"),
             ("Ce dobândă am la Depozit Tezaur?", "ACCOUNT", "auto", None),
             ("Cât costă un transfer între conturi?", "TRANSFER", "auto", None),
             ("Care e cursul euro azi?", "ACCOUNT", "auto", None),
