@@ -110,6 +110,8 @@ export interface BackendTurnResponse {
   login_required?: boolean;
   banking_hint?: BankingTab | null;
   quick_replies?: string[];
+  /** A confirmation code message Larisa just sent to the customer's phone. Never saved in the chat. */
+  sms?: string | null;
 }
 
 export interface LarisaResponse {
@@ -132,6 +134,7 @@ export interface LarisaResponse {
   loginRequired?: boolean;
   bankingHint?: BankingTab | null;
   quickReplies?: string[];
+  sms?: string | null;
   latencyMs: number;
 }
 
@@ -544,6 +547,7 @@ function mapTurnResponse(turn: BackendTurnResponse, totalElapsedMs: number): Lar
     loginRequired: turn.login_required === true,
     bankingHint: turn.banking_hint ?? null,
     quickReplies: turn.quick_replies ?? [],
+    sms: turn.sms ?? null,
     latencyMs: backendLatency > 0 ? backendLatency : totalElapsedMs,
   };
 }

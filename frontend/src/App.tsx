@@ -188,7 +188,7 @@ function PublicBankSite() {
             : x,
         );
         if (res.reply != null) {
-          return updated.concat({
+          const withReply = updated.concat({
             id: nid(),
             role: 'larisa',
             text: res.reply,
@@ -199,6 +199,10 @@ function PublicBankSite() {
             panelTab: res.bankingHint ?? undefined,
             quickReplies: res.quickReplies,
           });
+          // The confirmation code arrives as a text message on the phone, not as something Larisa says.
+          return res.sms
+            ? withReply.concat({ id: nid(), role: 'system', text: res.sms, sms: true })
+            : withReply;
         }
         return updated;
       });

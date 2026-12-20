@@ -25,7 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend import db
+from backend import db, larisa_agent
 from backend.adapters import adapters
 from backend.audio import AudioConversionError, convert_to_16k_mono_wav, safe_unlink
 from backend.knowledge_retriever import retriever
@@ -246,8 +246,73 @@ async def security_headers_middleware(request: Request, call_next):
     return response
 
 
-async def _decide(session: dict, safe_text: str, history: list[dict], also_text: str = "", signed_in: bool = False) -> dict:
-    """The model's judgement of one message, and what Larisa does next. history: the messages before this one."""
+async def _agent_turn(session: dict, safe_text: str, customer: dict) -> dict | None:
+    """A message that answers Larisa's question while she does a request for the customer. None: not part of it."""
+    state = db.get_agent_state(session["id"])
+    if not state:
+        return None
+    # Someone who asks for a person, or whose message raises an alarm, leaves the flow at once.
+    if dialogue.wants_person(safe_text):
+        return {"leave": True}
+    route_result, fraud_flag = apply_safety_rules(await run_in_threadpool(adapters.route, adapters.normalize(safe_text)))
+    if fraud_flag:
+        return {"leave": True}
+    turn = await run_in_threadpool(larisa_agent.advance, state, safe_text, customer["id"], customer["name"])
+    if turn is None:
+        return {"leave": True}
+    dept = larisa_agent.SERVICE_DEPARTMENT.get(state["service"], "ACCOUNT")
+    return {
+        "normalized": "••••••" if turn.hide_input else adapters.normalize(safe_text),
+        "stored_text": "••••••" if turn.hide_input else None,
+        "route": {"department": dept, "probability": 0.0, "action": "auto", "all": {}},
+        "fraud": False,
+        "route_ms": 0,
+        "step": dialogue.Step("answer", turn.reply, "auto", turn.buttons),
+        "scored": False,  # the answer belongs to the request in progress, so it adds no new department
+        "topic": None,
+        "login_required": False,
+        "hint": turn.hint,
+        "spoken_en": None,
+        "agent": turn.state,
+        "sms": turn.sms,
+    }
+
+
+async def _decide(
+    session: dict,
+    safe_text: str,
+    history: list[dict],
+    also_text: str = "",
+    signed_in: bool = False,
+    customer: dict | None = None,
+) -> dict:
+    """The model's judgement of one message, and what Larisa does next. history: the messages before this one.
+
+    customer: the signed-in customer. Only then can Larisa do a bank request for them.
+    """
+    left_flow = False
+    if customer is not None:
+        signed_in = True
+        turn = await _agent_turn(session, safe_text, customer)
+        if turn and not turn.get("leave"):
+            return turn
+        left_flow = bool(turn)
+    elif session.get("id") and db.get_agent_state(session["id"]):
+        left_flow = True  # signed out in the middle of a request: it ends
+    result = await _route_message(session, safe_text, history, also_text, signed_in, customer)
+    if left_flow:
+        result["agent"] = None
+    return result
+
+
+async def _route_message(
+    session: dict,
+    safe_text: str,
+    history: list[dict],
+    also_text: str,
+    signed_in: bool,
+    customer: dict | None,
+) -> dict:
     t0 = time.perf_counter()
     normalized = full = adapters.normalize(safe_text)
     route_result, fraud_flag = apply_safety_rules(await run_in_threadpool(adapters.route, normalized, also_text))
@@ -282,7 +347,13 @@ async def _decide(session: dict, safe_text: str, history: list[dict], also_text:
     )
     login_required = clear_request and not signed_in and needs_account(route_result["department"], "auto", False, words)
     hint = banking.banking_hint(route_result["department"], words) if clear_request and signed_in else None
-    if login_required or hint:
+    agent_state: dict | None | str = "keep"
+    if hint and customer is not None and session.get("control_mode", "ai") == "ai":
+        # Larisa offers two ways: instructions only, or she does the request herself.
+        offer = larisa_agent.offer(hint)
+        step = dialogue.Step("answer", offer.reply, "auto", offer.buttons)
+        agent_state, hint = offer.state, None
+    elif login_required or hint:
         reply = LOGIN_REQUIRED_REPLY if login_required else BANKING_HINT_REPLIES[hint]
         step = dialogue.Step("answer", reply, "auto")
     spoken_en = None
@@ -302,6 +373,7 @@ async def _decide(session: dict, safe_text: str, history: list[dict], also_text:
         "login_required": login_required,
         "hint": hint,
         "spoken_en": spoken_en,
+        **({} if agent_state == "keep" else {"agent": agent_state}),
     }
 
 
@@ -312,7 +384,7 @@ async def _process_customer_turn(
     raw_text: str,
     also_text: str = "",
     stt_ms: int | None = None,
-    signed_in: bool = False,
+    customer: dict | None = None,
 ) -> TurnResponse:
     if session["status"] == "resolved":
         raise HTTPException(
@@ -346,14 +418,16 @@ async def _process_customer_turn(
             session=SessionOut(**updated_session),
         )
 
-    d = await _decide(session, safe_raw, db.get_messages(session["id"]), also_text, signed_in)
+    d = await _decide(session, safe_raw, db.get_messages(session["id"]), also_text, customer=customer)
     step, route_result, fraud_flag, scored = d["step"], d["route"], d["fraud"], d["scored"]
+    if "agent" in d:
+        db.set_agent_state(session["id"], d["agent"])
 
     customer_msg = db.add_message(
         session_id=session["id"],
         sender="customer",
         input_type=input_type,
-        raw_text=safe_raw,
+        raw_text=d.get("stored_text") or safe_raw,
         normalized_text=d["normalized"],
         department=route_result["department"] if scored else None,
         probability=route_result["probability"] if scored else None,
@@ -413,6 +487,7 @@ async def _process_customer_turn(
         login_required=d["login_required"],
         banking_hint=d["hint"],
         quick_replies=step.buttons,
+        sms=d.get("sms"),
     )
 
 
@@ -505,7 +580,7 @@ async def post_text_message(
         session,
         input_type="text",
         raw_text=payload.text,
-        signed_in=customer is not None,
+        customer=customer,
     )
 
 
@@ -560,7 +635,7 @@ async def post_voice_message(
         raw_text=transcript,
         also_text=also_text,
         stt_ms=stt_ms,
-        signed_in=customer is not None,
+        customer=customer,
     )
 
 

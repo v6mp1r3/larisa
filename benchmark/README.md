@@ -71,6 +71,17 @@ Run on 20 December 2026. Question: how good is our small, offline decision model
 - NVIDIA models got one message at a time, temperature 0. Claude models read each test as a list, in this app, with no access to the answers. We checked which files they opened.
 - In the 40 real messages, four first names and places were replaced before sending. That changed one answer of each of our models: 28 instead of 29 for the first router, 30 instead of 31 for the new one. Qwen on our Mac read the original messages, because nothing was sent.
 
+## Impact test: speed, capacity, how much runs alone
+
+`impact_test.py` measures the running server end to end: 345 written phrases (each in a new chat), 40 spoken phrases from a synthetic voice, 1 to 16 customers at once, memory and connections to other computers. Results: [results/impact.json](results/impact.json), summary in [docs/results.md](../docs/results.md), section 4.
+
+```bash
+DEMO_STUB_MODE=0 DEMO_DB_PATH=/tmp/impact.db .venv/bin/uvicorn backend.main:app --port 8011   # a separate server and database
+.venv/bin/python benchmark/impact_test.py --base http://127.0.0.1:8011 --pid <process id of that server>
+```
+
+Use a separate database: the test creates about 1,000 chats. The voice is synthetic and Romanian only, so speech numbers are better than real speech.
+
 ## Limits
 
 - **The new model was trained after the first benchmark.** Messages close to the test phrases were left out of its training, but the phrases are tidy, like its training messages.

@@ -47,6 +47,8 @@ export interface ChatMessage {
   loginPrompt?: boolean;
   panelTab?: BankingTab;
   quickReplies?: string[];
+  /** A message shown as a text message on the customer's phone (a confirmation code). */
+  sms?: boolean;
   meta?: MessageMeta;
 }
 
@@ -211,6 +213,15 @@ function Bubble({
   useEffect(() => {
     setEditDraft(m.text ?? '');
   }, [m.text]);
+
+  if (m.role === 'system' && m.sms) {
+    return (
+      <div className="mx-auto max-w-[92%] rounded-2xl border border-ink/10 bg-ink px-4 py-3 text-left text-white shadow-md">
+        <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-white/55">SMS · Nistru Banca</div>
+        <div className="mt-1 text-[13.5px] leading-snug">{m.text}</div>
+      </div>
+    );
+  }
 
   if (m.role === 'system') {
     return (
@@ -475,7 +486,6 @@ export function LarisaWidget({
   messages,
   busy,
   humanMode = false,
-  clientName = null,
   onSend,
   onFollow,
   onLogin,
@@ -1099,6 +1109,8 @@ export function LarisaWidget({
   }
 
   const last = messages[messages.length - 1];
+  // The SMS bubble is not part of the talk: the buttons stay on Larisa's last message.
+  const lastChatMessage = [...messages].reverse().find((x) => !x.sms) ?? last;
   const latestLarisaMsg = [...messages].reverse().find((m) => m.role === 'larisa') ?? null;
   const orbState = isSpeaking
     ? 'speaking'
@@ -1123,13 +1135,6 @@ export function LarisaWidget({
         <LarisaAvatar size={fullscreen ? 44 : 38} />
         <div className="min-w-0 flex-1">
           <div className="f-head truncate text-[19px] font-bold leading-tight">Larisa</div>
-          {humanMode && (
-            <div className="mt-0.5 flex items-center gap-2 text-[12px] text-white/75">
-              <i className="sdot" />
-              Operator uman conectat · Live
-            </div>
-          )}
-          {clientName && <div className="mt-0.5 text-[11px] text-white/60">{clientName}</div>}
         </div>
         {signedIn && !fullscreen && onNewChat && (
           <button
@@ -1407,7 +1412,7 @@ export function LarisaWidget({
                 speakingId={speakingId}
                 onSpeakMessage={speakMessage}
                 onStopSpeaking={stopSpeaking}
-                onQuickReply={m === last && ui === 'idle' ? (q) => void onSend({ text: q }) : undefined}
+                onQuickReply={m === lastChatMessage && ui === 'idle' ? (q) => void onSend({ text: q }) : undefined}
               />
             ))}
             {messages.length <= 1 && (

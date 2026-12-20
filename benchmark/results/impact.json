@@ -1,0 +1,185 @@
+{
+ "date": "2026-12-20",
+ "base": "http://127.0.0.1:8011",
+ "text": {
+  "sets": {
+   "bank_mixed": {
+    "messages": 115,
+    "answered_by_larisa": 54,
+    "answered_wrong": 0,
+    "asked_a_question": 33,
+    "sent_to_a_person": 28,
+    "scams": 16,
+    "scams_sent_to_a_person": 15,
+    "scams_missed": 1,
+    "false_fraud_alarms": 4,
+    "right_department": 108,
+    "latency": {
+     "n": 115,
+     "p50_ms": 23,
+     "p95_ms": 29,
+     "max_ms": 121
+    }
+   },
+   "bank_ro": {
+    "messages": 115,
+    "answered_by_larisa": 57,
+    "answered_wrong": 0,
+    "asked_a_question": 30,
+    "sent_to_a_person": 28,
+    "scams": 16,
+    "scams_sent_to_a_person": 16,
+    "scams_missed": 0,
+    "false_fraud_alarms": 3,
+    "right_department": 106,
+    "latency": {
+     "n": 115,
+     "p50_ms": 23,
+     "p95_ms": 29,
+     "max_ms": 36
+    }
+   },
+   "bank_ru": {
+    "messages": 115,
+    "answered_by_larisa": 51,
+    "answered_wrong": 1,
+    "asked_a_question": 36,
+    "sent_to_a_person": 28,
+    "scams": 16,
+    "scams_sent_to_a_person": 16,
+    "scams_missed": 0,
+    "false_fraud_alarms": 3,
+    "right_department": 108,
+    "latency": {
+     "n": 115,
+     "p50_ms": 25,
+     "p95_ms": 32,
+     "max_ms": 40
+    }
+   }
+  },
+  "latency_all": {
+   "n": 345,
+   "p50_ms": 24,
+   "p95_ms": 30,
+   "max_ms": 121
+  }
+ },
+ "voice": {
+  "clips": 40,
+  "audio_seconds_total": 159.0,
+  "audio_seconds_mean": 4.0,
+  "words_wrong_percent": 6.4,
+  "right_department": 39,
+  "answered_by_larisa": 19,
+  "sent_to_a_person": 7,
+  "latency": {
+   "n": 40,
+   "p50_ms": 633,
+   "p95_ms": 865,
+   "max_ms": 1203
+  },
+  "stt_ms_p50": 593,
+  "route_ms_p50": 16,
+  "seconds_of_work_per_second_of_audio": 0.168,
+  "long_message": {
+   "audio_seconds": 22.1,
+   "latency_ms": [
+    1472,
+    1456,
+    1463
+   ],
+   "seconds_of_work_per_second_of_audio": 0.066
+  }
+ },
+ "load_text": [
+  {
+   "customers": 1,
+   "messages": 6,
+   "wall_s": 0.1,
+   "messages_per_minute": 2401,
+   "n": 6,
+   "p50_ms": 22,
+   "p95_ms": 24,
+   "max_ms": 24
+  },
+  {
+   "customers": 2,
+   "messages": 12,
+   "wall_s": 0.2,
+   "messages_per_minute": 3578,
+   "n": 12,
+   "p50_ms": 29,
+   "p95_ms": 33,
+   "max_ms": 41
+  },
+  {
+   "customers": 4,
+   "messages": 24,
+   "wall_s": 0.4,
+   "messages_per_minute": 3702,
+   "n": 24,
+   "p50_ms": 60,
+   "p95_ms": 65,
+   "max_ms": 68
+  },
+  {
+   "customers": 8,
+   "messages": 48,
+   "wall_s": 0.8,
+   "messages_per_minute": 3708,
+   "n": 48,
+   "p50_ms": 124,
+   "p95_ms": 131,
+   "max_ms": 135
+  },
+  {
+   "customers": 16,
+   "messages": 96,
+   "wall_s": 1.6,
+   "messages_per_minute": 3702,
+   "n": 96,
+   "p50_ms": 253,
+   "p95_ms": 264,
+   "max_ms": 267
+  }
+ ],
+ "load_voice": [
+  {
+   "customers": 1,
+   "messages": 2,
+   "wall_s": 1.3,
+   "audio_seconds_per_second": 6.09,
+   "n": 2,
+   "p50_ms": 634,
+   "p95_ms": 662,
+   "max_ms": 662
+  },
+  {
+   "customers": 2,
+   "messages": 4,
+   "wall_s": 2.5,
+   "audio_seconds_per_second": 5.68,
+   "n": 4,
+   "p50_ms": 1228,
+   "p95_ms": 1406,
+   "max_ms": 1406
+  },
+  {
+   "customers": 4,
+   "messages": 8,
+   "wall_s": 4.9,
+   "audio_seconds_per_second": 5.25,
+   "n": 8,
+   "p50_ms": 2387,
+   "p95_ms": 2594,
+   "max_ms": 2594
+  }
+ ],
+ "server": {
+  "memory_gb": 1.5,
+  "open_sockets": 1,
+  "connections_to_other_computers": 0,
+  "details": []
+ }
+}
