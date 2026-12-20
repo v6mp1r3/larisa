@@ -1,6 +1,6 @@
 # Results
 
-Updated 20 December 2026. Everything here was measured by us. Our own models ran on a MacBook with M1 Pro (32 GB), offline. Training ran on a free Colab GPU.
+Updated 20 December 2026. Everything here was measured by us. Our own models ran on a MacBook with M1 Pro (32 GB), offline, except section 4, which ran on a Mac with Apple M5 (24 GB). Training ran on a free Colab GPU.
 
 **Not final:** the planned test with 200 messages from new people has not been done. Do not call any number below "the final accuracy".
 
@@ -92,17 +92,53 @@ Full tables, questions and code: [benchmark/](../benchmark/README.md). All model
 
 On speech, 20 new sentences with a synthetic voice: ours 7.4% of words wrong, an NVIDIA-hosted model that accepts audio 81.8%, the open models on this Mac 60 to 85%. That flatters us, because we trained on the same family of voices.
 
-## 4. Speed and cost
+## 4. Speed, capacity and what Larisa does alone
+
+Measured on 20 December 2026 with [benchmark/impact_test.py](../benchmark/impact_test.py), against the whole running server (router, speech, cleanup, database), offline, with no model server in between. **This run used a Mac that reports Apple M5 with 24 GB, not the M1 Pro in the line at the top.** Speed on the M1 Pro was not measured in this run. Raw numbers: [benchmark/results/impact.json](../benchmark/results/impact.json).
 
 | | |
 |---|---|
 | Training | Free Colab GPU |
 | Running | One laptop, no fee per message |
-| Writing down 5 s of speech | 1.4 s |
-| Choosing the department | about 20 ms |
-| Memory, whole server | 7.6 GB |
+| Written message, answer back | **24 ms** middle, 30 ms for 95 of 100 (345 messages) |
+| Spoken message, answer back | 633 ms middle for 4 s of audio, 1.5 s for 22 s of audio |
+| Speech to text alone | 593 ms middle (4 s clips) |
+| Choosing the department | 16 ms middle |
+| Work per second of audio | 0.17 s for 4 s clips, 0.07 s for a 22 s message |
+| Server memory | 1.5 GB resident (`ps`, the server process alone). Not comparable with the 7.6 GB measured earlier on the M1 Pro: a different Mac, and `ps` may not count all memory used by the graphics chip |
+| Connections to other computers | **0**, checked with `lsof` after the whole run |
 
-One message at a time. Several customers at once has not been tested.
+**How much Larisa does alone.** Each phrase in its own new chat. "Alone" means she answered without a person and without a question.
+
+| 115 phrases | Mixed | Romanian | Russian |
+|---|---|---|---|
+| Answered alone | 54 | 57 | 51 |
+| of which wrong department | 0 | 0 | 1 |
+| Asked one question first | 33 | 30 | 36 |
+| Sent to a person | 28 | 28 | 28 |
+| Right department in the end | 108 | 106 | 108 |
+| Scams sent to a person at once | 15 of 16 | 16 of 16 | 16 of 16 |
+| False fraud alarms | 4 | 3 | 3 |
+
+- The scam that was not sent at once: *"Am plătit за телефон pe internet și продавец a dispărut"*. Larisa was only 46% sure and asked one question. A second unclear answer would send it to a person. This was not tested.
+- The one wrong answer: *"Мне пишет ошибку, когда я хочу оплатить счёт за услуги"* went to TRANSFER (87% sure) instead of APP.
+- About **47% answered alone** (162 of 345), and 1 wrong in those 162. These are tidy phrases, so real messages will do worse: on the 40 real messages the new decision model is right on 31.
+
+**Spoken messages.** 40 Romanian phrases, spoken by a synthetic voice (Piper, Raluca) and sent as audio. Words wrong: **6.4%**. Right department: 39 of 40. Answered alone: 19, sent to a person: 7, one question first: 14. The voice is clean and Romanian only, so this is better than real mixed speech (15%, section 1).
+
+**Several customers at once.** The server does one speech job at a time, so customers wait in line:
+
+| Customers at once | Written: middle wait | Written: messages a minute | Spoken (4 s): middle wait | Audio handled per second |
+|---|---|---|---|---|
+| 1 | 22 ms | 2,400 | 634 ms | 6.1 s |
+| 2 | 29 ms | 3,600 | 1.2 s | 5.7 s |
+| 4 | 60 ms | 3,700 | 2.4 s | 5.3 s |
+| 8 | 124 ms | 3,700 | | |
+| 16 | 253 ms | 3,700 | | |
+
+Written messages top out near 3,700 a minute, and the wait grows in a straight line with the number of customers. Speech tops out near 5 to 6 seconds of audio per second, and a second customer doubles the wait. At that rate, 30-second messages would take about 5 s each in the worst case, so one computer handles about 700 an hour at full load.
+
+**Not measured:** speed on the M1 Pro or a Mac mini M4; more than 16 written or 4 spoken customers at once; replies written from documents (not built); a real queue across several computers (not built); free speech and real voices.
 
 ## What we must say openly
 

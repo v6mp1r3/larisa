@@ -486,7 +486,6 @@ export function LarisaWidget({
   messages,
   busy,
   humanMode = false,
-  clientName = null,
   onSend,
   onFollow,
   onLogin,
@@ -1124,13 +1123,6 @@ export function LarisaWidget({
         <LarisaAvatar size={fullscreen ? 44 : 38} />
         <div className="min-w-0 flex-1">
           <div className="f-head truncate text-[19px] font-bold leading-tight">Larisa</div>
-          {humanMode && (
-            <div className="mt-0.5 flex items-center gap-2 text-[12px] text-white/75">
-              <i className="sdot" />
-              Operator uman conectat · Live
-            </div>
-          )}
-          {clientName && <div className="mt-0.5 text-[11px] text-white/60">{clientName}</div>}
         </div>
         {signedIn && !fullscreen && onNewChat && (
           <button
