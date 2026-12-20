@@ -196,7 +196,15 @@ class PipelineAdapters:
             self._load_live_modules()
 
     def _has_joint_speech_cache(self) -> bool:
-        hf_hub = Path.home() / ".cache" / "huggingface" / "hub"
+        import os
+
+        hub_env = os.getenv("HUGGINGFACE_HUB_CACHE")
+        if hub_env:
+            hf_hub = Path(hub_env)
+        elif os.getenv("HF_HOME"):
+            hf_hub = Path(os.environ["HF_HOME"]) / "hub"
+        else:
+            hf_hub = Path.home() / ".cache" / "huggingface" / "hub"
         required = (
             hf_hub / "models--openai--whisper-large-v3-turbo",
             hf_hub / "models--FraPiz--whisper-large-v3-turbo-moldovan-romanian",
@@ -369,9 +377,23 @@ class PipelineAdapters:
             self._load = self._load_joint_speech
             self.status["speech"] = "live (speech/joint · Moldovan RO+RU)"
         else:
-            self._transcribe = self._transcribe_faster_whisper
-            self._load = self._load_faster_whisper
-            self.status["speech"] = "live (faster-whisper)"
+            import shutil
+
+            used_native_speech = False
+            if shutil.which("ffmpeg"):
+                try:
+                    from speech.transcribe import load, transcribe
+
+                    self._transcribe = transcribe
+                    self._load = load
+                    self.status["speech"] = "live (speech/transcribe)"
+                    used_native_speech = True
+                except Exception:
+                    used_native_speech = False
+            if not used_native_speech:
+                self._transcribe = self._transcribe_faster_whisper
+                self._load = self._load_faster_whisper
+                self.status["speech"] = "live (faster-whisper)"
 
     def warm_up(self) -> None:
         """Load the models at start-up, so the first customer does not wait for them."""
