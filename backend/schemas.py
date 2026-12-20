@@ -62,6 +62,24 @@ class TurnResponse(BaseModel):
     customer_message: MessageOut
     ai_message: MessageOut | None = None
     session: SessionOut
+    login_required: bool = False
+
+
+class CustomerRegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=80)
+    email: str = Field(..., min_length=5, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class CustomerLoginRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=160)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class CustomerOut(BaseModel):
+    id: str
+    name: str
+    email: str
 
 
 class AuditEventOut(BaseModel):

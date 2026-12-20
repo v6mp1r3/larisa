@@ -64,6 +64,7 @@ export interface BackendTurnResponse {
   customer_message: BackendMessage;
   ai_message: BackendMessage | null;
   session: BackendSession;
+  login_required?: boolean;
 }
 
 export interface LarisaResponse {
@@ -81,6 +82,7 @@ export interface LarisaResponse {
   routeMs?: number | null;
   reply: string | null;
   action: LarisaAction | null;
+  loginRequired?: boolean;
   latencyMs: number;
 }
 
@@ -444,6 +446,7 @@ function mapTurnResponse(turn: BackendTurnResponse, totalElapsedMs: number): Lar
     routeMs: cm.route_ms ?? null,
     reply: turn.ai_message ? turn.ai_message.raw_text : null,
     action: cardAction,
+    loginRequired: turn.login_required === true,
     latencyMs: backendLatency > 0 ? backendLatency : totalElapsedMs,
   };
 }
@@ -563,6 +566,47 @@ export function connectCustomerSocket(
 }
 
 /* Operator API client */
+
+export interface CustomerAccount {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export async function getCustomer(): Promise<CustomerAccount | null> {
+  try {
+    const res = await fetch(apiUrl('/api/customer/me'), { credentials: 'include' });
+    return res.ok ? ((await res.json()) as CustomerAccount | null) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function postCustomer(path: string, body: unknown): Promise<CustomerAccount> {
+  const res = await fetch(apiUrl(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    if (res.status === 422) {
+      throw new LarisaApiError('Verifică datele: emailul trebuie să fie valid, parola de cel puțin 8 caractere.', 422);
+    }
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as CustomerAccount;
+}
+
+export const loginCustomer = (email: string, password: string) =>
+  postCustomer('/api/customer/login', { email, password });
+
+export const registerCustomer = (name: string, email: string, password: string) =>
+  postCustomer('/api/customer/register', { name, email, password });
+
+export async function logoutCustomer(): Promise<void> {
+  await fetch(apiUrl('/api/customer/logout'), { method: 'POST', credentials: 'include' });
+}
 
 export async function operatorLogin(
   credentials: string | { email: string; password: string },

@@ -26,6 +26,7 @@ export interface ChatMessage {
   voice?: boolean;
   text: string | null;
   action?: LarisaAction | null;
+  loginPrompt?: boolean;
   meta?: MessageMeta;
 }
 
@@ -80,10 +81,11 @@ interface BubbleProps {
   m: ChatMessage;
   busy: boolean;
   onFollow: (text: string) => void;
+  onLogin?: () => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
 }
 
-function Bubble({ m, busy, onFollow, onEditTranscript }: BubbleProps) {
+function Bubble({ m, busy, onFollow, onLogin, onEditTranscript }: BubbleProps) {
   const [showInspector, setShowInspector] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editDraft, setEditDraft] = useState(m.text ?? '');
@@ -247,6 +249,11 @@ function Bubble({ m, busy, onFollow, onEditTranscript }: BubbleProps) {
       <div className="min-w-0 max-w-[86%]">
         <div className="msg l">{m.text}</div>
         {m.action?.payload && <InfoCard payload={m.action.payload} onFollow={onFollow} />}
+        {m.loginPrompt && onLogin && (
+          <button type="button" className="btn btn-ruby mt-2 !px-4 !py-2 !text-[13px]" onClick={onLogin}>
+            Autentificare / Cont nou
+          </button>
+        )}
       </div>
     </div>
   );
@@ -292,6 +299,7 @@ interface LarisaWidgetProps {
   humanMode?: boolean;
   onSend: (input: SendMessageInput) => Promise<void>;
   onFollow: (text: string) => void;
+  onLogin?: () => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
 }
 
@@ -303,6 +311,7 @@ export function LarisaWidget({
   humanMode = false,
   onSend,
   onFollow,
+  onLogin,
   onEditTranscript,
 }: LarisaWidgetProps) {
   const [mic, setMic] = useState<'idle' | 'listening' | 'processing'>('idle');
@@ -508,6 +517,7 @@ export function LarisaWidget({
             m={m}
             busy={busy}
             onFollow={onFollow}
+            onLogin={onLogin}
             onEditTranscript={onEditTranscript}
           />
         ))}

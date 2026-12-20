@@ -36,6 +36,9 @@ from backend.schemas import (
     CreateSessionRequest,
     HealthOut,
     MessageOut,
+    CustomerLoginRequest,
+    CustomerOut,
+    CustomerRegisterRequest,
     OperatorLoginRequest,
     OperatorReplyRequest,
     SessionDetailOut,
@@ -44,12 +47,14 @@ from backend.schemas import (
     TranscriptEditRequest,
     TurnResponse,
 )
+from backend.accounts import LOGIN_REQUIRED_REPLY, hash_password, needs_account, verify_password
 from backend.ws import ws_manager
 
 SECRET_KEY = os.getenv("DEMO_SECRET_KEY") or secrets.token_hex(32)
 OPERATOR_PIN = os.getenv("OPERATOR_PIN", "2026")
 CUSTOMER_COOKIE = "bank_customer_session"
 OPERATOR_COOKIE = "bank_operator_auth"
+ACCOUNT_COOKIE = "bank_customer_account"
 
 FRONTEND_DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 
@@ -89,6 +94,22 @@ def _require_customer_or_operator(
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Access denied for this session.",
+    )
+
+
+def _current_customer(account_token: str | None) -> dict | None:
+    value = _verify_signed_value(account_token)
+    if not value or not value.startswith("acct:"):
+        return None
+    return db.get_customer(value[5:])
+
+
+def _set_account_cookie(response: Response, customer_id: str) -> None:
+    response.set_cookie(
+        key=ACCOUNT_COOKIE,
+        value=_sign_value(f"acct:{customer_id}"),
+        httponly=True,
+        samesite="lax",
     )
 
 
@@ -162,6 +183,7 @@ async def _process_customer_turn(
     raw_text: str,
     also_text: str = "",
     stt_ms: int | None = None,
+    signed_in: bool = False,
 ) -> TurnResponse:
     safe_raw = mask_card_numbers(raw_text)
 
@@ -209,7 +231,10 @@ async def _process_customer_turn(
         route_ms=route_ms,
     )
 
-    reply_text = build_department_reply(
+    login_required = not signed_in and needs_account(
+        route_result["department"], route_result["action"], fraud_flag, f"{safe_raw} {normalized}"
+    )
+    reply_text = LOGIN_REQUIRED_REPLY if login_required else build_department_reply(
         route_result["department"],
         route_result["action"],
         fraud_flag,
@@ -245,6 +270,7 @@ async def _process_customer_turn(
             "action": route_result["action"],
             "stt_ms": stt_ms,
             "route_ms": route_ms,
+            "login_required": login_required,
         },
     )
 
@@ -261,6 +287,7 @@ async def _process_customer_turn(
         customer_message=MessageOut(**customer_msg),
         ai_message=MessageOut(**ai_msg),
         session=SessionOut(**updated_session),
+        login_required=login_required,
     )
 
 
@@ -311,12 +338,18 @@ async def post_text_message(
     payload: TextMessageRequest,
     customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
     operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
 ):
     _require_customer_or_operator(session_id, customer_token, operator_token)
     session = db.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
-    return await _process_customer_turn(session, input_type="text", raw_text=payload.text)
+    return await _process_customer_turn(
+        session,
+        input_type="text",
+        raw_text=payload.text,
+        signed_in=_current_customer(account_token) is not None,
+    )
 
 
 @app.post("/api/sessions/{session_id}/voice", response_model=TurnResponse)
@@ -325,6 +358,7 @@ async def post_voice_message(
     audio: UploadFile = File(...),
     customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
     operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
 ):
     _require_customer_or_operator(session_id, customer_token, operator_token)
     session = db.get_session(session_id)
@@ -354,6 +388,7 @@ async def post_voice_message(
         raw_text=transcript,
         also_text=also_text,
         stt_ms=stt_ms,
+        signed_in=_current_customer(account_token) is not None,
     )
 
 
@@ -363,6 +398,7 @@ async def edit_message_transcript(
     payload: TranscriptEditRequest,
     customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
     operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
 ):
     existing = db.get_message(message_id)
     if not existing:
@@ -393,8 +429,11 @@ async def edit_message_transcript(
     assert updated_msg is not None
 
     ai_msg: dict | None = None
+    login_required = _current_customer(account_token) is None and needs_account(
+        route_result["department"], route_result["action"], fraud_flag, f"{safe_edited} {normalized}"
+    )
     if session["control_mode"] == "ai":
-        reply_text = build_department_reply(
+        reply_text = LOGIN_REQUIRED_REPLY if login_required else build_department_reply(
             route_result["department"],
             route_result["action"],
             fraud_flag,
@@ -449,7 +488,39 @@ async def edit_message_transcript(
         customer_message=MessageOut(**updated_msg),
         ai_message=MessageOut(**ai_msg) if ai_msg else None,
         session=SessionOut(**updated_session),
+        login_required=login_required and ai_msg is not None,
     )
+
+
+@app.post("/api/customer/register", response_model=CustomerOut, status_code=status.HTTP_201_CREATED)
+def customer_register(payload: CustomerRegisterRequest, response: Response):
+    customer = db.create_customer(payload.name, payload.email, hash_password(payload.password))
+    if customer is None:
+        raise HTTPException(status_code=409, detail="Există deja un cont cu acest email.")
+    _set_account_cookie(response, customer["id"])
+    return CustomerOut(**customer)
+
+
+@app.post("/api/customer/login", response_model=CustomerOut)
+def customer_login(payload: CustomerLoginRequest, response: Response):
+    customer = db.get_customer_by_email(payload.email)
+    # Same answer for an unknown email and a wrong password.
+    if not customer or not verify_password(payload.password, customer["password_hash"]):
+        raise HTTPException(status_code=401, detail="Email sau parolă greșită.")
+    _set_account_cookie(response, customer["id"])
+    return CustomerOut(**customer)
+
+
+@app.post("/api/customer/logout")
+def customer_logout(response: Response):
+    response.delete_cookie(ACCOUNT_COOKIE)
+    return {"ok": True}
+
+
+@app.get("/api/customer/me", response_model=CustomerOut | None)
+def customer_me(account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE)):
+    customer = _current_customer(account_token)
+    return CustomerOut(**customer) if customer else None
 
 
 @app.post("/api/operator/login")

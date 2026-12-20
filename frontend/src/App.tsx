@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AuthModal } from './components/AuthModal';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { ILock } from './components/Icons';
@@ -15,11 +16,14 @@ import { OperatorPortal } from './operator/OperatorPortal';
 import {
   connectCustomerSocket,
   editMessageTranscript,
+  getCustomer,
   LARISA_CONFIG,
   LarisaApiError,
+  logoutCustomer,
   makeDemoBlob,
   onCustomerSessionReady,
   sendToLarisaBackend,
+  type CustomerAccount,
 } from './services/larisaBackend';
 
 const WELCOME: ChatMessage = {
@@ -40,11 +44,17 @@ function PublicBankSite() {
   const [flash, setFlash] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [humanMode, setHumanMode] = useState(false);
+  const [customer, setCustomer] = useState<CustomerAccount | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
 
   const idRef = useRef(1);
   const busyRef = useRef(false);
   const seenOperatorMsgIds = useRef(new Set<string>());
   const nid = () => idRef.current++;
+
+  useEffect(() => {
+    void getCustomer().then(setCustomer);
+  }, []);
 
   useEffect(() => {
     return onCustomerSessionReady((session) => {
@@ -145,6 +155,7 @@ function PublicBankSite() {
             role: 'larisa',
             text: res.reply,
             action: res.action,
+            loginPrompt: res.loginRequired,
           });
         }
         return updated;
@@ -212,12 +223,36 @@ function PublicBankSite() {
     setBusy(false);
   };
 
+  const handleAuthenticated = (account: CustomerAccount) => {
+    setCustomer(account);
+    setAuthOpen(false);
+    setMessages((m) => [
+      ...m,
+      {
+        id: nid(),
+        role: 'larisa',
+        text: `Bine ai venit, ${account.name}! Acum poți trimite din nou cererea și o preiau.`,
+        action: null,
+      },
+    ]);
+  };
+
+  const handleLogout = () => {
+    void logoutCustomer().then(() => setCustomer(null));
+  };
+
   const ask = (q: string) => void handleSend({ text: q });
   const tryPhrase = (p: string) => void handleSend({ voicePhrase: p });
 
   return (
     <div>
-      <Header go={go} openLarisa={() => setOpen(true)} />
+      <Header
+        go={go}
+        openLarisa={() => setOpen(true)}
+        customer={customer}
+        onAuth={() => setAuthOpen(true)}
+        onLogout={handleLogout}
+      />
       <main>
         <Hero openLarisa={() => setOpen(true)} go={go} tryPhrase={tryPhrase} />
         <RateStrip />
@@ -240,8 +275,10 @@ function PublicBankSite() {
         humanMode={humanMode}
         onSend={handleSend}
         onFollow={pushLarisa}
+        onLogin={() => setAuthOpen(true)}
         onEditTranscript={handleEditTranscript}
       />
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} onDone={handleAuthenticated} />}
     </div>
   );
 }
