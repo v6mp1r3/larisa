@@ -161,6 +161,17 @@ def _build_focused_card_reply(query: str) -> str | None:
             "nu l mai folosesc", "nu mai am nevoie", "закрыт", "закро",
         )
     )
+    is_reissue_same_number = any(
+        k in lowered
+        for k in (
+            "aceleași numere", "aceleasi numere", "aceste numere", "aceleași cifre", "aceleasi cifre",
+            "același număr", "acelasi numar", "același card", "acelasi card",
+            "altă карточка", "alta карточка", "altă cart", "alta cart", "alt card",
+            "dați alta", "dati alta", "dați altul", "dati altul", "dai alta", "da alta",
+            "îmi trebuie карточка", "imi trebuie карточка", "îmi trebuie card", "imi trebuie card",
+            "repar", "lipesc", "lipi", "reemit", "reînno", "reinno", "înlocui", "inlocui",
+        )
+    )
     is_damaged_card = any(
         k in lowered
         for k in (
@@ -181,10 +192,14 @@ def _build_focused_card_reply(query: str) -> str | None:
             "credit card", "кредитная карта", "кредитную карту",
         )
     )
+    is_cannot_withdraw = any(
+        k in lowered
+        for k in ("nu pot să scot", "nu pot sa scot", "nu pot scoate", "nu poți să", "nu poti sa", "nu pot retrage")
+    )
     is_cash = any(
         k in lowered
         for k in ("nalic", "naliș", "nalis", "налич", "numerar", "bancomat", "atm", "scot", "retrag")
-    )
+    ) and not is_cannot_withdraw and not is_damaged_card and not is_lost_or_block
     is_pickup = any(
         k in lowered
         for k in (
@@ -221,12 +236,23 @@ def _build_focused_card_reply(query: str) -> str | None:
             "(Sursă: Nistru Banca & BNM — Legea nr. 114/2012)"
         )
 
-    if is_damaged_card:
+    if is_reissue_same_number:
         return (
-            "Banii tăi rămân în siguranță în contul bancar — ruperea sau deteriorarea cardului fizic nu afectează soldul. "
-            "Poți solicita reemiterea unui card nou direct din aplicația Nistru Online Banking (Carduri → Reemitere) "
-            "sau la orice sucursală Nistru Banca cu buletinul de identitate (Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei). "
-            "Până sosește cardul fizic nou (în 3–5 zile lucrătoare), poți plăti imediat cu cardul virtual din aplicație sau cu telefonul prin Apple Pay / Google Pay. "
+            "Da, îți putem emite imediat un card fizic nou — nu ai nevoie de telefon, aplicație sau Google Pay. "
+            "Cardul rupt nu se poate repara, dar îl înlocuim cu unul nou pe exact același cont bancar (pensia, salariul și toți banii rămân neatinși), "
+            "iar la deteriorare fizică se păstrează de regulă aceleași cifre pe card (cu dată de expirare și cod CVV noi din motive de securitate). "
+            "Vii doar cu buletinul la orice sucursală Nistru Banca (Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei): "
+            "poți scoate bani direct de la ghișeu pe loc, iar cardul fizic nou va fi gata în 3–5 zile lucrătoare. "
+            "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
+        )
+
+    if is_damaged_card or is_cannot_withdraw:
+        return (
+            "Nu-ți face griji, banii tăi rămân în siguranță în cont — ruperea cardului nu afectează soldul. "
+            "Cardul fizic rupt nu se poate repara, dar îl înlocuim cu unul nou pe exact același cont bancar (de regulă cu aceleași cifre de pe card, dar dată de expirare și CVV noi), "
+            "fără să ai nevoie de telefon sau Google Pay. "
+            "Vii doar cu buletinul la orice sucursală Nistru Banca (Chișinău — bd. Ștefan cel Mare și Sfânt 128, filialele de sector, Bălți, Cahul sau Orhei): "
+            "poți scoate bani pe loc de la ghișeu și comanzi cardul nou, care va fi gata în 3–5 zile lucrătoare. "
             "(Sursă: Nistru Banca & BNM — Recomandări privind cardurile de plată)"
         )
 
@@ -361,6 +387,35 @@ def _build_focused_account_reply(query: str) -> str | None:
     return None
 
 
+def _build_focused_transfer_reply(query: str) -> str | None:
+    lowered = query.lower()
+    is_intl = any(k in lowered for k in ("internațional", "international", "străinătate", "strainatate", "swift", "germania", "românia", "romania", "europa"))
+    is_mia = any(
+        k in lowered
+        for k in ("mia", "prin mie", "instant", "me2me", "număr de telefon", "numar de telefon", "телефон")
+    )
+    if is_intl:
+        return (
+            "Sistemul MIA Plăți Instant funcționează momentan doar pentru transferuri în MDL între conturi din Republica Moldova. "
+            "Pentru transferuri internaționale în valută (EUR/USD) în străinătate, poți efectua un transfer bancar SWIFT/SEPA din Online Banking sau la sucursală cu buletinul. "
+            "(Sursă: BNM — MIA Plăți Instant & Nistru Banca)"
+        )
+    if is_mia:
+        return (
+            "Poți face un transfer MIA Plăți Instant direct din aplicația Nistru Online Banking (secțiunea Plăți → MIA), introducând doar numărul de telefon al destinatarului — banii ajung în maximum 10 secunde, 24/7. "
+            "Comisionul este 0% pentru transferuri de până la 10 000 MDL pe lună, iar peste această limită se aplică 0,5% (dar cel mult 5 MDL per transfer). "
+            "Limita standard este de 5 000 MDL per tranzacție (recomandat până la 25 000 MDL pe zi), exclusiv în MDL între bănci din Republica Moldova. "
+            "(Sursă: BNM — MIA Plăți Instant, FAQ Persoane Fizice)"
+        )
+    if any(k in lowered for k in ("între conturi", "intre conturi", "comision", "комиссион", "cât costă", "cat costa")):
+        return (
+            "Transferurile între conturile Nistru Banca au 0 MDL comision. "
+            "Pentru transferuri către alte bănci din Moldova prin MIA Plăți Instant (pe număr de telefon, în max. 10 secunde), comisionul este 0% până la 10 000 MDL pe lună și 0,5% (max. 5 MDL/transfer) peste această sumă. "
+            "(Sursă: Tarife Nistru Banca & BNM — MIA Plăți Instant)"
+        )
+    return None
+
+
 def build_department_reply(
     department: str,
     action: str,
@@ -408,6 +463,8 @@ def build_department_reply(
             focused_reply = _build_focused_credit_reply(query)
         elif department == "ACCOUNT":
             focused_reply = _build_focused_account_reply(query)
+        elif department == "TRANSFER":
+            focused_reply = _build_focused_transfer_reply(query)
 
         if focused_reply:
             if action == "human":

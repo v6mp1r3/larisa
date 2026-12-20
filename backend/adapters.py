@@ -190,6 +190,7 @@ class PipelineAdapters:
         self._route_lock = threading.Lock()  # one message at a time on the GPU/CPU
         self._stt_lock = threading.Lock()
         self._fw_model = None
+        self._joint_model = None
 
         if not stub_mode:
             self._load_live_modules()
@@ -200,7 +201,68 @@ class PipelineAdapters:
             hf_hub / "models--openai--whisper-large-v3-turbo",
             hf_hub / "models--FraPiz--whisper-large-v3-turbo-moldovan-romanian",
         )
-        return all((p / "snapshots").exists() and any((p / "snapshots").glob("*")) for p in required)
+        joint_dir = REPO_ROOT / "speech" / "joint"
+        has_adapters = all((joint_dir / n / "adapter_model.safetensors").exists() for n in ("A", "B"))
+        has_bases = all((p / "snapshots").exists() and any((p / "snapshots").glob("*")) for p in required)
+        return has_adapters and has_bases
+
+    def _read_wav_16k_float(self, wav_path: str):
+        import numpy as np
+
+        with wave.open(wav_path, "rb") as wf:
+            sr = wf.getframerate() or 16000
+            channels = wf.getnchannels() or 1
+            pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+        if channels > 1:
+            pcm = pcm.reshape(-1, channels).mean(axis=1)
+        if sr != 16000 and len(pcm) > 0:
+            x_old = np.linspace(0.0, 1.0, len(pcm), endpoint=False)
+            x_new = np.linspace(0.0, 1.0, max(1, int(len(pcm) * 16000 / sr)), endpoint=False)
+            pcm = np.interp(x_new, x_old, pcm).astype(np.float32)
+        return pcm
+
+    def _load_joint_speech(self) -> None:
+        if self._joint_model is not None:
+            return
+        import numpy as np
+        from speech.joint import JointSpeech
+
+        self._joint_model = JointSpeech()
+        self._joint_model.transcribe([np.zeros(16000, np.float32)])
+        self.status["speech"] = "live (speech/joint · Moldovan RO+RU)"
+
+    def _transcribe_joint_speech(self, wav_path: str) -> dict:
+        import time
+        import numpy as np
+
+        start = time.perf_counter()
+        pcm = self._read_wav_16k_float(wav_path)
+        if len(pcm) == 0 or float(np.sqrt(np.mean(pcm * pcm))) < 0.003:
+            return {"text": "", "also": "", "seconds": round(time.perf_counter() - start, 2)}
+
+        max_part = 28 * 16000
+        parts = [pcm[i : i + max_part] for i in range(0, len(pcm), max_part)]
+
+        with self._stt_lock:
+            self._load_joint_speech()
+            assert self._joint_model is not None
+            texts: list[str] = []
+            for part in parts:
+                text = ""
+                for only in (None, "A", "B"):
+                    cand = self._joint_model.transcribe([part], only)[0][0].strip()
+                    words = cand.lower().split()
+                    stuck = any(len(set(words[i : i + 6])) == 1 for i in range(len(words) - 5))
+                    if cand and not stuck:
+                        text = cand
+                        break
+                if text:
+                    texts.append(text)
+
+        joined = " ".join(texts).strip()
+        if joined:
+            joined = joined[:1].upper() + joined[1:]
+        return {"text": joined, "also": "", "seconds": round(time.perf_counter() - start, 2)}
 
     def _load_faster_whisper(self) -> None:
         if self._fw_model is not None:
@@ -303,11 +365,9 @@ class PipelineAdapters:
             self.status["router"] = "live (backup model)"
 
         if self._has_joint_speech_cache():
-            from speech.transcribe import load, transcribe
-
-            self._transcribe = transcribe
-            self._load = load
-            self.status["speech"] = "live (speech/joint)"
+            self._transcribe = self._transcribe_joint_speech
+            self._load = self._load_joint_speech
+            self.status["speech"] = "live (speech/joint · Moldovan RO+RU)"
         else:
             self._transcribe = self._transcribe_faster_whisper
             self._load = self._load_faster_whisper

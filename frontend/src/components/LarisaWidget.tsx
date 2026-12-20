@@ -100,7 +100,7 @@ function pickBestRomanianVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisV
 
 function cleanTextForSpeech(raw: string): string {
   return raw
-    .replace(/\s*\(Sursă:[^)]*\)\s*$/g, '')
+    .replace(/\s*\(surs[aă]:[^)]*\)/gi, '')
     .replace(/https?:\/\/\S+/g, '')
     .replace(/\*\*/g, '')
     .replace(/\s+/g, ' ')

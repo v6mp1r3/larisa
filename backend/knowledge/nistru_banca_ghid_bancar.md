@@ -23,8 +23,8 @@ Codul CVV2/CVC2 este grupul de 3 cifre de pe spatele cardului (sau din aplicați
 ## Card virtual și plăți cu telefonul (Apple Pay / Google Pay)
 Cardul virtual Nistru se emite instant în aplicația Online Banking fără plastic și poate fi adăugat imediat în Apple Pay sau Google Pay pentru plăți contactless cu telefonul sau ceasul. Pentru cumpărături pe internet, BNM recomandă folosirea unui card virtual pe care transferi exact suma necesară tranzacției, oferind un nivel suplimentar de protecție.
 
-## Card expirat, rupt sau deteriorat — reemitere card
-Când cardul fizic s-a rupt, s-a deteriorat sau se apropie de data expirării, banii rămân în siguranță în contul tău bancar și nu se pierd. Poți comanda reemiterea cardului din aplicația Online Banking sau în orice sucursală Nistru Banca cu buletinul; între timp poți plăti cu cardul virtual din aplicație, iar cardul fizic nou este gata în 3–5 zile lucrătoare.
+## Card expirat, rupt sau deteriorat — reemitere card cu același cont sau număr
+Când cardul fizic s-a rupt, s-a deteriorat sau se apropie de data expirării, contul tău bancar (IBAN-ul) și banii rămân exact aceiași și nu se pierd. La deteriorare fizică poți cere reemiterea unui plastic nou pe același cont (de regulă cu același număr de card, dar cu dată de expirare și cod CVV noi din motive de securitate), direct la orice sucursală Nistru Banca cu buletinul sau în Online Banking; până e gata plasticul (3–5 zile lucrătoare), poți retrage bani de la ghișeu cu buletinul.
 
 ## Ce înseamnă DAE și diferența dintre dobândă fixă și flotantă
 Dobânda Anuală Efectivă (DAE) arată costul total real al unui credit pe an, incluzând atât dobânda nominală, cât și eventualele comisioane obligatorii. Dobânda fixă rămâne neschimbată pe toată perioada stabilită în contract, oferind rate lunare previzibile, în timp ce dobânda flotantă se poate modifica periodic în funcție de indicele de referință publicat de BNM.

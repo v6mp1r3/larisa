@@ -73,8 +73,8 @@ def _get_voice(voice_id: str | None = None):
 def prepare_romanian_speech_text(text: str) -> str:
     """Normalizes abbreviations and citations so Romanian neural TTS sounds natural."""
     s = text.strip()
-    # Drop trailing parenthetical source tag and placeholder phone digits from spoken TTS
-    s = re.sub(r"\s*\(Sursă:[^)]*\)\s*$", "", s).strip()
+    # Drop parenthetical source tags anywhere in the text and placeholder phone digits from spoken TTS
+    s = re.sub(r"\s*\(surs[aă]:[^)]*\)", "", s, flags=re.IGNORECASE).strip()
     s = re.sub(r"\s*\(\+373\s*XX\s*XXX\s*XXX\)", "", s)
     s = re.sub(r"\+373\s*XX\s*XXX\s*XXX", "numărul de suport al băncii", s)
     s = re.sub(r"https?://\S+", "", s)
