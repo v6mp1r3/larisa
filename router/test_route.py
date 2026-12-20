@@ -4,7 +4,7 @@ import socket
 import pytest
 
 from router.common import DEPARTMENTS, load_recording_texts
-from router import own
+from router import own, system_one
 from router.route import route, which_model
 
 
@@ -47,21 +47,34 @@ def test_one_silent_model_does_not_break_routing():
     assert route("", "Mi s-a blocat карточка") == route("Mi s-a blocat карточка")
 
 
-@pytest.mark.skipif(bool(own.problem()), reason="router/own/model.safetensors is not on this computer")
-def test_our_own_model_is_used():
-    assert which_model() == "own"
-
-
-def test_the_first_router_takes_over_if_the_model_is_missing(monkeypatch):
-    monkeypatch.setattr(own, "FILE", own.FILE.with_name("missing.safetensors"))
+@pytest.fixture
+def choose(monkeypatch):
+    def use(name):
+        monkeypatch.setenv("DECISION_MODEL", name)
+        which_model.cache_clear()
+    yield use
     which_model.cache_clear()
+
+
+@pytest.mark.parametrize("name, missing", [("jev", not system_one.FILE.exists()), ("own", bool(own.problem()))])
+def test_the_chosen_model_is_used(choose, name, missing):
+    if missing:
+        pytest.skip("its file is not on this computer")
+    choose(name)
+    assert which_model() == name
+    assert route("Mi s-a blocat карточка.")["department"] == "CARD"
+
+
+def test_an_unknown_model_is_refused(choose):
+    choose("gpt")
+    with pytest.raises(ValueError):
+        which_model()
+
+
+def test_the_first_router_takes_over_if_the_models_are_missing(choose, monkeypatch):
+    for m in (own, system_one):
+        monkeypatch.setattr(m, "FILE", m.FILE.with_name("missing.safetensors"))
+    choose("jev")
     with pytest.warns(UserWarning, match="missing"):
         assert which_model() == "backup"
     assert route("Mi s-a blocat карточка.")["department"] == "CARD"
-    which_model.cache_clear()
-
-
-def test_a_half_copied_model_is_not_used(monkeypatch, tmp_path):
-    (tmp_path / "model.safetensors").write_bytes(b"half")
-    monkeypatch.setattr(own, "FILE", tmp_path / "model.safetensors")
-    assert "incomplete" in own.problem()

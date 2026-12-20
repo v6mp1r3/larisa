@@ -28,6 +28,12 @@ MARKER, END, START = 250001, 2, 0  # <mask>, </s> and <s> in the word table of X
 MAX_TOKENS = 4096
 SPECIAL = re.compile(r"<(?:mask|/?s|pad|unk)>")
 
+# The question the website asks for every message, with the 8 departments as options.
+RULES = ("Rules for unclear cases: a blocked card is CARD. A certificate about a loan is CREDIT. A late salary is TRANSFER. A blocked app login is APP. "
+         "A statement for an embassy is ACCOUNT. FRAUD wins over every other department.")
+BANK = ("You route messages for a bank in Moldova. Customers write in Romanian, Russian, or a mix of both, often in chat spelling. "
+        "Which department should get this message? " + RULES)
+
 
 class RequestError(ValueError):
     """The request does not follow the format."""
@@ -134,6 +140,14 @@ def probabilities(asked):
             found = scores(body, head, batch[i:i + 16], body.device)
             out += [torch.softmax(s.cpu().double() / saved["temperature"][kind], -1).tolist() for s, (*_, kind) in zip(found, asked[i:i + 16])]
     return out, sum(len(tokens) for tokens, _ in batch)
+
+
+def departments(text):
+    """One {department: probability} for a bank message."""
+    from router.common import DEPARTMENTS
+
+    options = list(DEPARTMENTS.items())
+    return dict(zip(DEPARTMENTS, probabilities([(BANK, options, text, "choice")])[0][0]))
 
 
 def _options(name, q):

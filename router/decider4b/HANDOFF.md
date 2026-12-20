@@ -47,7 +47,7 @@ Same messages and same instructions for everyone. Details: [benchmark/](../../be
 | Model | Size | Bank mixed /115 | Romanian /115 | Russian /115 | Real /40 | Town hall /64 | Voice commands /150 | BANKING77 /154 | Time |
 |---|---|---|---|---|---|---|---|---|---|
 | **Current model on the website** (`router/own.py`) | 0.57 B | **108** | 106 | 108 | **30** | cannot | cannot | cannot | 16 ms |
-| Our first Jev-style try (`router/system_one.py`) | 0.57 B | 104 | 102 | 106 | 24 | 47 | 88 | 116 | 67 ms |
+| Our Jev-style model (`router/system_one.py`), after 50 + 18 minutes | 0.57 B | 104 | 102 | 104 | 24 | 48 | 97 | 120 | 65 ms |
 | **Qwen3.6-27B read in one step** (`teacher.py`), offline on the Mac | 27 B | **112** | running | running | **37** | **63** | running | running | 3 to 4.5 s |
 | Perplexity pplx-decider-v1.3, hosted by NVIDIA | 27 B | 112 | 113 | 113 | 38 | 63 | 135 | 144 | 533 ms |
 | Liquid AI d1-2B, on the Mac | 1.9 B | 91 | 86 | 92 | 19 | 55 | 99 | 139 | 278 ms |
@@ -56,13 +56,21 @@ Same messages and same instructions for everyone. Details: [benchmark/](../../be
 
 The current model can only choose between the 8 bank departments. That is why we want a Jev-style one.
 
+**On this branch the website already uses our Jev-style model** to choose the department, and the current model decides about fraud (`router/route.py`). Alone, the Jev-style model missed a scam. `DECISION_MODEL=own` switches back. Replace `router/system_one.py` with decider-4b only if it beats the table, and keep the fraud guard until it finds as many scams.
+
 ## 5. What we learned
 
-- **Our small Jev-style model overtrained.** It was best after 32 of 50 minutes. Training longer did not help: it needs a stronger starting model or more varied examples.
+- **Our small Jev-style model has reached its limit.** It was best after 32 of 50 minutes. 18 more minutes with smaller steps helped general questions (voice commands 88 to 97) but not bank departments. It needs a stronger starting model or more varied examples.
 - **Yes/no questions were its weak point:** 67% on new places, when always giving the most common answer gets 60%.
 - **Reading options one by one** made the order of options irrelevant (0 of 179 answers changed). decider-4b reads them as a list (A), (B)..., so `run.py` shuffles them in training. Measure how often the order changes its answer.
 - **Qwen3.6-27B is the best teacher we have,** and it runs offline. See step 1 in the next section.
 - Training from more places matters more than more bank messages: those are easy already.
+
+## 5b. Other places to train
+
+- **Kaggle:** gives two free T4 cards after a phone check, which only the account owner can do. Set Accelerator to GPU T4 x2 and Internet on, then use the same files.
+- **A Mac with 32 GB:** possible with Apple's MLX, about 2 to 2.5 hours for 8,000 examples, including the 8.4 GB download (estimate from a speed test on random weights: 0.8 to 1.3 s per example). `mac/fast_delta.py` is needed: it computes the linear attention for all words at once. Without it, 4 steps did not finish in 6 minutes. `mac/check.py` proves that results and gradients are the same. The training loop for MLX still has to be written: copy the prompt, the loss and the checks from `run.py`.
+- **NVIDIA Build** only runs models. Training goes through Brev, which needs prepaid credits.
 
 ## 6. If the first result is not good enough, in this order
 
@@ -99,7 +107,7 @@ GitHub is for code. Copy these by AirDrop or USB from the folder `Larisa_handoff
 | File | Goes to | Needed for |
 |---|---|---|
 | `models/router_own_model.safetensors` (302 MB) | `router/own/model.safetensors` | the website |
-| `models/system_one_model.safetensors` (307 MB) | `router/system_one/model.safetensors` | our first Jev-style try |
+| `models/system_one_model.safetensors` (307 MB) | `router/system_one/model.safetensors` | our Jev-style model, used by the website on this branch |
 | `models/ro_RO-raluca-high.onnx` and `.onnx.json` (114 MB) | `backend/tts_models/` | Larisa's voice |
 | `Larisa_Explained.html` | anywhere | the whole project explained with pictures |
 

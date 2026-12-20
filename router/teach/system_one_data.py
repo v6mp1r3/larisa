@@ -16,13 +16,10 @@ import re
 import numpy as np
 
 from router.common import DEPARTMENTS, ROOT
+from router.system_one import BANK
 
 LABELS = sorted(DEPARTMENTS)
 FILE, RAW = ROOT / "data/questions.jsonl", ROOT / "out/typed"
-RULES = ("Rules for unclear cases: a blocked card is CARD. A certificate about a loan is CREDIT. A late salary is TRANSFER. A blocked app login is APP. "
-         "A statement for an embassy is ACCOUNT. FRAUD wins over every other department.")
-BANK = ("You route messages for a bank in Moldova. Customers write in Romanian, Russian, or a mix of both, often in chat spelling. "
-        "Which department should get this message? " + RULES)
 BANK_SHORT = ["Which department should get this message?", "Which department of the bank should handle this?", "Route this message.", "Who should answer the customer?",
               "Ce departament trebuie să răspundă?", "Какой отдел банка должен ответить?", "What is the message about?"]
 NAMES = {

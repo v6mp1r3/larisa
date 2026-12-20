@@ -2,16 +2,20 @@
 
     .venv/bin/python -m router.route "Короче, am uitat пин-код"
 
-Uses our own trained model (router/own.py). If its file is missing, the first, simpler router
-(router/train.py) takes over as a backup and which_model() says so.
+DECISION_MODEL chooses the model:
+  jev (default on this branch)  our Jev-style model, router/system_one.py, chooses the department; own decides about fraud
+  own                           our specialist for the 8 departments, router/own.py. More often right, and faster
+If the chosen file is missing, the other one takes over, then the first, simpler router (router/train.py).
+which_model() says which one is used.
 """
+import os
 import sys
 import warnings
 from functools import lru_cache
 
 import joblib
 
-from router import own
+from router import own, system_one
 from router.common import MODEL_FILE, cleanup_version, embed, embed_pairs
 
 FRAUD_LIMIT = 0.20  # above this, fraud wins even if another department scores higher
@@ -19,11 +23,16 @@ FRAUD_LIMIT = 0.20  # above this, fraud wins even if another department scores h
 
 @lru_cache(maxsize=1)
 def which_model():
-    """"own" or "backup"."""
-    reason = own.problem()
-    if reason:
-        warnings.warn(f"Using the backup router: {reason}", stacklevel=2)
-    return "backup" if reason else "own"
+    """"jev", "own" or "backup"."""
+    missing = {"own": own.problem(), "jev": "" if system_one.FILE.exists() else f"{system_one.FILE} is missing"}
+    wanted = os.getenv("DECISION_MODEL", "jev")
+    if wanted not in missing:
+        raise ValueError(f"DECISION_MODEL must be jev or own, not {wanted!r}")
+    for name in (wanted, *(x for x in missing if x != wanted)):
+        if not missing[name]:
+            return name
+        warnings.warn(f"Not using the {name} model: {missing[name]}", stacklevel=2)
+    return "backup"
 
 
 @lru_cache(maxsize=1)
@@ -36,8 +45,24 @@ def _backup():
     return b
 
 
+def _jev_with_fraud_guard(text):
+    """The Jev-style model chooses the department, the specialist decides about fraud.
+
+    Alone, the Jev-style model missed "someone called from the bank and asked for the card numbers". On our tests this pair
+    finds as many scams as the specialist, with no more false alarms (benchmark/README.md).
+    """
+    probs = system_one.departments(text)
+    if own.problem():
+        return probs
+    fraud = own.probabilities([text])[0]["FRAUD"]
+    others = sum(p for d, p in probs.items() if d != "FRAUD") or 1e-9
+    return {d: fraud if d == "FRAUD" else p / others * (1 - fraud) for d, p in probs.items()}
+
+
 def _scores(text, also):
     """({department: probability}, limit above which the answer is sure, fraud limit)"""
+    if which_model() == "jev":
+        return _jev_with_fraud_guard(text), system_one.info()["bank_limit"], FRAUD_LIMIT
     if which_model() == "own":
         return own.probabilities([text])[0], own.info()["limit"], FRAUD_LIMIT
     b = _backup()
