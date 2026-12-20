@@ -1,0 +1,7 @@
+transformers
+torch
+soundfile
+pyarrow
+jiwer
+accelerate
+librosa

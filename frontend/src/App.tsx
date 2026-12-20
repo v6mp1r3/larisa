@@ -129,7 +129,7 @@ function PublicBankSite() {
                 meta: {
                   backendId: res.messageId,
                   normalizedText: res.normalizedText,
-                  department: res.intent,
+                  department: res.routeAction ? res.intent : undefined, // not scored while a human answers
                   confidence: res.confidence,
                   allScores: res.allScores,
                   routeAction: res.routeAction,
@@ -185,7 +185,7 @@ function PublicBankSite() {
                 meta: {
                   backendId: res.messageId,
                   normalizedText: res.normalizedText,
-                  department: res.intent,
+                  department: res.routeAction ? res.intent : undefined, // not scored while a human answers
                   confidence: res.confidence,
                   allScores: res.allScores,
                   routeAction: res.routeAction,

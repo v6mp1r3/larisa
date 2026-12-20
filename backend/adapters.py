@@ -1,12 +1,14 @@
 import inspect
 import math
-import os
 import re
 import sys
+import threading
 import unicodedata
 import wave
 from pathlib import Path
 from typing import Callable
+
+from backend.db import is_stub_mode
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -147,56 +149,41 @@ def stub_transcribe(wav_path: str) -> dict:
 
 
 class PipelineAdapters:
-    """Loads live speech/cleanup/router modules when available, else uses stubs."""
+    """Practice mode (DEMO_STUB_MODE=1) uses stubs. Live mode uses the real models, all of them.
+
+    In live mode a missing model stops the server with the reason. It never falls back to a stub:
+    invented transcripts must not appear in a live demo.
+    """
 
     def __init__(self) -> None:
-        force_stub = os.getenv("DEMO_STUB_MODE", "1").strip() == "1"
-        self.status = {"speech": "stub", "cleanup": "stub", "router": "stub"}
+        stub_mode = is_stub_mode()
+        self.status = dict.fromkeys(("speech", "cleanup", "router"), "stub" if stub_mode else "live")
         self._transcribe: Callable[[str], dict] = stub_transcribe
         self._normalize: Callable[[str], str] = stub_normalize
         self._route: Callable[..., dict] = stub_route
         self._route_takes_also = False
+        self._load: Callable[[], None] = lambda: None
+        self._route_lock = threading.Lock()  # one message at a time on the GPU
 
-        if not force_stub:
+        if not stub_mode:
             self._load_live_modules()
 
     def _load_live_modules(self) -> None:
         if str(REPO_ROOT) not in sys.path:
             sys.path.insert(0, str(REPO_ROOT))
 
-        for mod_name, attr in (("speech.transcribe", "transcribe"), ("speech", "transcribe")):
-            try:
-                mod = __import__(mod_name, fromlist=[attr])
-                fn = getattr(mod, attr, None)
-                if callable(fn):
-                    self._transcribe = fn
-                    self.status["speech"] = "live"
-                    break
-            except Exception:
-                continue
+        from cleanup.normalize import normalize
+        from router.route import route
+        from speech.transcribe import load, transcribe
 
-        for mod_name, attr in (("cleanup.normalize", "normalize"), ("cleanup", "normalize")):
-            try:
-                mod = __import__(mod_name, fromlist=[attr])
-                fn = getattr(mod, attr, None)
-                if callable(fn):
-                    self._normalize = fn
-                    self.status["cleanup"] = "live"
-                    break
-            except Exception:
-                continue
+        self._transcribe, self._normalize, self._route = transcribe, normalize, route
+        self._route_takes_also = len(inspect.signature(route).parameters) >= 2
+        self._load = load
 
-        for mod_name, attr in (("router.route", "route"), ("router", "route")):
-            try:
-                mod = __import__(mod_name, fromlist=[attr])
-                fn = getattr(mod, attr, None)
-                if callable(fn):
-                    self._route = fn
-                    self._route_takes_also = len(inspect.signature(fn).parameters) >= 2
-                    self.status["router"] = "live"
-                    break
-            except Exception:
-                continue
+    def warm_up(self) -> None:
+        """Load the models at start-up, so the first customer does not wait for them."""
+        self._load()
+        self.route(self.normalize("test"))
 
     def transcribe(self, wav_path: str) -> dict:
         return self._transcribe(wav_path)
@@ -205,9 +192,10 @@ class PipelineAdapters:
         return self._normalize(text)
 
     def route(self, text: str, also: str = "") -> dict:
-        if also and self._route_takes_also:
-            return self._route(text, also)
-        return self._route(text)
+        with self._route_lock:
+            if also and self._route_takes_also:
+                return self._route(text, also)
+            return self._route(text)
 
 
 adapters = PipelineAdapters()

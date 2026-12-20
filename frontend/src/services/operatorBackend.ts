@@ -22,7 +22,15 @@ export interface OperatorSession {
   loggedInAt: string;
 }
 
-export type DepartmentCode = 'CARD' | 'CREDIT' | 'TRANSFER' | 'FRAUD' | 'ACCOUNT' | 'APP';
+export type DepartmentCode =
+  | 'CARD'
+  | 'CREDIT'
+  | 'TRANSFER'
+  | 'FRAUD'
+  | 'ACCOUNT'
+  | 'APP'
+  | 'HUMAN' // asked for a person
+  | 'NONE'; // not about the bank
 
 export type TicketStatus = 'waiting' | 'larisa_help' | 'active' | 'resolved';
 
@@ -43,6 +51,7 @@ export interface OperatorTicket {
   status: TicketStatus;
   createdAgoMin: number;
   timeLabel: string;
+  updatedAt?: string; // from the backend, so the age can keep counting
   rawTranscript: string;
   normalizedText: string;
   intent: string;
@@ -398,6 +407,7 @@ function mapIntentToDepartment(intent?: string | null): DepartmentCode {
   if (upper.includes('CREDIT')) return 'CREDIT';
   if (upper.includes('PLAT') || upper.includes('TRANSFER') || upper.includes('MIA')) return 'TRANSFER';
   if (upper.includes('APP') || upper.includes('LOGIN')) return 'APP';
+  if (upper === 'HUMAN' || upper === 'NONE') return upper;
   return 'ACCOUNT';
 }
 
@@ -415,6 +425,23 @@ function computeMinutesAgo(iso: string): { mins: number; label: string } {
   const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
   if (diffMin === 0) return { mins: 0, label: 'chiar acum' };
   return { mins: diffMin, label: `acum ${diffMin} min` };
+}
+
+/** Recomputes "acum N min" from the backend time. Practice tickets have no time and stay as they are. */
+export function refreshTicketAge(ticket: OperatorTicket): OperatorTicket {
+  if (!ticket.updatedAt) return ticket;
+  const ago = computeMinutesAgo(ticket.updatedAt);
+  if (ago.mins === ticket.createdAgoMin) return ticket;
+  return {
+    ...ticket,
+    createdAgoMin: ago.mins,
+    timeLabel: ago.label,
+    larisaActiveMin: ticket.larisaActiveMin == null ? undefined : ago.mins,
+  };
+}
+
+function hasCustomerMessage(detail: BackendSessionDetail): boolean {
+  return detail.messages.some((m) => m.sender === 'customer');
 }
 
 function mapBackendMessage(msg: BackendMessage): TicketMessage {
@@ -437,17 +464,19 @@ export function mapBackendSessionToTicket(
   const lastCust = customerMsgs[customerMsgs.length - 1];
   const rawTranscript = lastCust ? (lastCust.edited_text ?? lastCust.raw_text) : detail.live_resume;
   const normalizedText = lastCust?.normalized_text ?? rawTranscript;
-  const rawProb = lastCust?.probability ?? 0.85;
+  // Messages sent while a human has the chat are not scored: show the last real score, never a default.
+  const lastScored = [...customerMsgs].reverse().find((m) => m.probability != null);
+  const rawProb = lastScored?.probability ?? 0;
   const confPct = Math.round(rawProb <= 1 ? rawProb * 100 : rawProb);
   const dept = mapIntentToDepartment(detail.department ?? lastCust?.department);
-  const latency = (lastCust?.stt_ms ?? 0) + (lastCust?.route_ms ?? 0) || 260;
+  const latency = (lastScored?.stt_ms ?? 0) + (lastScored?.route_ms ?? 0);
   const ago = computeMinutesAgo(detail.updated_at);
 
   let status: TicketStatus;
   let resolvedByAi = false;
   if (detail.status === 'resolved') {
     status = 'resolved';
-    resolvedByAi = detail.messages.every((m) => m.sender !== 'operator');
+    resolvedByAi = Boolean(lastCust) && detail.messages.every((m) => m.sender !== 'operator');
   } else if (detail.control_mode === 'human') {
     status = 'active';
   } else if (detail.fraud_flag) {
@@ -458,18 +487,19 @@ export function mapBackendSessionToTicket(
     status = 'waiting';
   } else {
     status = 'resolved';
-    resolvedByAi = true;
+    resolvedByAi = Boolean(lastCust); // an empty or silent session is not a success
   }
 
   return {
     id: detail.id,
-    clientName: detail.customer_alias || 'Client web',
+    clientName: `${detail.customer_alias || 'Client web'}${detail.is_seeded ? ' · exemplu' : ''}`,
     initials: getInitials(detail.customer_alias || 'CW'),
     summary: rawTranscript || 'Sesiune nouă client',
     department: dept,
     status,
     createdAgoMin: ago.mins,
     timeLabel: ago.label,
+    updatedAt: detail.updated_at,
     rawTranscript: rawTranscript || '—',
     normalizedText: normalizedText || '—',
     intent: detail.department ?? lastCust?.department ?? 'HUMAN',
@@ -479,16 +509,16 @@ export function mapBackendSessionToTicket(
       status === 'larisa_help'
         ? `${normalizedText} (încredere ${confPct}%). Ce răspuns transmit clientului?`
         : undefined,
-    larisaActiveMin: status === 'larisa_help' ? Math.max(1, ago.mins) : undefined,
+    larisaActiveMin: status === 'larisa_help' ? ago.mins : undefined,
     quickActionLabel:
       dept === 'FRAUD'
-        ? 'Blochează urgent & alertează Antifraudă'
+        ? 'Blochează urgent & alertează Antifraudă (demo)'
         : dept === 'CARD'
           ? 'Confirmă blocare card (demo)'
           : dept === 'CREDIT'
-            ? 'Trimite ofertă Credit Simplu 9,8%'
-            : `Confirmă protocol ${dept}`,
-    quickActionResult: `Acțiunea rapidă pentru departamentul ${dept} a fost confirmată și înregistrată.`,
+            ? 'Trimite ofertă Credit Simplu (demo)'
+            : `Confirmă protocol ${dept} (demo)`,
+    quickActionResult: `Demo: acțiunea rapidă pentru departamentul ${dept} nu schimbă nimic în bancă.`,
     resolvedByAi,
     liveFromPublicSite: !detail.is_seeded,
     isBackendSession: true,
@@ -579,18 +609,16 @@ export async function fetchOperatorTickets(
       sessions.map((s) => operatorGetSession(s.id).catch(() => null)),
     );
     const liveTickets = details
-      .filter((d): d is BackendSessionDetail => d !== null)
+      .filter((d): d is BackendSessionDetail => d !== null && hasCustomerMessage(d))
       .map((d) => mapBackendSessionToTicket(d, confidenceThreshold));
 
-    if (liveTickets.length > 0) {
-      return { tickets: liveTickets, connectedToBackend: true };
-    }
-    return { tickets: INITIAL_OPERATOR_TICKETS, connectedToBackend: true };
+    return { tickets: liveTickets, connectedToBackend: true };
   } catch (err) {
     if (err instanceof LarisaApiError && err.status === 401) {
-      return { tickets: INITIAL_OPERATOR_TICKETS, connectedToBackend: false, authRequired: true };
+      return { tickets: [], connectedToBackend: false, authRequired: true };
     }
-    return { tickets: INITIAL_OPERATOR_TICKETS, connectedToBackend: false };
+    // Never fill the screen with invented customers when the server does not answer.
+    return { tickets: [], connectedToBackend: false };
   }
 }
 
@@ -601,6 +629,7 @@ export async function fetchSingleOperatorTicket(
   if (OPERATOR_CONFIG.useMock) return null;
   try {
     const detail = await operatorGetSession(sessionId);
+    if (!hasCustomerMessage(detail)) return null;
     return mapBackendSessionToTicket(detail, confidenceThreshold);
   } catch {
     return null;
