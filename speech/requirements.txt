@@ -1,4 +1,5 @@
 transformers
+peft
 torch
 soundfile
 pyarrow

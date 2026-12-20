@@ -1,5 +1,14 @@
 # Training messages for the decision model (plan 1)
 
+**Two files** (20 December 2026):
+
+- `messages.jsonl`: our 1,920 messages, described below. With them the first router went from 76% to 83% right.
+- `teacher.jsonl`: 3,063 messages with the probabilities that Qwen3.6-27B gave to all 8 departments, used to train our own
+  decision model (94%). It holds 1,633 messages written by Qwen, 480 of our situations, 800 real questions from
+  [BANKING77](https://github.com/PolyAI-LDN/task-specific-datasets) (PolyAI, CC BY 4.0) and 150 requests from
+  [MASSIVE](https://github.com/alexa/massive) (Amazon, CC BY 4.0). Rows with `"used": false` are too close to a test message
+  and are not trained on. Details: [router/teach/](../router/teach/README.md).
+
 `messages.jsonl`: one JSON object per line, `{"group_id", "form", "department", "text"}`.
 The forms are `ro`, `ru`, `mixed`, `mixed_nodiacritics`. **Split by `group_id`**, not by line.
 The text is raw: run `cleanup/normalize.py` on it before training.

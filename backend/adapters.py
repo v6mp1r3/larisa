@@ -173,12 +173,14 @@ class PipelineAdapters:
             sys.path.insert(0, str(REPO_ROOT))
 
         from cleanup.normalize import normalize
-        from router.route import route
+        from router.route import route, which_model
         from speech.transcribe import load, transcribe
 
         self._transcribe, self._normalize, self._route = transcribe, normalize, route
         self._route_takes_also = len(inspect.signature(route).parameters) >= 2
         self._load = load
+        if which_model() == "backup":
+            self.status["router"] = "live (backup model)"
 
     def warm_up(self) -> None:
         """Load the models at start-up, so the first customer does not wait for them."""

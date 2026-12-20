@@ -1,4 +1,7 @@
 sentence-transformers
+transformers
+torch
+safetensors
 scikit-learn>=1.10
 joblib
 pytest

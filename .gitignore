@@ -34,3 +34,6 @@ frontend/tsconfig.tsbuildinfo
 *.local
 # Voice recordings & secrets (per Agent.md)
 *.webm
+
+# our decision model: 302 MB, over GitHub's limit. Copy it from a teammate or run router.teach.train
+router/own/*.safetensors

@@ -4,7 +4,8 @@ import socket
 import pytest
 
 from router.common import DEPARTMENTS, load_recording_texts
-from router.route import route
+from router import own
+from router.route import route, which_model
 
 
 @pytest.fixture(autouse=True)
@@ -44,3 +45,23 @@ def test_two_transcripts_of_one_recording():
 
 def test_one_silent_model_does_not_break_routing():
     assert route("", "Mi s-a blocat карточка") == route("Mi s-a blocat карточка")
+
+
+@pytest.mark.skipif(bool(own.problem()), reason="router/own/model.safetensors is not on this computer")
+def test_our_own_model_is_used():
+    assert which_model() == "own"
+
+
+def test_the_first_router_takes_over_if_the_model_is_missing(monkeypatch):
+    monkeypatch.setattr(own, "FILE", own.FILE.with_name("missing.safetensors"))
+    which_model.cache_clear()
+    with pytest.warns(UserWarning, match="missing"):
+        assert which_model() == "backup"
+    assert route("Mi s-a blocat карточка.")["department"] == "CARD"
+    which_model.cache_clear()
+
+
+def test_a_half_copied_model_is_not_used(monkeypatch, tmp_path):
+    (tmp_path / "model.safetensors").write_bytes(b"half")
+    monkeypatch.setattr(own, "FILE", tmp_path / "model.safetensors")
+    assert "incomplete" in own.problem()
