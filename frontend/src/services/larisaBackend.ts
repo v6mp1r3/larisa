@@ -500,10 +500,12 @@ function matchContextualAction(text: string, department?: string | null): Larisa
     return null;
   }
   const clean = stripDia(text);
-  // Do not show a "Solicită card" promo card when closing, unblocking, comparing cards, or when the card does not work
+  // Do not show a "Solicită card" or "Card pierdut" card when closing, unblocking, already blocked, comparing, or broken
   if (
     department === 'CARD' &&
     (/inchid|rezili|anulez|nu.*folosesc|nu.*(merge|lucreaz|trece|functioneaz)|debloc|gratie|cvv|3d/.test(clean) ||
+      (/(s-a blocat|sa blocat|e blocat|este blocat|card blocat|cardul blocat)/.test(clean) &&
+        !/pierd|pater|poter|furat|furt|blochez/.test(clean)) ||
       (/debit/.test(clean) && /credit/.test(clean)))
   ) {
     return null;

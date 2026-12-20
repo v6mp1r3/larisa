@@ -119,13 +119,21 @@ def apply_safety_rules(route_result: dict) -> tuple[dict, bool]:
 
 def _build_focused_card_reply(query: str) -> str | None:
     lowered = query.lower()
+    is_already_blocked = any(
+        k in lowered
+        for k in (
+            "mi s-a blocat", "mi sa blocat", "s-a blocat", "sa blocat",
+            "e blocat", "este blocat", "card blocat", "cardul blocat",
+            "заблокировалась", "заблокирован",
+        )
+    ) and not any(k in lowered for k in ("pierd", "pater", "poter", "furat", "furt", "blochez"))
     is_lost_or_block = any(
         k in lowered
         for k in (
             "pierd", "pater", "poter", "prăpăd", "prapad", "uitat card", "uitat карточка", "uitat cart",
-            "bloc", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок",
+            "blochez", "blocheaz", "blocare", "furat", "furt", "înghiț", "inghit", "compromis", "потер", "заблок",
         )
-    ) and not any(k in lowered for k in ("debloc", "разблок"))
+    ) and not is_already_blocked and not any(k in lowered for k in ("debloc", "разблок"))
     is_debit_vs_credit = (
         "debit" in lowered
         and "credit" in lowered
@@ -236,6 +244,12 @@ def _build_focused_card_reply(query: str) -> str | None:
         return (
             "Din motive de securitate, nu avem acces la codul tău PIN și nu ți-l putem comunica (te rugăm să nu trimiți datele cardului aici). "
             "Poți seta un PIN nou sau debloca cardul din aplicația Online Banking (Carduri → Securitate) ori la orice sucursală cu buletinul."
+        )
+
+    if is_already_blocked:
+        return (
+            "Dacă cardul s-a blocat (de exemplu din cauza codului PIN introdus greșit sau temporar din aplicație), banii rămân în siguranță în cont. "
+            "Îl poți debloca din aplicația Online Banking (Carduri → Securitate), la orice sucursală cu buletinul sau sunând 24/7 la +373 XX XXX XXX."
         )
 
     if is_lost_or_block:
