@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { AccountPanel, type PanelTab } from './components/AccountPanel';
+import { ProfileModal } from './components/ProfileModal';
+import { ServiceModal, type Service } from './components/ServiceModal';
+import { AuthModal } from './components/AuthModal';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { ILock } from './components/Icons';
@@ -15,12 +19,16 @@ import { OperatorPortal } from './operator/OperatorPortal';
 import {
   connectCustomerSocket,
   editMessageTranscript,
+  getCustomer,
   LARISA_CONFIG,
   LarisaApiError,
+  logoutCustomer,
   makeDemoBlob,
   onCustomerSessionReady,
   resetCustomerSession,
   sendToLarisaBackend,
+  type BankingTab,
+  type CustomerAccount,
 } from './services/larisaBackend';
 
 const WELCOME: ChatMessage = {
@@ -41,11 +49,21 @@ function PublicBankSite() {
   const [flash, setFlash] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [humanMode, setHumanMode] = useState(false);
+  const [customer, setCustomer] = useState<CustomerAccount | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [panelTab, setPanelTab] = useState<PanelTab | null>(null);
+  const [service, setService] = useState<Service | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const pendingTab = useRef<BankingTab | null>(null);
 
   const idRef = useRef(1);
   const busyRef = useRef(false);
   const seenOperatorMsgIds = useRef(new Set<string>());
   const nid = () => idRef.current++;
+
+  useEffect(() => {
+    void getCustomer().then(setCustomer);
+  }, []);
 
   useEffect(() => {
     // Always start a fresh backend session when a fresh public chat view mounts.
@@ -162,6 +180,8 @@ function PublicBankSite() {
             spokenTextEn: res.spokenTextEn ?? null,
             audioUrl: res.audioUrl ?? null,
             action: res.action,
+            loginPrompt: res.loginRequired,
+            panelTab: res.bankingHint ?? undefined,
           });
         }
         return updated;
@@ -233,6 +253,38 @@ function PublicBankSite() {
     setBusy(false);
   };
 
+  const handleAuthenticated = (account: CustomerAccount) => {
+    setCustomer(account);
+    setAuthOpen(false);
+    if (pendingTab.current) {
+      openTarget(pendingTab.current);
+      pendingTab.current = null;
+      return;
+    }
+    setMessages((m) => [
+      ...m,
+      { id: nid(), role: 'larisa', text: `Bine ai venit, ${account.name}! Trimite din nou cererea.`, action: null },
+    ]);
+  };
+
+  const openTarget = (tab: BankingTab) => {
+    if (tab === 'credit_close') setPanelTab('credits');
+    else setService(tab);
+  };
+
+  const openService = (tab: BankingTab) => {
+    if (customer) {
+      openTarget(tab);
+    } else {
+      pendingTab.current = tab;
+      setAuthOpen(true);
+    }
+  };
+
+  const handleLogout = () => {
+    void logoutCustomer().then(() => setCustomer(null));
+  };
+
   const handleNewChat = () => {
     if (busyRef.current) return;
     resetCustomerSession();
@@ -247,11 +299,19 @@ function PublicBankSite() {
 
   return (
     <div>
-      <Header go={go} openLarisa={() => setOpen(true)} />
+      <Header
+        go={go}
+        openLarisa={() => setOpen(true)}
+        customer={customer}
+        onAuth={() => setAuthOpen(true)}
+        onProfile={() => setProfileOpen(true)}
+        onAccount={() => setPanelTab('account')}
+        onLogout={handleLogout}
+      />
       <main>
         <Hero openLarisa={() => setOpen(true)} go={go} tryPhrase={tryPhrase} />
-        <RateStrip />
-        <Products flash={flash} ask={ask} />
+        <RateStrip onExchange={() => openService('exchange')} />
+        <Products flash={flash} ask={ask} openService={openService} />
         <TryBand tryPhrase={tryPhrase} />
       </main>
       <footer className="border-t border-line">
@@ -270,9 +330,46 @@ function PublicBankSite() {
         humanMode={humanMode}
         onSend={handleSend}
         onFollow={pushLarisa}
+        onLogin={() => setAuthOpen(true)}
+        onPanel={openService}
         onEditTranscript={handleEditTranscript}
         onNewChat={handleNewChat}
       />
+      {customer && profileOpen && (
+        <ProfileModal
+          onClose={() => setProfileOpen(false)}
+          onUpdated={(a) => setCustomer((c) => (c ? { ...c, name: a.name, email: a.email } : c))}
+          onDone={() => undefined}
+        />
+      )}
+      {customer && service && (
+        <ServiceModal
+          service={service}
+          onClose={() => setService(null)}
+          onOpenAccount={() => setPanelTab('credits')}
+          onDone={(text) => {
+            setMessages((m) => [...m, { id: nid(), role: 'larisa', text, action: null }]);
+          }}
+        />
+      )}
+      {customer && panelTab && (
+        <AccountPanel
+          initialTab={panelTab}
+          onClose={() => setPanelTab(null)}
+          onDone={(text) => {
+            setMessages((m) => [...m, { id: nid(), role: 'larisa', text, action: null }]);
+          }}
+        />
+      )}
+      {authOpen && (
+        <AuthModal
+          onClose={() => {
+            pendingTab.current = null;
+            setAuthOpen(false);
+          }}
+          onDone={handleAuthenticated}
+        />
+      )}
     </div>
   );
 }

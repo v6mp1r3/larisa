@@ -39,6 +39,9 @@ from backend.schemas import (
     CreateSessionRequest,
     HealthOut,
     MessageOut,
+    CustomerLoginRequest,
+    CustomerOut,
+    CustomerRegisterRequest,
     OperatorLoginRequest,
     OperatorReplyRequest,
     SessionDetailOut,
@@ -48,13 +51,36 @@ from backend.schemas import (
     TtsRequest,
     TurnResponse,
 )
+from backend import bankdb, banking
+from backend.accounts import LOGIN_REQUIRED_REPLY, hash_password, needs_account, verify_password
+from backend.bank_routes import make_router
 from backend.tts import is_tts_available, list_available_voices, synthesize_romanian_wav, warm_up_tts
 from backend.ws import ws_manager
 
-SECRET_KEY = os.getenv("DEMO_SECRET_KEY") or secrets.token_hex(32)
+
+
+def _load_secret_key() -> str:
+    """The signing key survives restarts, so people stay signed in. DEMO_SECRET_KEY overrides it."""
+    env = os.getenv("DEMO_SECRET_KEY")
+    if env:
+        return env
+    key_file = Path(__file__).resolve().parent / "data" / "secret.key"  # backend/data/ is not in git
+    try:
+        return key_file.read_text().strip()
+    except FileNotFoundError:
+        key = secrets.token_hex(32)
+        key_file.parent.mkdir(parents=True, exist_ok=True)
+        key_file.write_text(key)
+        key_file.chmod(0o600)
+        return key
+
+
+SECRET_KEY = _load_secret_key()
+ACCOUNT_COOKIE_DAYS = 7
 OPERATOR_PIN = os.getenv("OPERATOR_PIN", "2026")
 CUSTOMER_COOKIE = "bank_customer_session"
 OPERATOR_COOKIE = "bank_operator_auth"
+ACCOUNT_COOKIE = "bank_customer_account"
 MAX_COOKIE_SESSIONS = 10
 
 FRONTEND_DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
@@ -113,6 +139,34 @@ def _require_customer_or_operator(
     )
 
 
+BANKING_HINT_REPLIES = {
+    "card_open": "Poți cere cardul chiar acum. Apasă butonul.",
+    "credit_open": "Poți cere creditul chiar acum. Apasă butonul.",
+    "credit_close": "Poți închide creditul chiar acum. Apasă butonul.",
+    "deposit_open": "Poți deschide depozitul chiar acum. Apasă butonul.",
+    "payment": "Poți trimite banii chiar acum. Apasă butonul.",
+    "bill": "Poți plăti factura chiar acum. Apasă butonul.",
+    "exchange": "Poți schimba valuta chiar acum. Apasă butonul.",
+}
+
+
+def _current_customer(account_token: str | None) -> dict | None:
+    value = _verify_signed_value(account_token)
+    if not value or not value.startswith("acct:"):
+        return None
+    return db.get_customer(value[5:])
+
+
+def _set_account_cookie(response: Response, customer_id: str) -> None:
+    response.set_cookie(
+        key=ACCOUNT_COOKIE,
+        value=_sign_value(f"acct:{customer_id}"),
+        httponly=True,
+        samesite="lax",
+        max_age=ACCOUNT_COOKIE_DAYS * 24 * 3600,
+    )
+
+
 def _score_example(text: str) -> dict:
     """What the real pipeline answers for an example message, in the shape db.py seeds."""
     t0 = time.perf_counter()
@@ -140,6 +194,7 @@ def _score_example(text: str) -> dict:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db.init_db()
+    bankdb.init_bank_tables()
     await run_in_threadpool(adapters.warm_up)
     await run_in_threadpool(warm_up_tts)
     await run_in_threadpool(db.seed_demo_sessions, None if db.is_stub_mode() else _score_example)
@@ -190,6 +245,7 @@ async def _process_customer_turn(
     raw_text: str,
     also_text: str = "",
     stt_ms: int | None = None,
+    signed_in: bool = False,
 ) -> TurnResponse:
     if session["status"] == "resolved":
         raise HTTPException(
@@ -243,13 +299,24 @@ async def _process_customer_turn(
         route_ms=route_ms,
     )
 
-    reply_text = build_department_reply(
-        route_result["department"],
-        route_result["action"],
-        fraud_flag,
-        raw_text=safe_raw,
-        normalized_text=normalized,
+    login_required = not signed_in and needs_account(
+        route_result["department"], route_result["action"], fraud_flag, f"{safe_raw} {normalized}"
     )
+    hint = None
+    if signed_in and route_result["action"] == "auto" and not fraud_flag:
+        hint = banking.banking_hint(route_result["department"], f"{safe_raw} {normalized}")
+    if login_required:
+        reply_text = LOGIN_REQUIRED_REPLY
+    elif hint:
+        reply_text = BANKING_HINT_REPLIES[hint]
+    else:
+        reply_text = build_department_reply(
+            route_result["department"],
+            route_result["action"],
+            fraud_flag,
+            raw_text=safe_raw,
+            normalized_text=normalized,
+        )
     spoken_en = build_english_voice_reply(
         route_result["department"],
         route_result["action"],
@@ -288,6 +355,7 @@ async def _process_customer_turn(
             "action": route_result["action"],
             "stt_ms": stt_ms,
             "route_ms": route_ms,
+            "login_required": login_required,
         },
     )
 
@@ -305,6 +373,8 @@ async def _process_customer_turn(
         ai_message=MessageOut(**ai_msg),
         session=SessionOut(**updated_session),
         spoken_text_en=spoken_en,
+        login_required=login_required,
+        banking_hint=hint,
     )
 
 
@@ -379,12 +449,18 @@ async def post_text_message(
     payload: TextMessageRequest,
     customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
     operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
 ):
     _require_customer_or_operator(session_id, customer_token, operator_token)
     session = db.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
-    return await _process_customer_turn(session, input_type="text", raw_text=payload.text)
+    return await _process_customer_turn(
+        session,
+        input_type="text",
+        raw_text=payload.text,
+        signed_in=_current_customer(account_token) is not None,
+    )
 
 
 @app.post("/api/sessions/{session_id}/voice", response_model=TurnResponse)
@@ -394,6 +470,7 @@ async def post_voice_message(
     client_transcript: str | None = Form(default=None),
     customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
     operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
 ):
     _require_customer_or_operator(session_id, customer_token, operator_token)
     session = db.get_session(session_id)
@@ -433,6 +510,7 @@ async def post_voice_message(
         raw_text=transcript,
         also_text=also_text,
         stt_ms=stt_ms,
+        signed_in=_current_customer(account_token) is not None,
     )
 
 
@@ -442,6 +520,7 @@ async def edit_message_transcript(
     payload: TranscriptEditRequest,
     customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
     operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
 ):
     existing = db.get_message(message_id)
     if not existing:
@@ -473,8 +552,11 @@ async def edit_message_transcript(
 
     ai_msg: dict | None = None
     spoken_en: str | None = None
+    login_required = _current_customer(account_token) is None and needs_account(
+        route_result["department"], route_result["action"], fraud_flag, f"{safe_edited} {normalized}"
+    )
     if session["control_mode"] == "ai":
-        reply_text = build_department_reply(
+        reply_text = LOGIN_REQUIRED_REPLY if login_required else build_department_reply(
             route_result["department"],
             route_result["action"],
             fraud_flag,
@@ -539,7 +621,42 @@ async def edit_message_transcript(
         ai_message=MessageOut(**ai_msg) if ai_msg else None,
         session=SessionOut(**updated_session),
         spoken_text_en=spoken_en,
+        login_required=login_required and ai_msg is not None,
     )
+
+
+@app.post("/api/customer/register", response_model=CustomerOut, status_code=status.HTTP_201_CREATED)
+def customer_register(payload: CustomerRegisterRequest, response: Response):
+    customer = db.create_customer(payload.name, payload.email, hash_password(payload.password))
+    if customer is None:
+        raise HTTPException(status_code=409, detail="Există deja un cont cu acest email.")
+    _set_account_cookie(response, customer["id"])
+    return CustomerOut(**customer)
+
+
+@app.post("/api/customer/login", response_model=CustomerOut)
+def customer_login(payload: CustomerLoginRequest, response: Response):
+    customer = db.get_customer_by_email(payload.email)
+    # Same answer for an unknown email and a wrong password.
+    if not customer or not verify_password(payload.password, customer["password_hash"]):
+        raise HTTPException(status_code=401, detail="Email sau parolă greșită.")
+    _set_account_cookie(response, customer["id"])
+    return CustomerOut(**customer)
+
+
+@app.post("/api/customer/logout")
+def customer_logout(response: Response):
+    response.delete_cookie(ACCOUNT_COOKIE)
+    return {"ok": True}
+
+
+@app.get("/api/customer/me", response_model=CustomerOut | None)
+def customer_me(account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE)):
+    customer = _current_customer(account_token)
+    return CustomerOut(**customer) if customer else None
+
+
+app.include_router(make_router(lambda token: _current_customer(token), ACCOUNT_COOKIE))
 
 
 @app.post("/api/operator/login")

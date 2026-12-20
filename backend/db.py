@@ -91,6 +91,14 @@ def init_db() -> None:
                 FOREIGN KEY(session_id) REFERENCES sessions(id) ON DELETE CASCADE
             );
 
+            CREATE TABLE IF NOT EXISTS customers (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
             CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, created_at);
             CREATE INDEX IF NOT EXISTS idx_audit_session ON audit_events(session_id, created_at);
             """
@@ -149,6 +157,37 @@ def _row_to_audit(row: sqlite3.Row) -> dict:
         "details": json.loads(row["details_json"]),
         "created_at": row["created_at"],
     }
+
+
+def create_customer(name: str, email: str, password_hash: str) -> dict | None:
+    """Returns the new customer, or None when the email is already registered."""
+    customer = {
+        "id": str(uuid.uuid4()),
+        "name": name.strip(),
+        "email": email.strip().lower(),
+        "created_at": utc_now(),
+    }
+    try:
+        with _connect() as conn:
+            conn.execute(
+                "INSERT INTO customers (id, name, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+                (customer["id"], customer["name"], customer["email"], password_hash, customer["created_at"]),
+            )
+    except sqlite3.IntegrityError:
+        return None
+    return customer
+
+
+def get_customer_by_email(email: str) -> dict | None:
+    with _connect() as conn:
+        row = conn.execute("SELECT * FROM customers WHERE email = ?", (email.strip().lower(),)).fetchone()
+    return dict(row) if row else None
+
+
+def get_customer(customer_id: str) -> dict | None:
+    with _connect() as conn:
+        row = conn.execute("SELECT * FROM customers WHERE id = ?", (customer_id,)).fetchone()
+    return dict(row) if row else None
 
 
 def create_session(customer_alias: str | None = None, is_seeded: bool = False) -> dict:

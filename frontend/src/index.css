@@ -631,3 +631,91 @@ body {
     transition: none !important;
   }
 }
+
+/* Branded range slider; --fill is the filled share of the track, set by <Slider> */
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  margin: 6px 0 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider:focus-visible {
+  outline: 2px solid #a6102b;
+  outline-offset: 4px;
+  border-radius: 99px;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(to right, #a6102b var(--fill, 0%), #e7e2dd var(--fill, 0%));
+}
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 99px;
+  background: #e7e2dd;
+}
+
+.slider::-moz-range-progress {
+  height: 6px;
+  border-radius: 99px;
+  background: #a6102b;
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #a6102b;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(11, 11, 13, 0.35);
+  transition: transform 0.15s;
+}
+
+.slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #a6102b;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(11, 11, 13, 0.35);
+}
+
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+/* Printing a contract or statement: only the open document is printed */
+@media print {
+  #root {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-host {
+    position: static !important;
+    background: #fff !important;
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  .print-area {
+    max-height: none !important;
+    max-width: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+}

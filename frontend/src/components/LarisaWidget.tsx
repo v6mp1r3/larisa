@@ -6,10 +6,21 @@ import {
   synthesizeLarisaVoice,
   type LarisaAction,
   type LarisaActionPayload,
+  type BankingTab,
   type LarisaAudioBlob,
 } from '../services/larisaBackend';
 import { convertBlobTo16kMonoWav } from '../utils/audioWav';
 import { IClose, IMic, ISend, IStop, LarisaAvatar } from './Icons';
+
+const PANEL_LABEL: Record<BankingTab, string> = {
+  card_open: 'Deschide un card',
+  credit_open: 'Cere un credit',
+  credit_close: 'Închide un credit',
+  deposit_open: 'Deschide un depozit',
+  payment: 'Trimite bani',
+  bill: 'Plătește factura',
+  exchange: 'Schimbă valută',
+};
 
 export interface MessageMeta {
   backendId?: string;
@@ -30,6 +41,8 @@ export interface ChatMessage {
   spokenTextEn?: string | null;
   audioUrl?: string | null;
   action?: LarisaAction | null;
+  loginPrompt?: boolean;
+  panelTab?: BankingTab;
   meta?: MessageMeta;
 }
 
@@ -180,6 +193,8 @@ interface BubbleProps {
   m: ChatMessage;
   busy: boolean;
   onFollow: (text: string) => void;
+  onLogin?: () => void;
+  onPanel?: (tab: BankingTab) => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
   speakingId: number | null;
   onSpeakMessage?: (m: ChatMessage) => void;
@@ -191,6 +206,8 @@ function Bubble({
   m,
   busy,
   onFollow,
+  onLogin,
+  onPanel,
   onEditTranscript,
   speakingId,
   onSpeakMessage,
@@ -375,6 +392,20 @@ function Bubble({
           </div>
         )}
         {m.action?.payload && <InfoCard payload={m.action.payload} onFollow={onFollow} />}
+        {m.loginPrompt && onLogin && (
+          <button type="button" className="btn btn-ruby mt-2 !px-4 !py-2 !text-[13px]" onClick={onLogin}>
+            Autentificare / Cont nou
+          </button>
+        )}
+        {m.panelTab && onPanel && (
+          <button
+            type="button"
+            className="btn btn-ruby mt-2 !px-4 !py-2 !text-[13px]"
+            onClick={() => onPanel(m.panelTab!)}
+          >
+            {PANEL_LABEL[m.panelTab]}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -420,6 +451,8 @@ interface LarisaWidgetProps {
   humanMode?: boolean;
   onSend: (input: SendMessageInput) => Promise<void>;
   onFollow: (text: string) => void;
+  onLogin?: () => void;
+  onPanel?: (tab: BankingTab) => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
   onNewChat?: () => void;
 }
@@ -432,6 +465,8 @@ export function LarisaWidget({
   humanMode = false,
   onSend,
   onFollow,
+  onLogin,
+  onPanel,
   onEditTranscript,
   onNewChat,
 }: LarisaWidgetProps) {
@@ -1300,6 +1335,8 @@ export function LarisaWidget({
                 m={m}
                 busy={busy}
                 onFollow={onFollow}
+                onLogin={onLogin}
+                onPanel={onPanel}
                 onEditTranscript={onEditTranscript}
                 speakingId={speakingId}
                 onSpeakMessage={speakMessage}
