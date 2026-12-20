@@ -34,7 +34,10 @@ from backend.resume import (
     apply_safety_rules,
     build_department_reply,
     build_english_voice_reply,
+    illegal_safety_reply,
     mask_card_numbers,
+    privacy_safety_reply,
+    violence_safety_reply,
 )
 from backend.schemas import (
     AuditEventOut,
@@ -266,7 +269,17 @@ async def _decide(session: dict, safe_text: str, history: list[dict], also_text:
         fraud_before=bool(session["fraud_flag"]),
     )
     words = f"{safe_text} {full}"
-    clear_request = route_result["action"] == "auto" and step.kind in ("answer", "ask") and not dialogue.topic_only(safe_text)
+    is_safety_block = bool(
+        violence_safety_reply(words, fraud_flag=fraud_flag)
+        or illegal_safety_reply(words)
+        or privacy_safety_reply(words)
+    )
+    clear_request = (
+        not is_safety_block
+        and route_result["action"] == "auto"
+        and step.kind in ("answer", "ask")
+        and not dialogue.topic_only(safe_text)
+    )
     login_required = clear_request and not signed_in and needs_account(route_result["department"], "auto", False, words)
     hint = banking.banking_hint(route_result["department"], words) if clear_request and signed_in else None
     if login_required or hint:
