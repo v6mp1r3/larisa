@@ -39,7 +39,7 @@ export function ContractModal({ kind, id, onClose }: { kind: 'credit' | 'card' |
       {doc && (
         <article className="text-sm leading-relaxed">
           <header className="mb-4 border-b border-line pb-3">
-            <div className="text-xs uppercase tracking-wider text-muted">Nistru Banca · demo</div>
+            <div className="text-xs uppercase tracking-wider text-muted">Nistru Banca</div>
             <h2 className="f-head text-xl font-bold">{doc.title}</h2>
             <div className="text-muted">
               Nr. {doc.number} · {doc.date}
@@ -56,7 +56,6 @@ export function ContractModal({ kind, id, onClose }: { kind: 'credit' | 'card' |
             </section>
           ))}
           <footer className="mt-4 border-t border-line pt-3 font-semibold">{doc.signed}</footer>
-          <p className="mt-2 text-xs text-muted">Document de demonstrație. Banca și toate valorile sunt fictive.</p>
         </article>
       )}
     </Sheet>
@@ -116,7 +115,7 @@ export function StatementModal({ onClose }: { onClose: () => void }) {
       {doc && (
         <article className="text-sm">
           <header className="mb-3 border-b border-line pb-3">
-            <div className="text-xs uppercase tracking-wider text-muted">Nistru Banca · demo</div>
+            <div className="text-xs uppercase tracking-wider text-muted">Nistru Banca</div>
             <h2 className="f-head text-xl font-bold">Extras de cont {doc.currency}</h2>
             <div>{doc.holder} · {doc.iban}</div>
             <div className="text-muted">Perioada {dayText(doc.date_from)} – {dayText(doc.date_to)}</div>
@@ -152,7 +151,7 @@ export function StatementModal({ onClose }: { onClose: () => void }) {
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-muted">Generat la {new Date(doc.generated_at).toLocaleString('ro-RO')}. Document de demonstrație.</p>
+          <p className="mt-3 text-xs text-muted">Generat la {new Date(doc.generated_at).toLocaleString('ro-RO')}.</p>
         </article>
       )}
     </Sheet>

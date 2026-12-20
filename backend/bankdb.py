@@ -298,7 +298,7 @@ def save_profile(customer_id: str, phone: str, idnp: str) -> None:
 
 def deposit(customer_id: str, amount: float) -> None:
     with _connect() as conn:
-        _post(conn, _account(conn, customer_id), amount, "deposit", "Depunere numerar (demo)")
+        _post(conn, _account(conn, customer_id), amount, "deposit", "Depunere numerar")
 
 
 # ---- cards ----

@@ -91,6 +91,23 @@ def init_db() -> None:
                 FOREIGN KEY(session_id) REFERENCES sessions(id) ON DELETE CASCADE
             );
 
+            CREATE TABLE IF NOT EXISTS requests (
+                id TEXT PRIMARY KEY,
+                session_id TEXT NOT NULL,
+                customer_id TEXT NOT NULL,
+                customer_name TEXT NOT NULL,
+                service TEXT NOT NULL,
+                title TEXT NOT NULL,
+                details_json TEXT NOT NULL,
+                data_json TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                note TEXT,
+                result_text TEXT,
+                created_at TEXT NOT NULL,
+                decided_at TEXT,
+                FOREIGN KEY(session_id) REFERENCES sessions(id) ON DELETE CASCADE
+            );
+
             CREATE TABLE IF NOT EXISTS customers (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
@@ -133,6 +150,7 @@ def _row_to_session(row: sqlite3.Row) -> dict:
         "is_seeded": bool(row["is_seeded"]),
         "topic": row["topic"] if "topic" in row.keys() else None,
         "has_account": bool(row["customer_id"]) if "customer_id" in row.keys() else False,
+        "pending_requests": pending_request_count(row["id"]),
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
@@ -653,6 +671,72 @@ def update_session_state(
     refresh_topic(session_id)
     updated["topic"] = get_session(session_id)["topic"]
     return updated
+
+
+# ---- requests that Larisa prepared for a person to confirm ----
+def _row_to_request(r: sqlite3.Row) -> dict:
+    return {
+        "id": r["id"],
+        "session_id": r["session_id"],
+        "customer_id": r["customer_id"],
+        "customer_name": r["customer_name"],
+        "service": r["service"],
+        "title": r["title"],
+        "rows": json.loads(r["details_json"]),
+        "data": json.loads(r["data_json"]),
+        "status": r["status"],
+        "note": r["note"],
+        "result_text": r["result_text"],
+        "created_at": r["created_at"],
+        "decided_at": r["decided_at"],
+    }
+
+
+def create_request(session_id: str, customer: dict, service: str, title: str, rows: list, data: dict) -> dict:
+    rid = str(uuid.uuid4())
+    with _connect() as conn:
+        conn.execute(
+            """
+            INSERT INTO requests (id, session_id, customer_id, customer_name, service, title, details_json, data_json, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+            """,
+            (rid, session_id, customer["id"], customer["name"], service, title,
+             json.dumps(rows, ensure_ascii=False), json.dumps(data, ensure_ascii=False), utc_now()),
+        )
+    return get_request(rid)
+
+
+def get_request(request_id: str) -> dict | None:
+    with _connect() as conn:
+        row = conn.execute("SELECT * FROM requests WHERE id = ?", (request_id,)).fetchone()
+    return _row_to_request(row) if row else None
+
+
+def list_requests(session_id: str) -> list[dict]:
+    with _connect() as conn:
+        rows = conn.execute("SELECT * FROM requests WHERE session_id = ? ORDER BY created_at", (session_id,)).fetchall()
+    return [_row_to_request(r) for r in rows]
+
+
+def pending_request_count(session_id: str) -> int:
+    with _connect() as conn:
+        return conn.execute("SELECT COUNT(*) FROM requests WHERE session_id = ? AND status = 'pending'", (session_id,)).fetchone()[0]
+
+
+def decide_request(request_id: str, status: str, note: str | None, result_text: str, expect: str = "pending") -> dict | None:
+    """Moves a request from one state to the next. Only one caller can do it: None means that someone else already did.
+
+    An operator first claims a request (pending -> approving), then the bank does the work, then the request is closed
+    (approving -> approved or failed). Two operators who press the button together cannot run it twice.
+    """
+    with _connect() as conn:
+        cur = conn.execute(
+            "UPDATE requests SET status = ?, note = ?, result_text = ?, decided_at = ? WHERE id = ? AND status = ?",
+            (status, note, result_text, utc_now(), request_id, expect),
+        )
+        if cur.rowcount == 0:
+            return None
+    return get_request(request_id)
 
 
 def add_audit_event(session_id: str, actor: str, event_type: str, details: dict) -> dict:

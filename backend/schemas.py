@@ -72,6 +72,7 @@ class SessionOut(BaseModel):
     is_seeded: bool
     topic: str | None = None
     has_account: bool = False
+    pending_requests: int = 0  # requests that Larisa prepared and a person has not decided yet
     created_at: str
     updated_at: str
 
@@ -94,8 +95,34 @@ class ChatListItemOut(BaseModel):
     updated_at: str
 
 
+class RequestRowOut(BaseModel):
+    label: str
+    value: str
+
+
+class RequestOut(BaseModel):
+    """A bank request that Larisa prepared with the customer. A person confirms it or not."""
+
+    id: str
+    session_id: str
+    customer_name: str
+    service: str
+    title: str
+    rows: list[RequestRowOut] = Field(default_factory=list)
+    status: Literal["pending", "approving", "approved", "rejected", "failed"]
+    note: str | None = None  # the reason of a refusal, or the bank's message when it failed
+    result_text: str | None = None  # what the customer was told
+    created_at: str
+    decided_at: str | None = None
+
+
+class RequestDecision(BaseModel):
+    note: str | None = Field(default=None, max_length=300)
+
+
 class SessionDetailOut(SessionOut):
     messages: list[MessageOut] = Field(default_factory=list)
+    requests: list[RequestOut] = Field(default_factory=list)
 
 
 class TurnResponse(BaseModel):

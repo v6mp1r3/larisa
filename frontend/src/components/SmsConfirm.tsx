@@ -95,7 +95,7 @@ function SmsDialog({ pending, onClose }: { pending: Pending; onClose: () => void
         {challenge ? (
           <>
             <div className="mt-3 rounded-xl bg-ink p-3 text-sm text-white" aria-live="polite">
-              <div className="mb-1 text-[11px] uppercase tracking-wider opacity-60">SMS către {challenge.phone} · demo</div>
+              <div className="mb-1 text-[11px] uppercase tracking-wider opacity-60">SMS către {challenge.phone}</div>
               {challenge.sms}
             </div>
             <form

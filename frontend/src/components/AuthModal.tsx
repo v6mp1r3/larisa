@@ -99,7 +99,6 @@ export function AuthModal({ onClose, onDone }: AuthModalProps) {
         >
           {mode === 'login' ? 'Cont nou' : 'Am deja cont'}
         </button>
-        <p className="mt-3 text-center text-xs text-muted">Demo · date inventate</p>
       </div>
     </div>
   );

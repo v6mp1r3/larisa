@@ -3,14 +3,17 @@ import {
   LARISA_CONFIG,
   LARISA_SYNC_CHANNEL,
   LarisaApiError,
+  operatorApproveRequest,
   operatorGetSession,
   operatorListSessions,
   operatorLogin,
   operatorLogout,
+  operatorRejectRequest,
   operatorReply,
   operatorResolve,
   operatorTakeover,
   type BackendMessage,
+  type BackendRequest,
   type BackendSessionDetail,
   type ConversationSummary,
   type LarisaSyncEvent,
@@ -69,6 +72,8 @@ export interface OperatorTicket {
   liveFromPublicSite?: boolean;
   isBackendSession?: boolean;
   fraudFlag?: boolean;
+  /** Requests that Larisa prepared with the customer. The operator confirms or refuses them. */
+  requests?: BackendRequest[];
   conversationSummary?: ConversationSummary;
   messages: TicketMessage[];
 }
@@ -158,7 +163,7 @@ export const INITIAL_OPERATOR_TICKETS: OperatorTicket[] = [
     intent: 'BLOCARE_CARD',
     confidence: 97,
     latencyMs: 290,
-    quickActionLabel: 'Confirmă blocare card (demo)',
+    quickActionLabel: 'Confirmă blocare card',
     quickActionResult:
       'Cardul clientului Ion Munteanu a fost blocat temporar și protocolul de securitate CARD a fost înregistrat.',
     messages: [
@@ -205,7 +210,7 @@ export const INITIAL_OPERATOR_TICKETS: OperatorTicket[] = [
       {
         id: 'm-102-2',
         sender: 'larisa',
-        text: 'Am explicat condițiile Credit Simplu (9,8% fixă, până la 150 000 MDL). Clienta a solicitat pregătirea cererii demo și verificare de eligibilitate cu un operator.',
+        text: 'Am explicat condițiile Credit Simplu (9,8% fixă, până la 150 000 MDL). Clienta a solicitat pregătirea cererii și verificare de eligibilitate cu un operator.',
         time: '22:23',
       },
     ],
@@ -342,7 +347,7 @@ export const INITIAL_OPERATOR_TICKETS: OperatorTicket[] = [
       {
         id: 'm-106-2',
         sender: 'larisa',
-        text: 'Cursurile de azi (demo): EUR 19.70 / 19.94 MDL, USD 18.12 / 18.36 MDL, RON 3.94 / 4.02 MDL.',
+        text: 'Cursurile de azi: EUR 19.70 / 19.94 MDL, USD 18.12 / 18.36 MDL, RON 3.94 / 4.02 MDL.',
         time: '22:16',
       },
     ],
@@ -475,6 +480,9 @@ export function mapBackendSessionToTicket(
   const latency = (lastScored?.stt_ms ?? 0) + (lastScored?.route_ms ?? 0);
   const ago = computeMinutesAgo(detail.updated_at);
 
+  const requests = detail.requests ?? [];
+  const pendingRequest = requests.find((r) => r.status === 'pending' || r.status === 'approving');
+
   let status: TicketStatus;
   let resolvedByAi = false;
   if (detail.status === 'resolved') {
@@ -482,8 +490,8 @@ export function mapBackendSessionToTicket(
     resolvedByAi = Boolean(lastCust) && detail.messages.every((m) => m.sender !== 'operator');
   } else if (detail.control_mode === 'human') {
     status = 'active';
-  } else if (detail.fraud_flag) {
-    status = 'waiting';
+  } else if (detail.fraud_flag || pendingRequest) {
+    status = 'waiting'; // a prepared request waits for this operator, like a customer who asked for a person
   } else if (detail.status === 'escalated' && lastCust?.action === 'human') {
     // The customer asked for a person, or Larisa handed the chat over: a person must answer now,
     // however sure or unsure the model was about the topic.
@@ -503,7 +511,7 @@ export function mapBackendSessionToTicket(
       detail.has_account && detail.topic ? ` · ${detail.topic}` : ''
     }${detail.is_seeded ? ' · exemplu' : ''}`,
     initials: getInitials(detail.customer_alias || 'CW'),
-    summary: rawTranscript || 'Sesiune nouă client',
+    summary: pendingRequest ? `Cerere de confirmat: ${pendingRequest.title}` : rawTranscript || 'Sesiune nouă client',
     department: dept,
     status,
     createdAgoMin: ago.mins,
@@ -521,17 +529,18 @@ export function mapBackendSessionToTicket(
     larisaActiveMin: status === 'larisa_help' ? ago.mins : undefined,
     quickActionLabel:
       dept === 'FRAUD'
-        ? 'Blochează urgent & alertează Antifraudă (demo)'
+        ? 'Blochează urgent & alertează Antifraudă'
         : dept === 'CARD'
-          ? 'Confirmă blocare card (demo)'
+          ? 'Confirmă blocare card'
           : dept === 'CREDIT'
-            ? 'Trimite ofertă Credit Simplu (demo)'
-            : `Confirmă protocol ${dept} (demo)`,
-    quickActionResult: `Demo: acțiunea rapidă pentru departamentul ${dept} nu schimbă nimic în bancă.`,
+            ? 'Trimite ofertă Credit Simplu'
+            : `Confirmă protocol ${dept}`,
+    quickActionResult: `Acțiunea rapidă pentru departamentul ${dept} nu schimbă nimic în bancă.`,
     resolvedByAi,
     liveFromPublicSite: !detail.is_seeded,
     isBackendSession: true,
     fraudFlag: detail.fraud_flag,
+    requests,
     conversationSummary: detail.conversation_summary ?? undefined,
     messages: detail.messages.map(mapBackendMessage),
   };
@@ -660,6 +669,16 @@ export async function claimOperatorTicket(
   }
 }
 
+/** The operator confirms a prepared request. The bank does it and the customer is told in the chat. */
+export async function approveOperatorRequest(requestId: string): Promise<BackendRequest> {
+  return operatorApproveRequest(requestId);
+}
+
+/** The operator does not confirm it. The reason, if any, goes to the customer. */
+export async function rejectOperatorRequest(requestId: string, note?: string): Promise<BackendRequest> {
+  return operatorRejectRequest(requestId, note);
+}
+
 export async function resolveOperatorTicket(
   ticket: OperatorTicket,
 ): Promise<void> {
@@ -734,7 +753,7 @@ export function buildTicketFromSyncEvent(
     isBackendSession: Boolean(p.sessionId),
     quickActionLabel:
       dept === 'CARD'
-        ? 'Confirmă acțiune CARD (demo)'
+        ? 'Confirmă acțiune CARD'
         : dept === 'CREDIT'
           ? 'Trimite ofertă Credit Simplu'
           : 'Confirmă protocol departament',

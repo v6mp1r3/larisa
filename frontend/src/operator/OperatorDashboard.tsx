@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { IArrow, IMic, ISend, Mark } from '../components/Icons';
 import { CustomerHistory } from './CustomerHistory';
+import { RequestPanel } from './RequestPanel';
 import { UrgentBanner, useUrgentAlerts } from './urgentAlerts';
 import {
   buildTicketFromSyncEvent,
@@ -23,6 +24,8 @@ import {
   type OperatorSession,
   type OperatorTicket,
   type TicketStatus,
+  approveOperatorRequest,
+  rejectOperatorRequest,
 } from '../services/operatorBackend';
 
 type NavTab =
@@ -494,6 +497,20 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
     } else {
       setActiveTab('conversations');
     }
+  };
+
+  // The operator decides a request that Larisa prepared. The server tells the customer, then we reload the ticket.
+  const refreshTicket = async (ticketId: string) => {
+    const updated = await fetchSingleOperatorTicket(ticketId, confidenceThreshold);
+    if (updated) setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+  };
+  const handleApproveRequest = async (ticketId: string, requestId: string) => {
+    await approveOperatorRequest(requestId);
+    await refreshTicket(ticketId);
+  };
+  const handleRejectRequest = async (ticketId: string, requestId: string, note: string) => {
+    await rejectOperatorRequest(requestId, note);
+    await refreshTicket(ticketId);
   };
 
   const handleMarkResolved = (ticketId: string) => {
@@ -1458,6 +1475,15 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
                           );
                         })}
                       </div>
+
+                      {/* Requests that Larisa prepared: the operator confirms them or not */}
+                      {selectedTicket.requests && selectedTicket.requests.length > 0 && (
+                        <RequestPanel
+                          requests={selectedTicket.requests}
+                          onApprove={(id) => handleApproveRequest(selectedTicket.id, id)}
+                          onReject={(id, note) => handleRejectRequest(selectedTicket.id, id, note)}
+                        />
+                      )}
 
                       {/* Dual-Mode Composer */}
                       {selectedTicket.status === 'waiting' && (

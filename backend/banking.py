@@ -25,7 +25,7 @@ MAX_DAILY_LIMIT = {"nistru": 15_000, "nistru_gold": 50_000}  # the customer may 
 MIN_DAILY_LIMIT = 500
 ATM_MAX_PER_OPERATION = 5_000
 ATM_STEP = 50
-MERCHANTS = ["Supermarket Nistru", "Benzinărie Rapid", "Farmacia Sănătate", "Restaurant Prund", "Magazin online (demo)"]
+MERCHANTS = ["Supermarket Nistru", "Benzinărie Rapid", "Farmacia Sănătate", "Restaurant Prund", "Magazin online"]
 
 # ---- credits ----
 BASE_RATE = 9.8  # % per year, same as "Credit Simplu" on the bank page

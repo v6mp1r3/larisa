@@ -50,6 +50,8 @@ from backend.schemas import (
     CustomerRegisterRequest,
     OperatorLoginRequest,
     OperatorReplyRequest,
+    RequestDecision,
+    RequestOut,
     SessionDetailOut,
     SessionOut,
     TextMessageRequest,
@@ -246,8 +248,11 @@ async def security_headers_middleware(request: Request, call_next):
     return response
 
 
-async def _agent_turn(session: dict, safe_text: str, customer: dict) -> dict | None:
-    """A message that answers Larisa's question while she does a request for the customer. None: not part of it."""
+async def _agent_turn(session: dict, safe_text: str, customer: dict | None) -> dict | None:
+    """A message that answers Larisa's question while she does a request for the customer. None: not part of it.
+
+    A visitor who is not signed in can only answer the first question (instructions, or Larisa does it).
+    """
     state = db.get_agent_state(session["id"])
     if not state:
         return None
@@ -257,7 +262,10 @@ async def _agent_turn(session: dict, safe_text: str, customer: dict) -> dict | N
     route_result, fraud_flag = apply_safety_rules(await run_in_threadpool(adapters.route, adapters.normalize(safe_text)))
     if fraud_flag:
         return {"leave": True}
-    turn = await run_in_threadpool(larisa_agent.advance, state, safe_text, customer["id"], customer["name"])
+    if customer is None:
+        turn = larisa_agent.advance_guest(state, safe_text)
+    else:
+        turn = await run_in_threadpool(larisa_agent.advance, state, safe_text, customer["id"], customer["name"])
     if turn is None:
         return {"leave": True}
     dept = larisa_agent.SERVICE_DEPARTMENT.get(state["service"], "ACCOUNT")
@@ -270,11 +278,12 @@ async def _agent_turn(session: dict, safe_text: str, customer: dict) -> dict | N
         "step": dialogue.Step("answer", turn.reply, "auto", turn.buttons),
         "scored": False,  # the answer belongs to the request in progress, so it adds no new department
         "topic": None,
-        "login_required": False,
+        "login_required": turn.login_required,
         "hint": turn.hint,
         "spoken_en": None,
         "agent": turn.state,
         "sms": turn.sms,
+        "request": turn.request,
     }
 
 
@@ -293,12 +302,11 @@ async def _decide(
     left_flow = False
     if customer is not None:
         signed_in = True
+    if session.get("id") and db.get_agent_state(session["id"]):
         turn = await _agent_turn(session, safe_text, customer)
         if turn and not turn.get("leave"):
             return turn
-        left_flow = bool(turn)
-    elif session.get("id") and db.get_agent_state(session["id"]):
-        left_flow = True  # signed out in the middle of a request: it ends
+        left_flow = True  # the flow ended, or the customer signed out in the middle of a request
     result = await _route_message(session, safe_text, history, also_text, signed_in, customer)
     if left_flow:
         result["agent"] = None
@@ -346,13 +354,14 @@ async def _route_message(
         and not dialogue.topic_only(safe_text)
     )
     login_required = clear_request and not signed_in and needs_account(route_result["department"], "auto", False, words)
-    hint = banking.banking_hint(route_result["department"], words) if clear_request and signed_in else None
+    hint = banking.banking_hint(route_result["department"], words) if clear_request else None
     agent_state: dict | None | str = "keep"
-    if hint and customer is not None and session.get("control_mode", "ai") == "ai":
-        # Larisa offers two ways: instructions only, or she does the request herself.
+    if hint and session.get("control_mode", "ai") == "ai":
+        # Larisa offers two ways: instructions only, or she does the request herself (a visitor is asked to sign in for that).
         offer = larisa_agent.offer(hint)
         step = dialogue.Step("answer", offer.reply, "auto", offer.buttons)
-        agent_state, hint = offer.state, None
+        # The sign-in is mentioned only if the visitor picks "do it": not here, so no sign-in button yet.
+        agent_state, hint, login_required = offer.state, None, False
     elif login_required or hint:
         reply = LOGIN_REQUIRED_REPLY if login_required else BANKING_HINT_REPLIES[hint]
         step = dialogue.Step("answer", reply, "auto")
@@ -444,8 +453,16 @@ async def _process_customer_turn(
         department=route_result["department"] if scored else None,
     )
 
+    # A prepared request waits for a person to confirm it. It is saved before the session state, so the chat shows it at once.
+    prepared = d.get("request")
+    request = None
+    if prepared and customer:
+        request = db.create_request(
+            session["id"], customer, prepared["service"], prepared["title"], prepared["rows"], prepared["data"]
+        )
+
     # Once a person is needed, the session waits for a person, unless the customer says that it is solved.
-    needs_human = fraud_flag or step.kind == "person" or session["status"] == "escalated"
+    needs_human = fraud_flag or step.kind == "person" or session["status"] == "escalated" or request is not None
     new_status = "resolved" if step.kind == "solved" else "escalated" if needs_human else "active"
     updated_session = db.update_session_state(
         session["id"],
@@ -469,6 +486,12 @@ async def _process_customer_turn(
             "login_required": d["login_required"],
         },
     )
+
+    if request:
+        db.add_audit_event(
+            session["id"], "customer", "request_created",
+            {"request_id": request["id"], "service": request["service"], "title": request["title"]},
+        )
 
     await ws_manager.broadcast_operator(
         {
@@ -557,7 +580,7 @@ def get_session_detail(
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
     messages = [MessageOut(**m) for m in db.get_messages(session_id)]
-    return SessionDetailOut(**session, messages=messages)
+    return SessionDetailOut(**session, messages=messages, requests=[RequestOut(**r) for r in db.list_requests(session_id)])
 
 
 @app.post("/api/sessions/{session_id}/text", response_model=TurnResponse)
@@ -817,7 +840,7 @@ def customer_open_chat(
         samesite="lax",
     )
     messages = [MessageOut(**m) for m in db.get_messages(session_id)]
-    return SessionDetailOut(**session, messages=messages)
+    return SessionDetailOut(**session, messages=messages, requests=[RequestOut(**r) for r in db.list_requests(session_id)])
 
 
 app.include_router(make_router(lambda token: _current_customer(token), ACCOUNT_COOKIE))
@@ -892,7 +915,7 @@ def operator_get_session(
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
     messages = [MessageOut(**m) for m in db.get_messages(session_id)]
-    return SessionDetailOut(**session, messages=messages)
+    return SessionDetailOut(**session, messages=messages, requests=[RequestOut(**r) for r in db.list_requests(session_id)])
 
 
 @app.get("/api/operator/sessions/{session_id}/audit", response_model=list[AuditEventOut])
@@ -1004,6 +1027,93 @@ async def operator_reply(
         {"event": "message_added", "message": msg, "session": updated_session},
     )
     return MessageOut(**msg)
+
+
+async def _tell_customer(session: dict, request: dict, text: str, buttons: list[str]) -> dict:
+    """Writes the decision in the customer's chat, and lets the operators know. Returns the new state of the session."""
+    msg = db.add_message(
+        session_id=session["id"], sender="operator", input_type="text", raw_text=text, department=session["department"]
+    )
+    # The chat waits for a person only while a request waits for one (or a person has the chat, or it is a scam).
+    still_waiting = db.pending_request_count(session["id"]) > 0
+    new_status = "escalated" if (still_waiting or session["fraud_flag"]) else "active"
+    if session["status"] == "resolved":
+        new_status = "resolved"
+    updated = db.update_session_state(session["id"], status=new_status)
+    assert updated is not None
+    await ws_manager.send_to_customer(
+        session["id"],
+        {"event": "operator_message", "message": msg, "session": updated, "quick_replies": buttons, "request": request},
+    )
+    await ws_manager.broadcast_operator({"event": "message_added", "message": msg, "session": updated})
+    return updated
+
+
+@app.post("/api/operator/requests/{request_id}/approve", response_model=RequestOut)
+async def operator_approve_request(
+    request_id: str,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    """The operator confirms the request: the bank does it now and the customer is told in the chat."""
+    _require_operator(operator_token)
+    request = db.get_request(request_id)
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found.")
+    # Claim it first: two operators pressing the button together must not run it twice.
+    if db.decide_request(request_id, "approving", None, "") is None:
+        raise HTTPException(status_code=409, detail="This request was already decided.")
+    session = db.get_session(request["session_id"])
+    assert session is not None
+
+    try:
+        turn = await run_in_threadpool(
+            larisa_agent.execute_approved, request["service"], request["customer_id"], request["customer_name"], request["data"]
+        )
+    except bankdb.BankError as exc:
+        text = f"Un operator a confirmat cererea ta, dar banca nu a putut-o face: {exc.message} Nu s-a făcut nicio operațiune."
+        done = db.decide_request(request_id, "failed", exc.message, text, expect="approving")
+        buttons: list[str] = []
+    else:
+        text, buttons = turn.reply, turn.buttons
+        done = db.decide_request(request_id, "approved", None, text, expect="approving")
+        if turn.state:  # a credit offer: the customer answers with the buttons
+            db.set_agent_state(session["id"], turn.state)
+    assert done is not None
+    db.add_audit_event(
+        session["id"], "operator", "request_approved" if done["status"] == "approved" else "request_failed",
+        {"request_id": request_id, "service": request["service"], "title": request["title"], "note": done["note"]},
+    )
+    await _tell_customer(session, RequestOut(**done).model_dump(), text, buttons)
+    return RequestOut(**done)
+
+
+@app.post("/api/operator/requests/{request_id}/reject", response_model=RequestOut)
+async def operator_reject_request(
+    request_id: str,
+    payload: RequestDecision,
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    """The operator does not confirm the request: nothing happens in the bank and the customer is told why."""
+    _require_operator(operator_token)
+    request = db.get_request(request_id)
+    if not request:
+        raise HTTPException(status_code=404, detail="Request not found.")
+    note = (payload.note or "").strip() or None
+    text = "Un operator a analizat cererea ta și nu a putut-o confirma."
+    if note:
+        text += f" Motiv: {mask_card_numbers(note)}."
+    text += " Nu s-a făcut nicio operațiune. Dacă vrei, mă poți ruga din nou sau poți scrie că vrei să vorbești cu un operator."
+    done = db.decide_request(request_id, "rejected", note, text)
+    if done is None:
+        raise HTTPException(status_code=409, detail="This request was already decided.")
+    session = db.get_session(request["session_id"])
+    assert session is not None
+    db.add_audit_event(
+        session["id"], "operator", "request_rejected",
+        {"request_id": request_id, "service": request["service"], "title": request["title"], "note": note},
+    )
+    await _tell_customer(session, RequestOut(**done).model_dump(), text, [])
+    return RequestOut(**done)
 
 
 @app.websocket("/ws/customer/{session_id}")

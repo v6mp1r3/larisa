@@ -295,7 +295,7 @@ def _build_focused_card_reply(query: str) -> str | None:
             "2) Fizic, cu buletinul de identitate, la sediul central din Chișinău (bd. Ștefan cel Mare și Sfânt 128), "
             "în filialele Botanica, Buiucani, Râșcani și Ciocana, sau în sucursalele din Bălți, Cahul și Orhei (Luni–Vineri 09:00–17:00). "
             "Cardul fizic se pregătește în 3–5 zile lucrătoare și primești SMS când îl poți ridica. "
-            "(Sursă: Nistru Banca — Rețea sucursale demo & BNM)"
+            "(Sursă: Nistru Banca — Rețea sucursale & BNM)"
         )
 
     return None
@@ -354,18 +354,18 @@ def _build_focused_account_reply(query: str) -> str | None:
     lowered = query.lower()
     if any(k in lowered for k in ("sucursal", "filial", "adres", "program de lucru", "orar", "sediu")):
         return (
-            "Sucursalele Nistru Banca (date demo) sunt deschise Luni–Vineri 09:00–17:00 (iar sâmbăta la sediul central 09:00–14:00). "
+            "Sucursalele Nistru Banca sunt deschise Luni–Vineri 09:00–17:00 (iar sâmbăta la sediul central 09:00–14:00). "
             "În Chișinău ne găsești la sediul central (bd. Ștefan cel Mare și Sfânt 128) și în filialele Botanica (bd. Dacia 24), Buiucani (str. Alba Iulia 75), Râșcani (bd. Moscova 11) și Ciocana (bd. Mircea cel Bătrân 12), "
             "iar în țară în Bălți, Cahul și Orhei; suportul telefonic este disponibil 24/7 la +373 XX XXX XXX. "
-            "(Sursă: Nistru Banca — Rețea sucursale demo)"
+            "(Sursă: Nistru Banca — Rețea sucursale)"
         )
 
     if re.search(r"\b(curs\w*|euro|dolar\w*|usd|ron|valut\w*|schimb (?:bani|valut\w*|lei)|курс\w*)\b", lowered):
         return (
-            "Cursurile valutare orientative Nistru Banca de azi (valori demo) sunt: "
+            "Cursurile valutare orientative Nistru Banca de azi sunt: "
             "EUR 19,70 cumpărare / 19,94 vânzare, USD 18,12 / 18,36 și RON 3,94 / 4,02 MDL. "
             "Poți efectua schimbul valutar direct în Online Banking sau în orice sucursală. "
-            "(Sursă: Curs valutar Nistru Banca · valori demo)"
+            "(Sursă: Curs valutar Nistru Banca)"
         )
 
     if any(k in lowered for k in ("fgdsb", "garant", "deponent", "acoperire", "160/2023", "faliment")):
@@ -723,7 +723,7 @@ def build_english_voice_reply(
 
     if department == "ACCOUNT":
         return (
-            "Today's demo exchange rates at Nistru Banca are 19.70 buy and 19.94 sell for Euro, and 18.12 buy and 18.36 sell for US Dollars. "
+            "Today's exchange rates at Nistru Banca are 19.70 buy and 19.94 sell for Euro, and 18.12 buy and 18.36 sell for US Dollars. "
             "All deposits are protected up to 200,000 MDL under Moldova's Deposit Guarantee Fund."
         )
 

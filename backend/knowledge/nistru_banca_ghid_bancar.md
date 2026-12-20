@@ -1,6 +1,6 @@
 ---
 title: Ghid Bancar Nistru Banca — Carduri, Conturi, Credite și Sucursale
-citation: Ghid Bancar Nistru Banca (info demo & BNM)
+citation: Ghid Bancar Nistru Banca (info & BNM)
 department: CARD
 source_url: https://nistrubanca.md/ghid
 fetched_at: 2026-12-20T07:30:00+00:00
@@ -12,7 +12,7 @@ fetched_at: 2026-12-20T07:30:00+00:00
 Cu un card de debit cheltuiești exclusiv banii proprii pe care îi ai deja în contul tău bancar (de exemplu salariul sau economiile), fără să plătești dobândă. Cu un card de credit folosești o linie de credit oferită de bancă până la o limită aprobată, pe care o rambursezi lunar — fără dobândă dacă achiți integral în perioada de grație, sau cu dobândă dacă achiți în rate. Pe scurt: cardul de debit este pentru banii tăi de zi cu zi, iar cardul de credit este un împrumut flexibil pe termen scurt, supus regulilor BNM de creditare responsabilă.
 
 ## Sucursale Nistru Banca, adrese și program de lucru
-Sucursalele Nistru Banca (date demo) sunt deschise de Luni până Vineri între orele 09:00 și 17:00, iar sâmbăta la sediul central între 09:00 și 14:00. În Chișinău ne găsești la sediul central de pe bd. Ștefan cel Mare și Sfânt 128, precum și în filialele din sectoarele Botanica (bd. Dacia 24), Buiucani (str. Alba Iulia 75), Râșcani (bd. Moscova 11) și Ciocana (bd. Mircea cel Bătrân 12). În afara capitalei avem sucursale în Bălți, Cahul și Orhei, iar suportul telefonic funcționează 24/7 la +373 XX XXX XXX.
+Sucursalele Nistru Banca sunt deschise de Luni până Vineri între orele 09:00 și 17:00, iar sâmbăta la sediul central între 09:00 și 14:00. În Chișinău ne găsești la sediul central de pe bd. Ștefan cel Mare și Sfânt 128, precum și în filialele din sectoarele Botanica (bd. Dacia 24), Buiucani (str. Alba Iulia 75), Râșcani (bd. Moscova 11) și Ciocana (bd. Mircea cel Bătrân 12). În afara capitalei avem sucursale în Bălți, Cahul și Orhei, iar suportul telefonic funcționează 24/7 la +373 XX XXX XXX.
 
 ## Ce este codul IBAN și unde îl găsesc
 Codul IBAN este identificatorul unic internațional al contului tău bancar în Republica Moldova, format din 24 de caractere care încep cu „MD”. Îl poți copia instant din aplicația Nistru Online Banking, secțiunea Conturi → Detalii cont, sau îl poți solicita la orice sucursală cu buletinul. Împărtășirea codului IBAN este sigură atunci când vrei să primești un transfer sau salariul.

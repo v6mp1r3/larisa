@@ -160,7 +160,6 @@ function InfoCard({ payload, onFollow }: InfoCardProps) {
           </div>
         ))}
       </dl>
-      <div className="mt-2 text-[11px] text-muted">Valori demo, bancă fictivă.</div>
       {payload.cta && (
         <button
           type="button"
@@ -367,6 +366,21 @@ function Bubble({
             Operator uman · Nistru Banca
           </div>
           <div className="msg l border border-ruby/25 bg-warm">{m.text}</div>
+          {onQuickReply && m.quickReplies && m.quickReplies.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Răspunsuri rapide">
+              {m.quickReplies.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onQuickReply(q)}
+                  className="rounded-full border border-ruby/40 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ruby transition hover:bg-ruby hover:text-white disabled:opacity-40"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     );

@@ -72,8 +72,25 @@ export interface BackendSession {
   topic?: string | null;
   /** True when the chat belongs to a signed-in customer. */
   has_account?: boolean;
+  /** Requests that Larisa prepared and an operator has not decided yet. */
+  pending_requests?: number;
   created_at: string;
   updated_at: string;
+}
+
+/** A bank request that Larisa prepared with the customer. An operator confirms it or not. */
+export interface BackendRequest {
+  id: string;
+  session_id: string;
+  customer_name: string;
+  service: 'credit_open' | 'credit_close' | 'deposit_open' | 'payment' | string;
+  title: string;
+  rows: { label: string; value: string }[];
+  status: 'pending' | 'approving' | 'approved' | 'rejected' | 'failed';
+  note?: string | null;
+  result_text?: string | null;
+  created_at: string;
+  decided_at?: string | null;
 }
 
 /** One line of a chat list: a customer's own history, or the operators' history tab. */
@@ -95,6 +112,7 @@ export interface ChatListItem {
 
 export interface BackendSessionDetail extends BackendSession {
   messages: BackendMessage[];
+  requests?: BackendRequest[];
 }
 
 /** clarify: Larisa asked the customer a question instead of calling a person. */
@@ -142,6 +160,9 @@ export interface CustomerWsPayload {
   event: 'operator_joined' | 'operator_left' | 'operator_message' | 'session_resolved' | string;
   session?: BackendSession;
   message?: BackendMessage;
+  /** Buttons under the message, for example to accept a credit offer. */
+  quick_replies?: string[];
+  request?: BackendRequest;
 }
 
 export interface OperatorWsPayload {
@@ -235,9 +256,9 @@ const SCENARIOS: Scenario[] = [
           ['Termen', 'până la 60 de luni'],
           ['Acte necesare', 'doar buletinul'],
         ],
-        cta: 'Pregătește cererea (demo)',
+        cta: 'Pregătește cererea',
         ctaReply:
-          'Cererea demo este pregătită. În versiunea reală, ți-aș trimite documentele spre semnare digitală.',
+          'Cererea este pregătită. Îți trimit documentele spre semnare digitală.',
       },
     },
   },
@@ -254,7 +275,7 @@ const SCENARIOS: Scenario[] = [
     action: {
       type: 'SHOW_INFO',
       payload: {
-        title: 'Retragere numerar · tarife demo',
+        title: 'Retragere numerar · tarife',
         rows: [
           ['Bancomate Nistru Banca', '0% comision'],
           ['Limită fără comision', '5 000 MDL / lună'],
@@ -276,14 +297,14 @@ const SCENARIOS: Scenario[] = [
     action: {
       type: 'SHOW_INFO',
       payload: {
-        title: 'Depozit Tezaur · ofertă demo',
+        title: 'Depozit Tezaur · ofertă',
         rows: [
           ['Dobândă', '7,25% / an'],
           ['Plata dobânzii', 'lunar'],
           ['Termen', '3 – 24 de luni'],
           ['Sumă minimă', '1 000 MDL'],
         ],
-        cta: 'Deschide depozit (demo)',
+        cta: 'Deschide depozit',
         ctaReply: 'Perfect. În versiunea reală, depozitul s-ar deschide direct din Online Banking.',
       },
     },
@@ -301,7 +322,7 @@ const SCENARIOS: Scenario[] = [
     action: {
       type: 'SHOW_INFO',
       payload: {
-        title: 'Plăți și transferuri · demo',
+        title: 'Plăți și transferuri',
         rows: [
           ['Între conturi Nistru Banca', '0 MDL'],
           ['Facturi', 'plată în câteva secunde'],
@@ -319,7 +340,7 @@ const SCENARIOS: Scenario[] = [
     raw: 'care e cursul euro azi',
     normalized: 'Care e cursul euro azi?',
     test: /curs|euro|dolar|usd|ron|lei romanesti/,
-    reply: 'Cursurile de azi (demo), cumpărare / vânzare:',
+    reply: 'Cursurile de azi, cumpărare / vânzare:',
     action: {
       type: 'SHOW_INFO',
       payload: {
@@ -350,9 +371,9 @@ const SCENARIOS: Scenario[] = [
           ['Cashback', 'local, instant'],
           ['Emitere', 'virtuală, imediat'],
         ],
-        cta: 'Solicită card (demo)',
+        cta: 'Solicită card',
         ctaReply:
-          'Cererea demo este înregistrată. În versiunea reală, te-aș ghida pas cu pas, cu buletinul la îndemână.',
+          'Cererea este înregistrată. Te ghidez pas cu pas, cu buletinul la îndemână.',
       },
     },
   },
@@ -1108,6 +1129,32 @@ export async function operatorResolve(sessionId: string): Promise<BackendSession
     throw new LarisaApiError(await readErrorDetail(res), res.status);
   }
   return (await res.json()) as BackendSession;
+}
+
+/** The operator confirms a request: the bank does it and the customer is told in the chat. */
+export async function operatorApproveRequest(requestId: string): Promise<BackendRequest> {
+  const res = await fetch(apiUrl(`/api/operator/requests/${requestId}/approve`), {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendRequest;
+}
+
+/** The operator does not confirm a request. The reason, if any, is shown to the customer. */
+export async function operatorRejectRequest(requestId: string, note?: string): Promise<BackendRequest> {
+  const res = await fetch(apiUrl(`/api/operator/requests/${requestId}/reject`), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ note: note?.trim() || null }),
+  });
+  if (!res.ok) {
+    throw new LarisaApiError(await readErrorDetail(res), res.status);
+  }
+  return (await res.json()) as BackendRequest;
 }
 
 export async function operatorReply(sessionId: string, text: string): Promise<BackendMessage> {

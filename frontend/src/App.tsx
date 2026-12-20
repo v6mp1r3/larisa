@@ -118,7 +118,8 @@ function PublicBankSite() {
         if (seenOperatorMsgIds.current.has(payload.message.id)) return;
         seenOperatorMsgIds.current.add(payload.message.id);
         const text = payload.message.raw_text;
-        setMessages((m) => [...m, { id: nid(), role: 'operator', text }]);
+        const quickReplies = payload.quick_replies?.length ? payload.quick_replies : undefined;
+        setMessages((m) => [...m, { id: nid(), role: 'operator', text, quickReplies }]);
       }
     });
   }, [sessionId]);

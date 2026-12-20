@@ -117,7 +117,7 @@ export function AccountPanel({ initialTab, onClose, onDone }: AccountPanelProps)
         <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="f-head text-xl font-bold">
-              Contul meu <span className="text-xs font-normal text-muted">demo · bani fictivi</span>
+              Contul meu
             </h2>
             <button type="button" onClick={onClose} aria-label="Închide">
               <IClose size={18} />

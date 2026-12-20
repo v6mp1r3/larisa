@@ -75,10 +75,17 @@ export function useUrgentAlerts(waiting: OperatorTicket[], ready: boolean): Urge
     if (permRef.current === 'granted' && document.hidden) {
       fresh.forEach((t) => {
         try {
-          new Notification(t.fraudFlag ? 'Posibilă fraudă: client în așteptare' : 'Un client cere un operator', {
+          new Notification(
+            t.fraudFlag
+              ? 'Posibilă fraudă: client în așteptare'
+              : t.requests?.some((r) => r.status === 'pending')
+                ? 'O cerere așteaptă confirmarea ta'
+                : 'Un client cere un operator',
+            {
             body: `${t.clientName}: ${t.summary}`.slice(0, 140),
             tag: t.id,
-          });
+            },
+          );
         } catch {
           /* notices blocked */
         }
@@ -127,6 +134,8 @@ interface BannerProps {
 export function UrgentBanner({ waiting, alerts, onTake }: BannerProps) {
   if (waiting.length === 0) return null;
   const fraud = waiting.some((t) => t.fraudFlag);
+  const asked = waiting.filter((t) => !t.requests?.some((r) => r.status === 'pending')).length;
+  const requests = waiting.length - asked;
   const longest = Math.max(...waiting.map((t) => t.createdAgoMin));
   const names = waiting
     .slice(0, 2)
@@ -144,7 +153,12 @@ export function UrgentBanner({ waiting, alerts, onTake }: BannerProps) {
       </svg>
       <div className="min-w-0 flex-1">
         <div className="text-[15px] font-bold">
-          {waiting.length === 1 ? '1 client cere un operator' : `${waiting.length} clienți cer un operator`}
+          {[
+            asked === 1 ? '1 client cere un operator' : asked > 1 ? `${asked} clienți cer un operator` : '',
+            requests === 1 ? '1 cerere de confirmat' : requests > 1 ? `${requests} cereri de confirmat` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           {fraud ? ' · posibilă fraudă' : ''}
         </div>
         <div className="truncate text-[13px] text-white/85">

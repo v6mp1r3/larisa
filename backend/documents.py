@@ -3,7 +3,7 @@ from datetime import datetime
 
 from backend import banking
 
-BANK = "Nistru Banca S.A. (bancă fictivă, doar pentru demo)"
+BANK = "Nistru Banca S.A."
 
 
 def _d(iso: str | None) -> str:

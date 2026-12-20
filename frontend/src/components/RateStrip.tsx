@@ -6,7 +6,7 @@ export function RateStrip({ onExchange }: { onExchange: () => void }) {
     <div id="curs" className="rates" style={{ scrollMarginTop: 80 }} aria-label="Curs valutar">
       <div className="noscroll mx-auto flex max-w-6xl items-center gap-x-9 overflow-x-auto px-4 py-3.5">
         <span className="whitespace-nowrap text-[11.5px] font-bold uppercase tracking-[.14em] text-muted">
-          Curs valutar MDL · valori demo
+          Curs valutar MDL
         </span>
         {FX_BASE.map((f) => (
           <span key={f.code} className="flex items-baseline gap-3 whitespace-nowrap">

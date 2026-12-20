@@ -59,7 +59,6 @@ export function Products({ flash, ask, openService }: ProductsProps) {
           </article>
         ))}
       </div>
-      <p className="mt-4 text-xs text-muted">Bancă fictivă, doar pentru demo.</p>
     </section>
   );
 }

@@ -31,6 +31,10 @@ SERVICE_DEPARTMENT = {
     "card_open": "CARD", "credit_open": "CREDIT", "credit_close": "CREDIT",
     "deposit_open": "ACCOUNT", "payment": "TRANSFER", "bill": "TRANSFER", "exchange": "ACCOUNT",
 }
+# Requests with sensitive data or money that leaves the customer: Larisa prepares them, a person confirms or refuses them.
+# The others (card, bill, exchange) she does at once.
+NEEDS_PERSON = {"credit_open", "credit_close", "deposit_open", "payment"}
+
 _WHAT = {
     "card_open": "ceri un card nou",
     "credit_open": "ceri un credit",
@@ -42,7 +46,7 @@ _WHAT = {
 }
 _STEPS = {
     "card_open": "1) Pe pagina principală, la Produse, alege Card Nistru sau Card Nistru Gold și apasă „Cere card”. "
-                 "2) Alege tipul cardului și sucursala unde îl ridici. 3) Cardul e gata în câteva secunde (în demo), "
+                 "2) Alege tipul cardului și sucursala unde îl ridici. 3) Cardul e gata în câteva secunde, "
                  "iar îl activezi cu un PIN și un cod SMS din Contul meu, la Carduri.",
     "credit_open": "1) Pe pagina principală, la Produse, alege Credit Simplu și apasă „Cere credit”. "
                    "2) Alege suma și perioada, apoi completează venitul și obligațiile. "
@@ -75,6 +79,8 @@ class Turn:
     sms: str | None = None  # the code message, shown on the phone of the customer. Never saved in the chat.
     hint: str | None = None  # a button on the page that opens the service, for the instructions branch
     hide_input: bool = False  # the customer's message is an SMS code: it is not saved in the chat
+    request: dict | None = None  # a prepared request for a person: {"service", "title", "rows", "data"}
+    login_required: bool = False  # shows the sign-in button under the reply
 
 
 def _money(n: float) -> str:
@@ -301,6 +307,56 @@ def _summary(service: str, d: dict) -> str:
     return ""
 
 
+def request_info(service: str, d: dict) -> tuple[str, list[dict]]:
+    """Title and rows of a prepared request, as the operator reads them."""
+    def row(label: str, value: str) -> dict:
+        return {"label": label, "value": value}
+
+    if service == "credit_open":
+        employment = d["employment"].replace("fara_venit", "fără venit")
+        return f"Credit {_money(d['amount'])} pe {d['months']} luni", [
+            row("Sumă cerută", _money(d["amount"])), row("Termen", f"{d['months']} luni"),
+            row("Situație", employment), row("Venit lunar", _money(d["income"])),
+            row("Alte plăți lunare", _money(d["obligations"])), row("Scop", d["purpose"]),
+        ]
+    if service == "credit_close":
+        q = d["quote"]
+        return f"Închidere anticipată credit, {_money(q['total'])}", [
+            row("Principal", _money(q["principal"])), row("Comision", _money(q["fee"])), row("Total de debitat", _money(q["total"])),
+        ]
+    if service == "deposit_open":
+        return f"Depozit {_money(d['amount'])} pe {d['months']} luni", [
+            row("Sumă", _money(d["amount"])), row("Termen", f"{d['months']} luni"),
+            row("Dobândă", f"{banking.DEPOSIT_RATES[d['months']]}% pe an"),
+        ]
+    if service == "payment":
+        rows = [row("Sumă", _money(d["amount"])), row("IBAN destinatar", d["iban"])]
+        if d.get("description"):
+            rows.append(row("Mesaj", d["description"]))
+        return f"Transfer {_money(d['amount'])}", rows
+    return service, []
+
+
+def _to_person(service: str, d: dict) -> Turn:
+    """The customer confirmed (and, where it applies, proved it with the SMS code). Nothing is done yet: a person decides."""
+    title, rows = request_info(service, d)
+    reply = (
+        f"Am trimis cererea ({title}) la un operator, care o verifică și o confirmă. "
+        "Nu s-a făcut încă nicio operațiune. Îți scriu aici imediat ce are un răspuns."
+    )
+    return Turn(reply, None, request={"service": service, "title": title, "rows": rows, "data": d})
+
+
+def execute_approved(service: str, customer_id: str, customer_name: str, d: dict) -> Turn:
+    """A person confirmed the request: the bank does it now. Raises BankError when the bank cannot."""
+    if service == "credit_open":
+        c = bankdb.apply_credit(customer_id, d["amount"], d["months"], d["income"], d["employment"], d["obligations"], d["purpose"])
+        return _credit_turn(c, "Un operator a confirmat cererea ta de credit. ")
+    turn = _execute(service, customer_id, customer_name, d)
+    turn.reply = "Un operator a confirmat cererea ta. " + turn.reply
+    return turn
+
+
 _OTP = {
     "card_open": None,
     "credit_open": None,
@@ -333,26 +389,30 @@ def _send_code(customer_id: str, state: dict, action: str, params: dict, lead: s
     return Turn(reply, state, [NEW_CODE, CANCEL], sms=otp["sms"])
 
 
+def _credit_turn(c: dict, lead: str = "") -> Turn:
+    """What the bank decided on a credit application."""
+    if c["status"] == "approved":
+        reply = (
+            f"{lead}Vești bune: creditul e aprobat. Rata lunară: {_money(c['monthly_payment'])}, dobândă {c['rate']}% pe an, "
+            f"DAE {c['apr']}%, comision de acordare {_money(c['fee'])}. Accepți oferta?"
+        )
+        return Turn(reply, {"service": "credit_open", "stage": "credit_offer", "data": {"credit_id": c["id"]}, "tries": 0}, [ACCEPT, DECLINE])
+    if c["status"] == "in_review":
+        return Turn(
+            f"{lead}Cererea e în analiza băncii și durează cam 30 de secunde. "
+            "Vezi rezultatul în Contul meu, la Credite, și acolo poți accepta oferta dacă e aprobată.", None)
+    return Turn(f"{lead}Din păcate verificarea băncii nu a aprobat cererea. Motiv: {c.get('reason') or 'nu îndeplinește condițiile'}.", None)
+
+
 def _execute(service: str, customer_id: str, customer_name: str, d: dict) -> Turn:
     """Does the request on the simulated bank and says what happened."""
     if service == "card_open":
         bankdb.request_card(customer_id, customer_name, d["card_type"], d["branch"])
         return Turn(
-            "Gata, am trimis cererea de card. Cardul e pregătit în câteva secunde (în demo). "
+            "Gata, am trimis cererea de card. Cardul e pregătit în câteva secunde. "
             "Îl activezi cu un PIN și un cod SMS din Contul meu, la Carduri.", None)
     if service == "credit_open":
-        c = bankdb.apply_credit(customer_id, d["amount"], d["months"], d["income"], d["employment"], d["obligations"], d["purpose"])
-        if c["status"] == "approved":
-            reply = (
-                f"Vești bune: creditul e aprobat. Rata lunară: {_money(c['monthly_payment'])}, dobândă {c['rate']}% pe an, "
-                f"DAE {c['apr']}%, comision de acordare {_money(c['fee'])}. Accepți oferta?"
-            )
-            return Turn(reply, {"service": service, "stage": "credit_offer", "data": {"credit_id": c["id"]}, "tries": 0}, [ACCEPT, DECLINE])
-        if c["status"] == "in_review":
-            return Turn(
-                "Am trimis cererea și e în analiză. În demo durează cam 30 de secunde. "
-                "Vezi rezultatul în Contul meu, la Credite, și acolo poți accepta oferta dacă e aprobată.", None)
-        return Turn(f"Din păcate cererea nu a fost aprobată. Motiv: {c.get('reason') or 'nu îndeplinește condițiile'}.", None)
+        return _credit_turn(bankdb.apply_credit(customer_id, d["amount"], d["months"], d["income"], d["employment"], d["obligations"], d["purpose"]))
     if service == "credit_close":
         q = bankdb.close_credit(customer_id, d["credit_id"])
         return Turn(f"Gata, creditul e închis. Am debitat {_money(q['total'])} din cont (principal {_money(q['principal'])} + comision {_money(q['fee'])}).", None)
@@ -423,6 +483,33 @@ def _after_pick(state: dict, customer_id: str, customer_name: str) -> Turn:
     )
 
 
+SIGN_IN_FIRST = (
+    "Ca să fac eu solicitarea, trebuie să fii autentificat, ca să știu al cui e contul. "
+    "Autentifică-te sau creează un cont (e gratuit), apoi spune-mi din nou „Fă tu solicitarea, Larisa”. "
+    "Dacă preferi, îți dau doar instrucțiunile."
+)
+
+
+def advance_guest(state: dict, text: str) -> Turn | None:
+    """The answer of a visitor who is not signed in to "instructions, or should I do it?".
+
+    Instructions work for everyone. For the rest the visitor is asked to sign in first. None: the message is about something else.
+    """
+    if state.get("stage") != "choose":
+        return None
+    service = state["service"]
+    plain = _plain(text).strip()
+    if _INSTRUCTIONS.search(plain) and not _DOIT.search(plain):
+        return _instructions(service)
+    if _DOIT.search(plain):
+        return Turn(SIGN_IN_FIRST, {**state, "tries": 0}, [INSTRUCTIONS], login_required=True)
+    if _CANCEL.search(plain) or _NO.match(plain):
+        return Turn("Bine, nu fac nimic. Cu ce te mai pot ajuta?", None)
+    if len(plain.split()) <= 2 and state.get("tries", 0) < 1:
+        return _retry(state, "Alege una dintre variante: doar instrucțiuni, sau o fac eu.", [INSTRUCTIONS, DO_IT])
+    return None
+
+
 def _retry(state: dict, message: str, buttons: list[str]) -> Turn | None:
     """Same question again. After two wrong answers the flow stops, so the customer is not stuck."""
     tries = state.get("tries", 0) + 1
@@ -475,6 +562,8 @@ def advance(state: dict, text: str, customer_id: str, customer_name: str) -> Tur
                 action = _OTP[service]
                 if action:
                     return _send_code(customer_id, state, action, _otp_params(service, data), "Perfect.")
+                if service in NEEDS_PERSON:
+                    return _to_person(service, data)
                 return _execute(service, customer_id, customer_name, data)
             if _NO.match(plain) or _CANCEL.search(plain):
                 return Turn("Bine, am oprit solicitarea. Cu ce te mai pot ajuta?", None)
@@ -506,6 +595,8 @@ def advance(state: dict, text: str, customer_id: str, customer_name: str) -> Tur
             if otp["action"] == "credit_accept":
                 bankdb.accept_credit(customer_id, otp["params"]["credit_id"])
                 turn = Turn("Gata, creditul e acceptat și suma a fost virată în contul tău.", None)
+            elif service in NEEDS_PERSON:
+                turn = _to_person(service, data)
             else:
                 turn = _execute(service, customer_id, customer_name, data)
             turn.hide_input = True
