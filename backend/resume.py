@@ -395,6 +395,16 @@ def focused_reply(query: str, department: str) -> str | None:
     """A prepared answer for this exact topic, or None. department "" : only topics that are clear from the words alone."""
     lowered_q = query.lower()
     # Cross-department clear domain topics (so replies stay accurate even if router probability is split)
+    if any(k in lowered_q for k in (
+        "transnistr", "pridnestr", "prenestr", "prednestr", "prinestr",
+        "приднестр", "принестр", "пренестр", "преднестр", "транснистр",
+        "tiraspol", "тираспол", "bender", "бендер", "râbnița", "ribnita", "rabnita",
+        "stânga nistrului", "stanga nistrului",
+    )):
+        return (
+            "Nu — cardurile din Republica Moldova (Visa / Mastercard) nu funcționează în regiunea transnistreană, "
+            "unde se folosește sistemul local în ruble transnistrene."
+        )
     if any(k in lowered_q for k in ("nalic", "naliș", "nalis", "налич", "bancomat", "atm")):
         return _build_focused_card_reply(query)
     elif any(k in lowered_q for k in ("sucursal", "filial", "adres", "program de lucru", "orar", "sediu")):
@@ -412,6 +422,14 @@ def focused_reply(query: str, department: str) -> str | None:
     elif department == "TRANSFER":
         return _build_focused_transfer_reply(query)
     return None
+
+
+def is_generic_card_tip(source_file: str, query: str) -> bool:
+    """Generic BNM lost-card/security tips, although the user did not ask about security/PIN/3D-Secure/CVV."""
+    return source_file == "legis_regulament_carduri_plata.md" and not any(
+        k in query.lower()
+        for k in ("pin", "cvv", "3d", "secure", "online", "internet", "sigur", "limit", "sms", "notific", "pierd", "furt", "bloc", "wi-fi", "wifi")
+    )
 
 
 def build_department_reply(
@@ -460,6 +478,8 @@ def build_department_reply(
         else:
             kb_dept = None if department in ("HUMAN", "") else department
         kb = retriever.build_grounded_answer(query, department=kb_dept)
+        if kb and is_generic_card_tip(kb.source_file, query):
+            kb = None
         if kb:
             if action == "human" or department == "HUMAN":
                 return (

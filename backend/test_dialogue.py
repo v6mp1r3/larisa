@@ -134,6 +134,13 @@ def test_never_the_same_answer_twice_in_a_row(talk):
 
 
 @needs_model
+def test_cards_in_transnistria(talk):
+    for text in ("Pot folosi cardul în Transnistria?", "cardul lucreaza in Tiraspol?", "Карта работает в Приднестровье?"):
+        kind, _, step = talk(text)[0]
+        assert kind in ("answer", "ask") and "regiunea transnistreană" in step.reply, (text, step)
+
+
+@needs_model
 def test_fraud_is_never_a_question(talk):
     for text in ("M-a sunat cineva de la bancă și mi-a cerut codul din SMS", "Cineva m-a apelat de la bancă și mi-a zis că cardul e stricat și să-i dau cifrele"):
         assert talk(text)[0][0] == "fraud"

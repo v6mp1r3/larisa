@@ -14,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from backend.knowledge_retriever import retriever
-from backend.resume import AUTO_THRESHOLD, SOLVED_REPLY, build_department_reply, focused_reply
+from backend.resume import AUTO_THRESHOLD, SOLVED_REPLY, build_department_reply, focused_reply, is_generic_card_tip
 
 MAX_UNSURE_QUESTIONS = 2
 HELPED = "Te-am ajutat?"
@@ -189,7 +189,7 @@ def useful_answer(full: str, department: str) -> str | None:
         return prepared
     if _INFORMATION.search(t) and not _PROBLEM.search(t):
         quote = retriever.build_grounded_answer(full, department=department, min_score=SURE_QUOTE)
-        return quote.reply if quote else None
+        return quote.reply if quote and not is_generic_card_tip(quote.source_file, full) else None
     return None
 
 
