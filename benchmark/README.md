@@ -50,7 +50,7 @@ Run on 20 December 2026. Question: how good is our small, offline decision model
 3. **Most smaller hosted models are no better on real messages:** three of them get 27 to 29, Nemotron Lightning 30B gets 33.
 4. **Our first recipe works when it has real examples.** Retrained on public training data, it beats the Nemotron models on voice commands and every model on BANKING77. With only 10 examples per category it still gets 90% on BANKING77.
 5. **Fraud:** the new model misses one of 16 scams in the phrases, and is unsure about it, so a person gets it. It raises fewer false alarms than the first router on the phrases (4 instead of 7), but more on the real messages (6 instead of 4).
-6. **What ours offers:** weights we trained ourselves, offline, on a laptop, about 20 ms per message, and no message leaves the bank.
+6. **What ours offers:** weights we trained ourselves, offline, on a laptop, about 40 ms per message, and no message leaves the bank.
 
 ## The tests
 

@@ -1,6 +1,6 @@
 # Results
 
-Updated 20 December 2026. Everything here was measured by us. Our own models ran on a MacBook with M1 Pro (32 GB), offline. Training ran on a free Colab GPU.
+Updated 20 December 2026. Everything here was measured by us. Speed, memory and the 115 written phrases were measured on a MacBook Air (M1, 8 GB). The speech, real-message and comparison results were measured offline on a MacBook with M1 Pro (32 GB). Training ran on a free Colab GPU.
 
 **Not final:** the planned test with 200 messages from new people has not been done. Do not call any number below "the final accuracy".
 
@@ -12,7 +12,7 @@ Updated 20 December 2026. Everything here was measured by us. Our own models ran
 | Does a spoken message reach the right department? | **107 of 115 (93%)**, for a voice and phrases never heard before. It was 80.5% with our first router |
 | And real messages that people typed? | **31 of 40**, from 29. Too few to prove a gain |
 | Are our models better than large ones? | **Speech: yes**, in a small test with a synthetic voice. **Choosing the department:** close on our phrases (94%, the best 97 to 100%), clearly behind on real messages |
-| What is our advantage then? | Weights we trained ourselves, offline on one laptop, about 20 ms per decision, and no message leaves the bank |
+| What is our advantage then? | Weights we trained ourselves, offline on one laptop, about 40 ms per decision on text, and no message leaves the bank |
 
 ## 1. Transcript: how many words are wrong?
 
@@ -98,9 +98,11 @@ On speech, 20 new sentences with a synthetic voice: ours 7.4% of words wrong, an
 |---|---|
 | Training | Free Colab GPU |
 | Running | One laptop, no fee per message |
-| Writing down 5 s of speech | 1.4 s |
-| Choosing the department | about 20 ms |
-| Memory, whole server | 7.6 GB |
+| Voice message, 3 to 6 s of speech, on an 8 GB Mac | 25 to 31 s |
+| Voice message, 27 s of speech | 41 to 43 s |
+| Writing down the speech alone | 14 to 20 s for 3 to 6 s, about 27 s for 27 s |
+| Choosing the department, typed text | about 40 ms (11 to 13 s right after a voice message, when memory is swapped) |
+| Memory, whole server | up to 7.9 GB, 7.0 GB after the test |
 
 One message at a time. Several customers at once has not been tested.
 
