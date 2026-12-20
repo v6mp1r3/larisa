@@ -70,6 +70,26 @@ class SessionOut(BaseModel):
     live_resume: str
     conversation_summary: ConversationSummaryOut | None = None
     is_seeded: bool
+    topic: str | None = None
+    has_account: bool = False
+    created_at: str
+    updated_at: str
+
+
+class ChatListItemOut(BaseModel):
+    """One line of a chat list: the customer's own history, or the operators' history tab."""
+
+    id: str
+    customer_alias: str
+    status: Literal["active", "escalated", "resolved"]
+    control_mode: Literal["ai", "human"]
+    department: str | None = None
+    fraud_flag: bool
+    is_seeded: bool
+    topic: str | None = None
+    has_account: bool = False
+    message_count: int = 0
+    preview: str = ""
     created_at: str
     updated_at: str
 

@@ -68,6 +68,27 @@ export interface BackendSession {
   live_resume: string;
   conversation_summary?: ConversationSummary | null;
   is_seeded: boolean;
+  /** Very short chat name, for example "Card" or "Credit". */
+  topic?: string | null;
+  /** True when the chat belongs to a signed-in customer. */
+  has_account?: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** One line of a chat list: a customer's own history, or the operators' history tab. */
+export interface ChatListItem {
+  id: string;
+  customer_alias: string;
+  status: 'active' | 'escalated' | 'resolved';
+  control_mode: 'ai' | 'human';
+  department?: string | null;
+  fraud_flag: boolean;
+  is_seeded: boolean;
+  topic?: string | null;
+  has_account: boolean;
+  message_count: number;
+  preview: string;
   created_at: string;
   updated_at: string;
 }
@@ -393,6 +414,26 @@ export async function ensureCustomerSession(forceNew = false): Promise<BackendSe
       });
   }
   return currentSessionPromise;
+}
+
+/** Lists the signed-in customer's own chats, newest first. */
+export async function listCustomerChats(): Promise<ChatListItem[]> {
+  const res = await fetch(apiUrl('/api/customer/chats'), { credentials: 'include' });
+  if (!res.ok) throw new LarisaApiError(await readErrorDetail(res), res.status);
+  return (await res.json()) as ChatListItem[];
+}
+
+/** Reopens one of the customer's chats and makes it the chat that new messages go to. */
+export async function openCustomerChat(sessionId: string): Promise<BackendSessionDetail> {
+  const res = await fetch(apiUrl(`/api/customer/chats/${sessionId}/open`), {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (!res.ok) throw new LarisaApiError(await readErrorDetail(res), res.status);
+  const detail = (await res.json()) as BackendSessionDetail;
+  currentSessionPromise = Promise.resolve(detail);
+  notifySession(detail);
+  return detail;
 }
 
 export function resetCustomerSession(): void {
@@ -944,14 +985,37 @@ export async function operatorLogout(): Promise<void> {
   });
 }
 
-export async function operatorListSessions(): Promise<BackendSession[]> {
-  const res = await fetch(apiUrl('/api/operator/sessions'), {
+/** With recentMinutes, only the current chats. Without, every chat. */
+export async function operatorListSessions(recentMinutes?: number): Promise<BackendSession[]> {
+  const query = recentMinutes ? `?recent_minutes=${recentMinutes}` : '';
+  const res = await fetch(apiUrl(`/api/operator/sessions${query}`), {
     credentials: 'include',
   });
   if (!res.ok) {
     throw new LarisaApiError(await readErrorDetail(res), res.status);
   }
   return (await res.json()) as BackendSession[];
+}
+
+export interface HistoryFilters {
+  q?: string;
+  department?: string;
+  status?: string;
+  kind?: 'account' | 'anonymous';
+  days?: number;
+}
+
+/** Every customer chat, searched and filtered by the server. */
+export async function operatorHistory(filters: HistoryFilters): Promise<ChatListItem[]> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  }
+  const res = await fetch(apiUrl(`/api/operator/history?${params.toString()}`), {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new LarisaApiError(await readErrorDetail(res), res.status);
+  return (await res.json()) as ChatListItem[];
 }
 
 export async function operatorGetSession(sessionId: string): Promise<BackendSessionDetail> {

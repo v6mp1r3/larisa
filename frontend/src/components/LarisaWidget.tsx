@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   DEMO_PHRASES,
+  getActiveCustomerSessionId,
   LARISA_CONFIG,
   makeDemoBlob,
   synthesizeLarisaVoice,
@@ -10,7 +11,8 @@ import {
   type LarisaAudioBlob,
 } from '../services/larisaBackend';
 import { convertBlobTo16kMonoWav } from '../utils/audioWav';
-import { IClose, IMic, ISend, IStop, LarisaAvatar } from './Icons';
+import { ChatHistoryPanel, ChatHistorySidebar } from './ChatHistoryPanel';
+import { IClose, IExpand, IHistory, IMic, IPlus, IShrink, ISend, IStop, LarisaAvatar } from './Icons';
 
 const PANEL_LABEL: Record<BankingTab, string> = {
   card_open: 'Deschide un card',
@@ -455,6 +457,9 @@ interface LarisaWidgetProps {
   onPanel?: (tab: BankingTab) => void;
   onEditTranscript?: (chatId: number, backendId: string, editedText: string) => Promise<void>;
   onNewChat?: () => void;
+  /** True for a customer with an account. Only they get the new-chat and history buttons. */
+  signedIn?: boolean;
+  onOpenChat?: (sessionId: string) => Promise<void>;
 }
 
 export function LarisaWidget({
@@ -469,7 +474,20 @@ export function LarisaWidget({
   onPanel,
   onEditTranscript,
   onNewChat,
+  signedIn = false,
+  onOpenChat,
 }: LarisaWidgetProps) {
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    if (!fullscreen) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullscreen]);
   const [mic, setMic] = useState<'idle' | 'connecting' | 'listening' | 'processing'>('idle');
   const [draft, setDraft] = useState('');
   const [secs, setSecs] = useState(0);
@@ -1104,28 +1122,53 @@ export function LarisaWidget({
 
   return (
     <div
-      className="widget fixed bottom-3 right-3 z-[58] h-[min(660px,calc(100vh-6rem))] w-[calc(100vw-1.5rem)] sm:bottom-5 sm:right-5 sm:w-[410px]"
+      className={
+        fullscreen
+          ? 'widget widget-full fixed inset-0 z-[58] h-screen w-screen'
+          : 'widget fixed bottom-3 right-3 z-[58] h-[min(660px,calc(100vh-6rem))] w-[calc(100vw-1.5rem)] sm:bottom-5 sm:right-5 sm:w-[410px]'
+      }
       role="dialog"
       aria-label="Larisa, asistent bancar"
     >
       <div className="w-head">
-        <LarisaAvatar size={42} />
+        <LarisaAvatar size={fullscreen ? 44 : 38} />
         <div className="min-w-0 flex-1">
-          <div className="f-head text-[19px] font-bold leading-tight">Larisa</div>
-          <div className="mt-0.5 flex items-center gap-2 text-[12px] text-white/75">
-            <i className="sdot" />
-            {humanMode ? 'Operator uman conectat · Live' : 'AI Local · Suveran'}
-          </div>
+          <div className="f-head truncate text-[19px] font-bold leading-tight">Larisa</div>
+          {humanMode && (
+            <div className="mt-0.5 flex items-center gap-2 text-[12px] text-white/75">
+              <i className="sdot" />
+              Operator uman conectat · Live
+            </div>
+          )}
         </div>
-        {onNewChat && messages.length > 1 && (
+        {signedIn && !fullscreen && onNewChat && (
+          <button
+            type="button"
+            disabled={ui !== 'idle' || messages.length <= 1}
+            onClick={() => {
+              setHistoryOpen(false);
+              onNewChat();
+            }}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25 text-white/90 transition hover:bg-white/15 disabled:opacity-35"
+            title="Conversație nouă"
+            aria-label="Conversație nouă"
+          >
+            <IPlus size={16} />
+          </button>
+        )}
+        {signedIn && !fullscreen && onOpenChat && (
           <button
             type="button"
             disabled={ui !== 'idle'}
-            onClick={onNewChat}
-            className="rounded-lg border border-white/25 px-2.5 py-1 text-[11.5px] font-semibold text-white/90 transition hover:bg-white/15 disabled:opacity-40"
-            title="Începe o conversație nouă"
+            onClick={() => setHistoryOpen((v) => !v)}
+            aria-pressed={historyOpen}
+            className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/25 text-white/90 transition hover:bg-white/15 disabled:opacity-35 ${
+              historyOpen ? 'bg-white/20' : ''
+            }`}
+            title="Conversațiile mele"
+            aria-label="Conversațiile mele"
           >
-            Chat nou
+            <IHistory size={16} />
           </button>
         )}
         <button
@@ -1137,7 +1180,7 @@ export function LarisaWidget({
               ? 'Înapoi la conversația text'
               : 'Activează Mod Vocal (conversație live cu Larisa)'
           }
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-bold transition ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-bold transition ${
             voiceAgentMode
               ? 'border-white/30 bg-white/15 text-white hover:bg-white/25'
               : 'border-[#FF1F3D] bg-[#D90429] text-white shadow-[0_0_16px_rgba(255,31,61,0.45)] hover:bg-[#FF1F3D]'
@@ -1148,13 +1191,44 @@ export function LarisaWidget({
         </button>
         <button
           type="button"
+          onClick={() => setFullscreen((v) => !v)}
+          className="shrink-0 rounded-full p-1.5 text-white/70 hover:text-white"
+          title={fullscreen ? 'Ieși din ecran complet (Esc)' : 'Ecran complet'}
+          aria-label={fullscreen ? 'Ieși din ecran complet' : 'Ecran complet'}
+        >
+          {fullscreen ? <IShrink size={17} /> : <IExpand size={17} />}
+        </button>
+        <button
+          type="button"
           onClick={handleClose}
-          className="rounded-full p-2 text-white/70 hover:text-white"
+          className="shrink-0 rounded-full p-1.5 text-white/70 hover:text-white"
           aria-label="Închide"
         >
           <IClose size={18} />
         </button>
       </div>
+
+      <div className={fullscreen ? 'flex min-h-0 flex-1' : 'contents'}>
+      {fullscreen && signedIn && onOpenChat && onNewChat && (
+        <ChatHistorySidebar
+          currentId={getActiveCustomerSessionId()}
+          refreshKey={messages.length}
+          onOpen={(id) => void onOpenChat(id)}
+          onNewChat={onNewChat}
+          newChatDisabled={ui !== 'idle' || messages.length <= 1}
+        />
+      )}
+      <div className={fullscreen ? 'relative flex min-w-0 flex-1 flex-col' : 'contents'}>
+      {historyOpen && !fullscreen && signedIn && onOpenChat && (
+        <ChatHistoryPanel
+          currentId={getActiveCustomerSessionId()}
+          onClose={() => setHistoryOpen(false)}
+          onOpen={(id) => {
+            setHistoryOpen(false);
+            void onOpenChat(id);
+          }}
+        />
+      )}
 
       {voiceAgentMode ? (
         /* ==================== CHATGPT-STYLE VOICE AGENT STAGE ==================== */
@@ -1371,7 +1445,7 @@ export function LarisaWidget({
             </div>
           )}
 
-          <div className="flex items-center gap-2.5 border-t border-line p-3">
+          <div className="w-composer flex items-center gap-2.5 border-t border-line p-3">
             <button
               type="button"
               className={`micbtn ${ui === 'listening' ? 'rec' : ''}`}
@@ -1446,6 +1520,8 @@ export function LarisaWidget({
           </div>
         </>
       )}
+      </div>
+      </div>
     </div>
   );
 }
