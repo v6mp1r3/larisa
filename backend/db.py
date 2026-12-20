@@ -3,7 +3,7 @@ import os
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Iterator
 
@@ -107,6 +107,12 @@ def init_db() -> None:
         cols = {row["name"] for row in conn.execute("PRAGMA table_info(sessions)").fetchall()}
         if "summary_json" not in cols:
             conn.execute("ALTER TABLE sessions ADD COLUMN summary_json TEXT;")
+        # Chats of signed-in customers: who owns the chat and its very short topic.
+        if "customer_id" not in cols:
+            conn.execute("ALTER TABLE sessions ADD COLUMN customer_id TEXT;")
+        if "topic" not in cols:
+            conn.execute("ALTER TABLE sessions ADD COLUMN topic TEXT;")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_customer ON sessions(customer_id, updated_at);")
 
 
 def _row_to_session(row: sqlite3.Row) -> dict:
@@ -122,6 +128,8 @@ def _row_to_session(row: sqlite3.Row) -> dict:
         "live_resume": row["live_resume"],
         "conversation_summary": summary,
         "is_seeded": bool(row["is_seeded"]),
+        "topic": row["topic"] if "topic" in row.keys() else None,
+        "has_account": bool(row["customer_id"]) if "customer_id" in row.keys() else False,
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
@@ -190,10 +198,17 @@ def get_customer(customer_id: str) -> dict | None:
     return dict(row) if row else None
 
 
-def create_session(customer_alias: str | None = None, is_seeded: bool = False) -> dict:
+def create_session(
+    customer_alias: str | None = None,
+    is_seeded: bool = False,
+    customer: dict | None = None,
+) -> dict:
     now = utc_now()
     session_id = str(uuid.uuid4())
-    alias = (customer_alias or "").strip() or f"Client #{session_id[:4].upper()}"
+    if customer:
+        alias = customer["name"]
+    else:
+        alias = (customer_alias or "").strip() or f"Client #{session_id[:4].upper()}"
     session = {
         "id": session_id,
         "customer_alias": alias,
@@ -204,6 +219,8 @@ def create_session(customer_alias: str | None = None, is_seeded: bool = False) -
         "live_resume": "",
         "conversation_summary": None,
         "is_seeded": is_seeded,
+        "topic": None,
+        "has_account": bool(customer),
         "created_at": now,
         "updated_at": now,
     }
@@ -216,8 +233,9 @@ def create_session(customer_alias: str | None = None, is_seeded: bool = False) -
             """
             INSERT INTO sessions (
                 id, customer_alias, status, control_mode, department,
-                fraud_flag, live_resume, summary_json, is_seeded, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                fraud_flag, live_resume, summary_json, is_seeded, created_at, updated_at,
+                customer_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 session["id"],
@@ -231,6 +249,7 @@ def create_session(customer_alias: str | None = None, is_seeded: bool = False) -
                 1 if is_seeded else 0,
                 now,
                 now,
+                customer["id"] if customer else None,
             ),
         )
     return session
@@ -247,22 +266,188 @@ def get_session(session_id: str) -> dict | None:
     return session
 
 
-def list_sessions() -> list[dict]:
+def list_sessions(recent_minutes: int | None = None) -> list[dict]:
+    """All sessions, or only the current ones.
+
+    With recent_minutes: chats touched in that time, plus any chat that still needs a person
+    (escalated, fraud, or taken by an operator), so an open case never drops off the queue.
+    """
+    where = ""
+    params: tuple = ()
+    if recent_minutes is not None:
+        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=recent_minutes)).isoformat()
+        where = """
+            WHERE updated_at >= ?
+               OR (status != 'resolved'
+                   AND (status = 'escalated' OR fraud_flag = 1 OR control_mode = 'human'))
+        """
+        params = (cutoff,)
     with _connect() as conn:
         rows = conn.execute(
-            """
+            f"""
             SELECT * FROM sessions
+            {where}
             ORDER BY
                 fraud_flag DESC,
                 CASE status WHEN 'escalated' THEN 0 WHEN 'active' THEN 1 ELSE 2 END ASC,
                 updated_at DESC
-            """
+            """,
+            params,
         ).fetchall()
     sessions = [_row_to_session(r) for r in rows]
     for s in sessions:
         if s["conversation_summary"] is None:
             s["conversation_summary"] = build_conversation_summary(s, get_messages(s["id"]))
     return sessions
+
+
+TOPIC_LABELS = {
+    "CARD": "Card",
+    "CREDIT": "Credit",
+    "TRANSFER": "Transfer",
+    "FRAUD": "Fraudă",
+    "ACCOUNT": "Cont",
+    "APP": "Aplicație",
+}
+
+
+def _short_topic(department: str | None, first_text: str | None) -> str | None:
+    """A very short chat name: the department, or the first words the customer said."""
+    if department in TOPIC_LABELS:
+        return TOPIC_LABELS[department]
+    words = (first_text or "").split()[:3]
+    if not words:
+        return None
+    text = " ".join(words)
+    text = text[:24].rstrip(" ,.;:!?")
+    return text[:1].upper() + text[1:] if text else None
+
+
+def refresh_topic(session_id: str) -> None:
+    """Sets the chat's short topic from its department, or from its first customer message."""
+    with _connect() as conn:
+        row = conn.execute("SELECT department FROM sessions WHERE id = ?", (session_id,)).fetchone()
+        if not row:
+            return
+        first = conn.execute(
+            """
+            SELECT COALESCE(edited_text, raw_text) AS t FROM messages
+            WHERE session_id = ? AND sender = 'customer' ORDER BY created_at ASC LIMIT 1
+            """,
+            (session_id,),
+        ).fetchone()
+        topic = _short_topic(row["department"], first["t"] if first else None)
+        conn.execute("UPDATE sessions SET topic = ? WHERE id = ?", (topic, session_id))
+
+
+def backfill_topics() -> int:
+    """Gives chats that were saved before topics existed their short topic. Safe to run on every start."""
+    with _connect() as conn:
+        ids = [
+            r["id"]
+            for r in conn.execute(
+                """
+                SELECT id FROM sessions s WHERE topic IS NULL
+                AND EXISTS (SELECT 1 FROM messages m WHERE m.session_id = s.id AND m.sender = 'customer')
+                """
+            ).fetchall()
+        ]
+    for session_id in ids:
+        refresh_topic(session_id)
+    return len(ids)
+
+
+def attach_customer(session_id: str, customer: dict) -> None:
+    """Gives an anonymous chat to the customer who just signed in. A chat already owned is left alone."""
+    with _connect() as conn:
+        conn.execute(
+            "UPDATE sessions SET customer_id = ?, customer_alias = ? WHERE id = ? AND customer_id IS NULL",
+            (customer["id"], customer["name"], session_id),
+        )
+
+
+def session_owner(session_id: str) -> str | None:
+    with _connect() as conn:
+        row = conn.execute("SELECT customer_id FROM sessions WHERE id = ?", (session_id,)).fetchone()
+    return row["customer_id"] if row else None
+
+
+_HISTORY_SELECT = """
+    SELECT s.*,
+           (SELECT COUNT(*) FROM messages m WHERE m.session_id = s.id) AS message_count,
+           (SELECT COALESCE(m.edited_text, m.raw_text) FROM messages m
+             WHERE m.session_id = s.id AND m.sender = 'customer'
+             ORDER BY m.created_at DESC LIMIT 1) AS last_customer_text
+    FROM sessions s
+"""
+
+
+def _history_row(r: sqlite3.Row) -> dict:
+    out = _row_to_session(r)
+    out.pop("conversation_summary", None)
+    out.pop("live_resume", None)
+    out["message_count"] = r["message_count"]
+    out["preview"] = (r["last_customer_text"] or "")[:140]
+    return out
+
+
+def list_customer_chats(customer_id: str) -> list[dict]:
+    """A customer's own chats, newest first. Chats where nobody wrote are left out."""
+    with _connect() as conn:
+        rows = conn.execute(
+            _HISTORY_SELECT
+            + """
+            WHERE s.customer_id = ?
+              AND EXISTS (SELECT 1 FROM messages m WHERE m.session_id = s.id AND m.sender = 'customer')
+            ORDER BY s.updated_at DESC LIMIT 100
+            """,
+            (customer_id,),
+        ).fetchall()
+    return [_history_row(r) for r in rows]
+
+
+def search_history(
+    q: str = "",
+    department: str | None = None,
+    status: str | None = None,
+    kind: str | None = None,
+    days: int | None = None,
+    limit: int = 200,
+) -> list[dict]:
+    """Every customer chat for the operators' history tab, with search and filters.
+
+    q matches the client name, the topic and any message text. kind is "account" or "anonymous".
+    """
+    where = ["EXISTS (SELECT 1 FROM messages m WHERE m.session_id = s.id AND m.sender = 'customer')"]
+    params: list = []
+    term = q.strip().lower()
+    if term:
+        like = f"%{term.replace('%', '').replace('_', '')}%"
+        where.append(
+            """(lower(s.customer_alias) LIKE ? OR lower(COALESCE(s.topic, '')) LIKE ?
+                OR EXISTS (SELECT 1 FROM messages m WHERE m.session_id = s.id
+                           AND lower(COALESCE(m.edited_text, m.raw_text)) LIKE ?))"""
+        )
+        params += [like, like, like]
+    if department:
+        where.append("s.department = ?")
+        params.append(department)
+    if status:
+        where.append("s.status = ?")
+        params.append(status)
+    if kind == "account":
+        where.append("s.customer_id IS NOT NULL")
+    elif kind == "anonymous":
+        where.append("s.customer_id IS NULL")
+    if days:
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        where.append("s.updated_at >= ?")
+        params.append(cutoff)
+    sql = _HISTORY_SELECT + " WHERE " + " AND ".join(where) + " ORDER BY s.updated_at DESC LIMIT ?"
+    params.append(max(1, min(limit, 500)))
+    with _connect() as conn:
+        rows = conn.execute(sql, params).fetchall()
+    return [_history_row(r) for r in rows]
 
 
 def get_messages(session_id: str) -> list[dict]:
@@ -323,6 +508,8 @@ def add_message(
                 now,
             ),
         )
+    if sender == "customer":
+        refresh_topic(session_id)
     return {
         "id": msg_id,
         "session_id": session_id,
@@ -422,6 +609,8 @@ def update_session_state(
                 session_id,
             ),
         )
+    refresh_topic(session_id)
+    updated["topic"] = get_session(session_id)["topic"]
     return updated
 
 

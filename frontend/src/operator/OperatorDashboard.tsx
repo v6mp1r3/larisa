@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { IArrow, IMic, ISend, Mark } from '../components/Icons';
+import { CustomerHistory } from './CustomerHistory';
 import {
   buildTicketFromSyncEvent,
   claimOperatorTicket,
+  DASHBOARD_RECENT_MINUTES,
   DEPARTMENTS,
   fetchOperatorTickets,
   fetchSingleOperatorTicket,
@@ -27,6 +29,7 @@ type NavTab =
   | 'waiting'
   | 'larisa_help'
   | 'conversations'
+  | 'history'
   | 'departments'
   | 'stats'
   | 'settings';
@@ -94,6 +97,13 @@ const IconChart = () => (
   <SvgIcon>
     <path d="M3 3v18h18" />
     <path d="m7 14 4-4 3 3 5-6" />
+  </SvgIcon>
+);
+const IconHistory = () => (
+  <SvgIcon>
+    <path d="M3 12a9 9 0 1 0 3-6.7" />
+    <path d="M3 4v5h5" />
+    <path d="M12 7.5V12l3 2" />
   </SvgIcon>
 );
 const IconSettings = () => (
@@ -317,7 +327,22 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
 
   // Keep "acum N min" and "cel mai vechi" counting while the page is open
   useEffect(() => {
-    const t = window.setInterval(() => setTickets((prev) => prev.map(refreshTicketAge)), 15000);
+    const t = window.setInterval(
+      () =>
+        setTickets((prev) =>
+          prev
+            .map(refreshTicketAge)
+            // The dashboard keeps current chats. Finished ones older than an hour move to Istoric clienți.
+            .filter(
+              (x) =>
+                OPERATOR_CONFIG.useMock ||
+                x.status !== 'resolved' ||
+                !x.updatedAt ||
+                Date.now() - new Date(x.updatedAt).getTime() < DASHBOARD_RECENT_MINUTES * 60_000,
+            ),
+        ),
+      15000,
+    );
     return () => window.clearInterval(t);
   }, []);
 
@@ -600,6 +625,7 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
       badgeTone: 'amber',
     },
     { id: 'conversations', label: 'Conversații', icon: <IconChat /> },
+    { id: 'history', label: 'Istoric clienți', icon: <IconHistory /> },
     { id: 'departments', label: 'Departamente', icon: <IconUsers /> },
     { id: 'stats', label: 'Statistici AI', icon: <IconChart /> },
     { id: 'settings', label: 'Setări', icon: <IconSettings /> },
@@ -1616,6 +1642,8 @@ export function OperatorDashboard({ session, onLogout }: OperatorDashboardProps)
             {/* ============================================================
                 TAB 5: DEPARTAMENTE
                ============================================================ */}
+            {activeTab === 'history' && <CustomerHistory />}
+
             {activeTab === 'departments' && (
               <div>
                 <h1 className="f-head text-[28px] font-bold text-ink">Departamente</h1>

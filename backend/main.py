@@ -12,6 +12,7 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Query,
     Request,
     Response,
     UploadFile,
@@ -37,6 +38,7 @@ from backend.resume import (
 )
 from backend.schemas import (
     AuditEventOut,
+    ChatListItemOut,
     CreateSessionRequest,
     HealthOut,
     MessageOut,
@@ -195,6 +197,7 @@ def _score_example(text: str) -> dict:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     db.init_db()
+    db.backfill_topics()
     bankdb.init_bank_tables()
     await run_in_threadpool(adapters.warm_up)
     await run_in_threadpool(warm_up_tts)
@@ -437,9 +440,13 @@ async def create_session(
     response: Response,
     payload: CreateSessionRequest | None = None,
     customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
 ):
     alias = payload.customer_alias if payload else None
-    session = db.create_session(customer_alias=alias, is_seeded=False)
+    # A signed-in customer's chat carries their name from the start.
+    session = db.create_session(
+        customer_alias=alias, is_seeded=False, customer=_current_customer(account_token)
+    )
     response.set_cookie(
         key=CUSTOMER_COOKIE,
         value=_append_customer_session_cookie(customer_token, session["id"]),
@@ -476,11 +483,15 @@ async def post_text_message(
     session = db.get_session(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    customer = _current_customer(account_token)
+    if customer:
+        db.attach_customer(session_id, customer)  # a chat started before signing in joins the account
+        session = db.get_session(session_id) or session
     return await _process_customer_turn(
         session,
         input_type="text",
         raw_text=payload.text,
-        signed_in=_current_customer(account_token) is not None,
+        signed_in=customer is not None,
     )
 
 
@@ -525,13 +536,17 @@ async def post_voice_message(
     if not transcript:
         raise HTTPException(status_code=422, detail="No speech detected in audio.")
 
+    customer = _current_customer(account_token)
+    if customer:
+        db.attach_customer(session_id, customer)
+        session = db.get_session(session_id) or session
     return await _process_customer_turn(
         session,
         input_type="voice",
         raw_text=transcript,
         also_text=also_text,
         stt_ms=stt_ms,
-        signed_in=_current_customer(account_token) is not None,
+        signed_in=customer is not None,
     )
 
 
@@ -665,6 +680,40 @@ def customer_me(account_token: str | None = Cookie(default=None, alias=ACCOUNT_C
     return CustomerOut(**customer) if customer else None
 
 
+@app.get("/api/customer/chats", response_model=list[ChatListItemOut])
+def customer_chats(account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE)):
+    """The signed-in customer's own chats. Anonymous visitors have no history."""
+    customer = _current_customer(account_token)
+    if not customer:
+        raise HTTPException(status_code=401, detail="Autentifică-te pentru a vedea istoricul.")
+    return [ChatListItemOut(**c) for c in db.list_customer_chats(customer["id"])]
+
+
+@app.post("/api/customer/chats/{session_id}/open", response_model=SessionDetailOut)
+def customer_open_chat(
+    session_id: str,
+    response: Response,
+    customer_token: str | None = Cookie(default=None, alias=CUSTOMER_COOKIE),
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
+):
+    """Reopens one of the customer's own chats in this browser, so they can keep writing in it."""
+    customer = _current_customer(account_token)
+    if not customer:
+        raise HTTPException(status_code=401, detail="Autentifică-te pentru a vedea istoricul.")
+    session = db.get_session(session_id)
+    # Same answer for a missing chat and someone else's chat.
+    if not session or db.session_owner(session_id) != customer["id"]:
+        raise HTTPException(status_code=404, detail="Conversația nu a fost găsită.")
+    response.set_cookie(
+        key=CUSTOMER_COOKIE,
+        value=_append_customer_session_cookie(customer_token, session_id),
+        httponly=True,
+        samesite="lax",
+    )
+    messages = [MessageOut(**m) for m in db.get_messages(session_id)]
+    return SessionDetailOut(**session, messages=messages)
+
+
 app.include_router(make_router(lambda token: _current_customer(token), ACCOUNT_COOKIE))
 
 
@@ -702,10 +751,29 @@ def operator_logout(response: Response):
 
 @app.get("/api/operator/sessions", response_model=list[SessionOut])
 def operator_list_sessions(
+    recent_minutes: int | None = Query(default=None, ge=1, le=60 * 24 * 365),
     operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
 ):
+    """With recent_minutes: the dashboard's current chats. Without: every chat."""
     _require_operator(operator_token)
-    return [SessionOut(**s) for s in db.list_sessions()]
+    return [SessionOut(**s) for s in db.list_sessions(recent_minutes)]
+
+
+@app.get("/api/operator/history", response_model=list[ChatListItemOut])
+def operator_history(
+    q: str = Query(default="", max_length=100),
+    department: str | None = Query(default=None, max_length=20),
+    status_filter: str | None = Query(default=None, alias="status", pattern="^(active|escalated|resolved)$"),
+    kind: str | None = Query(default=None, pattern="^(account|anonymous)$"),
+    days: int | None = Query(default=None, ge=1, le=3650),
+    operator_token: str | None = Cookie(default=None, alias=OPERATOR_COOKIE),
+):
+    """Every customer chat ever, for the history tab, with search and filters."""
+    _require_operator(operator_token)
+    return [
+        ChatListItemOut(**c)
+        for c in db.search_history(q, department, status_filter, kind, days)
+    ]
 
 
 @app.get("/api/operator/sessions/{session_id}", response_model=SessionDetailOut)

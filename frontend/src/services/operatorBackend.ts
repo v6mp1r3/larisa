@@ -494,7 +494,10 @@ export function mapBackendSessionToTicket(
 
   return {
     id: detail.id,
-    clientName: `${detail.customer_alias || 'Client web'}${detail.is_seeded ? ' · exemplu' : ''}`,
+    // A customer with an account is named "Name · Topic". Anonymous chats keep their number.
+    clientName: `${detail.customer_alias || 'Client web'}${
+      detail.has_account && detail.topic ? ` · ${detail.topic}` : ''
+    }${detail.is_seeded ? ' · exemplu' : ''}`,
     initials: getInitials(detail.customer_alias || 'CW'),
     summary: rawTranscript || 'Sesiune nouă client',
     department: dept,
@@ -599,6 +602,9 @@ export async function loginOperator(
    OPERATOR DATA & REAL FASTAPI + WEBSOCKET INTEGRATION
    ============================================================ */
 
+/** The dashboard shows only current chats: touched in the last hour, or still waiting for a person. */
+export const DASHBOARD_RECENT_MINUTES = 60;
+
 export async function fetchOperatorTickets(
   confidenceThreshold = 60,
 ): Promise<{ tickets: OperatorTicket[]; connectedToBackend: boolean; authRequired?: boolean }> {
@@ -607,7 +613,7 @@ export async function fetchOperatorTickets(
   }
 
   try {
-    const sessions = await operatorListSessions();
+    const sessions = await operatorListSessions(DASHBOARD_RECENT_MINUTES);
     const details = await Promise.all(
       sessions.map((s) => operatorGetSession(s.id).catch(() => null)),
     );

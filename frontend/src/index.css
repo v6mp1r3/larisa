@@ -228,13 +228,60 @@ body {
   animation: rise 0.3s ease-out;
 }
 
+.widget-full {
+  border-radius: 0;
+  border: 0;
+  animation: none;
+}
+
+/* Full screen: bigger text, and the messages, quick phrases and input sit in one centred column. */
+.widget-full .w-head {
+  padding: 16px 28px;
+  gap: 14px;
+}
+
+.widget-full .scroll-thin.flex-1,
+.widget-full .w-composer,
+.widget-full .noscroll.flex {
+  padding-inline: max(1.25rem, calc((100% - 820px) / 2));
+}
+
+.widget-full aside .scroll-thin.flex-1 {
+  padding-inline: 0;
+}
+
+.widget-full .noscroll.flex {
+  padding-bottom: 0.75rem;
+}
+
+.widget-full .w-composer {
+  padding-block: 1rem 1.25rem;
+}
+
+.widget-full .msg {
+  font-size: 17px;
+  line-height: 1.55;
+  padding: 12px 17px;
+  border-radius: 20px;
+}
+
+.widget-full .chip {
+  font-size: 14.5px;
+  padding: 10px 14px;
+}
+
+.widget-full .inputrow input {
+  font-size: 16.5px;
+  padding: 11px 0;
+}
+
 .w-head {
   background: #0b0b0d;
   color: #fff;
-  padding: 14px 16px;
+  padding: 14px 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .sdot {

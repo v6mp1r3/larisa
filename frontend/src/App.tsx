@@ -25,6 +25,7 @@ import {
   logoutCustomer,
   makeDemoBlob,
   onCustomerSessionReady,
+  openCustomerChat,
   resetCustomerSession,
   sendToLarisaBackend,
   type BankingTab,
@@ -299,7 +300,39 @@ function PublicBankSite() {
   };
 
   const handleLogout = () => {
-    void logoutCustomer().then(() => setCustomer(null));
+    void logoutCustomer().then(() => {
+      setCustomer(null);
+      // The next visitor must not see this customer's chat.
+      resetCustomerSession();
+      seenOperatorMsgIds.current.clear();
+      setSessionId(null);
+      setHumanMode(false);
+      setMessages([WELCOME]);
+    });
+  };
+
+  const handleOpenChat = async (id: string) => {
+    if (busyRef.current) return;
+    try {
+      const detail = await openCustomerChat(id);
+      seenOperatorMsgIds.current.clear();
+      const restored: ChatMessage[] = detail.messages.map((m) => ({
+        id: nid(),
+        role: m.sender === 'customer' ? 'user' : m.sender === 'operator' ? 'operator' : 'larisa',
+        voice: m.sender === 'customer' && m.input_type === 'voice',
+        text: m.sender === 'customer' ? (m.edited_text ?? m.raw_text) : m.raw_text,
+        action: null,
+      }));
+      // Operator messages already shown must not be added again when the live socket reconnects.
+      detail.messages.forEach((m) => {
+        if (m.sender === 'operator') seenOperatorMsgIds.current.add(m.id);
+      });
+      setSessionId(detail.id);
+      setHumanMode(detail.control_mode === 'human');
+      setMessages(restored.length > 0 ? restored : [WELCOME]);
+    } catch {
+      pushLarisa('Nu am putut deschide conversația. Încearcă din nou.');
+    }
   };
 
   const handleNewChat = () => {
@@ -353,6 +386,8 @@ function PublicBankSite() {
         onPanel={openService}
         onEditTranscript={handleEditTranscript}
         onNewChat={handleNewChat}
+        signedIn={customer !== null}
+        onOpenChat={handleOpenChat}
       />
       {customer && profileOpen && (
         <ProfileModal
