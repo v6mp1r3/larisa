@@ -198,6 +198,7 @@ def _score_example(text: str) -> dict:
 async def lifespan(_app: FastAPI):
     db.init_db()
     db.backfill_topics()
+    db.rebuild_summaries()
     bankdb.init_bank_tables()
     await run_in_threadpool(adapters.warm_up)
     await run_in_threadpool(warm_up_tts)
@@ -220,7 +221,7 @@ app.add_middleware(
         "http://localhost:8000",
     ],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 
@@ -687,6 +688,23 @@ def customer_chats(account_token: str | None = Cookie(default=None, alias=ACCOUN
     if not customer:
         raise HTTPException(status_code=401, detail="Autentifică-te pentru a vedea istoricul.")
     return [ChatListItemOut(**c) for c in db.list_customer_chats(customer["id"])]
+
+
+@app.delete("/api/customer/chats/{session_id}")
+async def customer_delete_chat(
+    session_id: str,
+    account_token: str | None = Cookie(default=None, alias=ACCOUNT_COOKIE),
+):
+    """Deletes one of the customer's own chats for good. Operators lose it too."""
+    customer = _current_customer(account_token)
+    if not customer:
+        raise HTTPException(status_code=401, detail="Autentifică-te pentru a șterge conversații.")
+    # Same answer for a missing chat and someone else's chat.
+    if db.session_owner(session_id) != customer["id"]:
+        raise HTTPException(status_code=404, detail="Conversația nu a fost găsită.")
+    db.delete_session(session_id)
+    await ws_manager.broadcast_operator({"event": "session_deleted", "session": {"id": session_id}})
+    return {"ok": True}
 
 
 @app.post("/api/customer/chats/{session_id}/open", response_model=SessionDetailOut)

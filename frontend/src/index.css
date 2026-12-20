@@ -766,3 +766,29 @@ body {
     padding: 0 !important;
   }
 }
+
+/* Operator console: a customer is waiting for a person. */
+@keyframes urgentRing {
+  0%,
+  100% {
+    box-shadow: 0 12px 30px -14px rgba(166, 16, 43, 0.8), 0 0 0 0 rgba(217, 4, 41, 0.55);
+  }
+  50% {
+    box-shadow: 0 12px 30px -14px rgba(166, 16, 43, 0.8), 0 0 0 9px rgba(217, 4, 41, 0);
+  }
+}
+
+.urgent-pulse {
+  animation: urgentRing 1.6s ease-out infinite;
+}
+
+.urgent-badge {
+  animation: blink 1.2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urgent-pulse,
+  .urgent-badge {
+    animation: none;
+  }
+}

@@ -124,3 +124,19 @@ export function IExpand(props: IconProps) {
 export function IShrink(props: IconProps) {
   return <Ic {...props} d={<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />} />;
 }
+
+export function ITrash(props: IconProps) {
+  return (
+    <Ic
+      {...props}
+      d={
+        <>
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M6 6l1 14h10l1-14" />
+          <path d="M10 11v5M14 11v5" />
+        </>
+      }
+    />
+  );
+}

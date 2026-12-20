@@ -466,6 +466,7 @@ interface LarisaWidgetProps {
   /** True for a customer with an account. Only they get the new-chat and history buttons. */
   signedIn?: boolean;
   onOpenChat?: (sessionId: string) => Promise<void>;
+  onDeleteChat?: (sessionId: string) => Promise<void>;
 }
 
 export function LarisaWidget({
@@ -483,6 +484,7 @@ export function LarisaWidget({
   onNewChat,
   signedIn = false,
   onOpenChat,
+  onDeleteChat,
 }: LarisaWidgetProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -1190,6 +1192,7 @@ export function LarisaWidget({
           currentId={getActiveCustomerSessionId()}
           refreshKey={messages.length}
           onOpen={(id) => void onOpenChat(id)}
+          onDelete={onDeleteChat ?? (async () => {})}
           onNewChat={onNewChat}
           newChatDisabled={ui !== 'idle' || messages.length <= 1}
         />
@@ -1198,6 +1201,7 @@ export function LarisaWidget({
       {historyOpen && !fullscreen && signedIn && onOpenChat && (
         <ChatHistoryPanel
           currentId={getActiveCustomerSessionId()}
+          onDelete={onDeleteChat ?? (async () => {})}
           onClose={() => setHistoryOpen(false)}
           onOpen={(id) => {
             setHistoryOpen(false);
