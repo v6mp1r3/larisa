@@ -56,7 +56,7 @@ pip install -r backend/requirements.txt
 DEMO_STUB_MODE=1 uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-**With the real models:** our decision model (302 MB) is too big for GitHub. Get `model.safetensors` from a teammate and save it as `router/own/model.safetensors`, or train it yourself in about 4 minutes on an M1 Pro: `python -m router.teach.train`. See [live mode](backend/README.md#2-run-locally) for the packages and models it needs, then use `DEMO_STUB_MODE=0`.
+**With the real models:** our two decision models and Larisa's voice (723 MB together) are stored with [Git LFS](https://git-lfs.com). Install it before you clone (`brew install git-lfs && git lfs install`), or run `git lfs pull` afterwards. To clone without them, use `GIT_LFS_SKIP_SMUDGE=1 git clone ...`. You can also train our main decision model yourself in about 4 minutes on an M1 Pro: `python -m router.teach.train`. See [live mode](backend/README.md#2-run-locally) for the packages and models it needs, then use `DEMO_STUB_MODE=0`.
 
 **Frontend, in a second terminal:**
 

@@ -76,7 +76,7 @@ DEMO_STUB_MODE=1 uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 
 # Run with the real models (see backend/README.md for what they need)
 pip install -r router/requirements.txt -r speech/requirements.txt
-python -m router.teach.train       # makes our decision model (4 minutes), or copy the file from a teammate
+git lfs pull                       # downloads the model files (or train one: python -m router.teach.train)
 DEMO_STUB_MODE=0 uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 

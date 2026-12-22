@@ -32,13 +32,14 @@ Then open `http://localhost:8000` (bank page) and `http://localhost:8000/operato
 **Live mode needs the models on the machine:**
 
 1. `pip install -r router/requirements.txt -r speech/requirements.txt`
-2. Our decision model, saved as `router/own/model.safetensors` (302 MB). It is not in git. Get the file from a teammate, or make it yourself in about 4 minutes on an M1 Pro: `python -m router.teach.train`. Both need BGE-M3 in the local Hugging Face cache.
-   To check a file you received: `shasum -a 256 router/own/model.safetensors` must give `44040b208477877c77ec1da6e6b7097a8ea305fd814fc5b67ec5563434e668a6`.
-   Optional backup: `python -m router.train` once. It is used only if the file above is missing, and the health page then shows `live (backup model)`.
-   **On the branch `jev-decider-4b`** the website uses our Jev-style model to choose the department: also copy `router/system_one/model.safetensors` (307 MB). The model above stays needed as fraud guard. `DECISION_MODEL=own` uses only the model above, which is more often right.
+2. Our two decision models, stored with Git LFS (`git lfs pull` downloads them). Both need BGE-M3 in the local Hugging Face cache.
+   - `router/system_one/model.safetensors` (307 MB): our Jev-style model, which chooses the department. Train it again with `python -m router.teach.system_one_train`.
+   - `router/own/model.safetensors` (302 MB): our specialist for the 8 departments, which also guards against fraud. Train it again in about 4 minutes on an M1 Pro with `python -m router.teach.train`.
+   To check the files: `shasum -a 256 router/own/model.safetensors router/system_one/model.safetensors` must give `44040b208477877c77ec1da6e6b7097a8ea305fd814fc5b67ec5563434e668a6` and `cd345eef0d0d6a3066227110495e3fc0dcc47e20edb421400b21efb9e426a3b8`.
+   `DECISION_MODEL=own` uses only the specialist, which is more often right. Optional backup: `python -m router.train` once. It is used only if both files are missing, and the health page then shows `live (backup model)`.
 3. The base Whisper and FraPiz models in the local Hugging Face cache. Our trained parts are in `speech/joint/`.
 
-4. Larisa's voice (optional): `ro_RO-raluca-high.onnx` (114 MB) and `ro_RO-raluca-high.onnx.json` in `backend/tts_models/`. They are not in git: get both from a teammate. `http://localhost:8000/api/tts/voices` must list `raluca`. Without them Larisa answers in text only.
+4. Larisa's voice (optional): `ro_RO-raluca-high.onnx` (114 MB, in Git LFS) and `ro_RO-raluca-high.onnx.json` in `backend/tts_models/`. `http://localhost:8000/api/tts/voices` must list `raluca`. Without them Larisa answers in text only.
 
 If a model is missing, live mode stops at start-up and says which one. It never falls back to stubs, so invented transcripts cannot appear in a live demo. `http://localhost:8000/api/health` must show `live` three times.
 

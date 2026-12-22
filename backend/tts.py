@@ -23,6 +23,11 @@ _lock = threading.Lock()
 _voices: dict[str, object] = {}
 
 
+def _is_model(p: Path) -> bool:
+    """A real voice file, not a missing one or the small pointer of a clone without Git LFS."""
+    return p.is_file() and p.stat().st_size > 1_000_000
+
+
 def _has_macos_romanian_say() -> bool:
     return sys.platform == "darwin" and shutil.which("say") is not None
 
@@ -43,7 +48,7 @@ def list_available_voices() -> list[dict[str, str]]:
     available: list[dict[str, str]] = []
     if _has_piper_installed():
         for entry in VOICE_CATALOG:
-            if (TTS_MODELS_DIR / entry["file"]).is_file():
+            if _is_model(TTS_MODELS_DIR / entry["file"]):
                 available.append({"id": entry["id"], "label": entry["label"], "note": entry["note"]})
     if not available and _has_macos_romanian_say():
         available.append({"id": "ioana", "label": "Ioana", "note": "macOS · Română local"})
@@ -63,7 +68,7 @@ def _resolve_model_path(voice_id: str | None) -> tuple[str, Path]:
         for entry in VOICE_CATALOG:
             if entry["id"] == vid:
                 p = TTS_MODELS_DIR / entry["file"]
-                if p.is_file():
+                if _is_model(p):
                     return vid, p
 
     env = os.getenv("LARISA_TTS_MODEL")
@@ -72,7 +77,7 @@ def _resolve_model_path(voice_id: str | None) -> tuple[str, Path]:
 
     for entry in VOICE_CATALOG:
         p = TTS_MODELS_DIR / entry["file"]
-        if p.is_file():
+        if _is_model(p):
             return entry["id"], p
 
     raise RuntimeError(f"No Romanian TTS ONNX model found in {TTS_MODELS_DIR}")

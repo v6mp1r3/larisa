@@ -28,6 +28,16 @@ MARKER, END, START = 250001, 2, 0  # <mask>, </s> and <s> in the word table of X
 MAX_TOKENS = 4096
 SPECIAL = re.compile(r"<(?:mask|/?s|pad|unk)>")
 
+
+def problem():
+    """Why the model file cannot be used, or an empty string. A clone without Git LFS has only a small pointer file."""
+    how = "run: git lfs pull, or train it: python -m router.teach.system_one_train"
+    if not FILE.exists():
+        return f"{FILE} is missing, {how}"
+    if FILE.stat().st_size < 300_000_000:
+        return f"{FILE} is incomplete or a Git LFS pointer, {how}"
+    return ""
+
 # The question the website asks for every message, with the 8 departments as options.
 RULES = ("Rules for unclear cases: a blocked card is CARD. A certificate about a loan is CREDIT. A late salary is TRANSFER. A blocked app login is APP. "
          "A statement for an embassy is ACCOUNT. FRAUD wins over every other department.")
@@ -105,8 +115,8 @@ def _load():
 
     from router.common import cleanup_version
 
-    if not FILE.exists():
-        raise FileNotFoundError(f"{FILE} is missing: copy it from a teammate or run python -m router.teach.system_one_train")
+    if problem():
+        raise FileNotFoundError(problem())
     with safe_open(FILE, "pt") as f:
         info = {k: json.loads(v) for k, v in f.metadata().items()}
         ours = {k: f.get_tensor(k).float() for k in f.keys()}

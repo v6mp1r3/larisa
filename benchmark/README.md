@@ -90,7 +90,7 @@ So ours is a System One model made for a single task.
 The Brier score says how good the probabilities are: 0 is perfect, lower is better.
 
 - **Qwen3.6-27B can be used like Jev without any training:** we read only the probability of each option letter ([teacher.py](../router/decider4b/teacher.py)). It is level with Perplexity's model on our bank messages and town-hall requests, and runs offline, but needs 17 GB and 3 to 4.5 seconds per message.
-- **Our Jev-style model is weaker than the current one on every bank test,** but it takes any question. On the branch `jev-decider-4b` the website uses both, see below. The next try starts from a stronger model: [handoff](../router/decider4b/HANDOFF.md).
+- **Our Jev-style model is weaker than the current one on every bank test,** but it takes any question. The website uses both, see below. The next try starts from a stronger model: [handoff](../router/decider4b/HANDOFF.md).
 - **Ours beats the two small ones** on bank messages in every language. The chance that this is luck is under 1% on the phrases and about 4% on the 40 real messages.
 - **Perplexity's model is better than ours**, clearly on the real messages (38 against 30). On the mixed phrases the difference (112 against 108) can be luck. It is about 50 times larger and its full version needs about 49 GB of memory, more than our Mac has. Smaller compressed versions exist, we did not test them.
 - **For a fixed task, training beats size.** Our first recipe, trained on the BANKING77 examples, gets the same 144 of 154 as Perplexity's model, and 131 against 135 of 150 on voice commands.
@@ -99,7 +99,7 @@ The Brier score says how good the probabilities are: 0 is perfect, lower is bett
 - d1-2B ran in its 8-bit version. Our fraud rule (20% is enough) is used only for ours. With the same rule d1-2B still catches 6 of 16 scams in the mixed phrases.
 - **Not tested:** Jev itself (needs an account and sends the messages to its servers), and NVIDIA's Nemotron 3.5 Decision 8B (out of order at NVIDIA on this day).
 
-### Two models together (branch `jev-decider-4b`)
+### Two models together (on the website)
 
 The same fraud rule for all: 20% is enough.
 

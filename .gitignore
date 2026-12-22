@@ -27,18 +27,18 @@ colab/
 # Python / Backend
 *.py[cod]
 backend/data/
-backend/tts_models/*.onnx
 # Frontend / Node
 frontend/node_modules/
 frontend/dist/
 frontend/tsconfig.tsbuildinfo
 *.local
-# Voice recordings & secrets (per Agent.md)
+# Voice recordings & secrets
 *.webm
 
-# our decision model: 302 MB, over GitHub's limit. Copy it from a teammate or run router.teach.train
-router/own/*.safetensors
+# the model files are stored with Git LFS, see .gitattributes
 
-# visual explanation, kept only on our computers
-docs/Larisa_Explained.html
-router/system_one/model.safetensors
+# kept only on our computers: visual explanations, rules for AI tools, editor settings
+docs/*.html
+Agent.md
+CLAUDE.md
+.claude/

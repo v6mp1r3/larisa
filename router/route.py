@@ -3,7 +3,7 @@
     .venv/bin/python -m router.route "Короче, am uitat пин-код"
 
 DECISION_MODEL chooses the model:
-  jev (default on this branch)  our Jev-style model, router/system_one.py, chooses the department; own decides about fraud
+  jev (default)                 our Jev-style model, router/system_one.py, chooses the department; own decides about fraud
   own                           our specialist for the 8 departments, router/own.py. More often right, and faster
 If the chosen file is missing, the other one takes over, then the first, simpler router (router/train.py).
 which_model() says which one is used.
@@ -24,7 +24,7 @@ FRAUD_LIMIT = 0.20  # above this, fraud wins even if another department scores h
 @lru_cache(maxsize=1)
 def which_model():
     """"jev", "own" or "backup"."""
-    missing = {"own": own.problem(), "jev": "" if system_one.FILE.exists() else f"{system_one.FILE} is missing"}
+    missing = {"own": own.problem(), "jev": system_one.problem()}
     wanted = os.getenv("DECISION_MODEL", "jev")
     if wanted not in missing:
         raise ValueError(f"DECISION_MODEL must be jev or own, not {wanted!r}")

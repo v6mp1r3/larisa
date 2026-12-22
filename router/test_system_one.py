@@ -6,7 +6,7 @@ import pytest
 
 from router import system_one as s
 
-needs_model = pytest.mark.skipif(not s.FILE.exists(), reason="router/system_one/model.safetensors is not on this computer")
+needs_model = pytest.mark.skipif(bool(s.problem()), reason="router/system_one/model.safetensors is not on this computer")
 BANK = {"CARD": "Lost or blocked bank card, PIN code", "CREDIT": "Loans, interest", "FRAUD": "Scam calls, shared codes, stolen money"}
 
 

@@ -2,7 +2,7 @@
 
 It learned from Qwen3.6-27B (an open model, run offline) how likely each department is for every training
 message, see router/teach/. Qwen is not needed to run it. Only the layers we trained are in
-router/own/model.safetensors (302 MB, not in git); the lower half comes from the cached BGE-M3.
+router/own/model.safetensors (302 MB, in Git LFS); the lower half comes from the cached BGE-M3.
 """
 import json
 from functools import lru_cache
@@ -15,11 +15,11 @@ SHARPNESS = 16  # vectors have length 1, so they are scaled before the decision 
 
 def problem():
     """Why the model cannot be used, or an empty string."""
-    how = "copy it from a teammate or run: python -m router.teach.train"
+    how = "run: git lfs pull, or train it: python -m router.teach.train"
     if not FILE.exists():
         return f"{FILE} is missing, {how}"
     if FILE.stat().st_size < 300_000_000:
-        return f"{FILE} is incomplete, {how}"
+        return f"{FILE} is incomplete or a Git LFS pointer, {how}"
     return ""
 
 

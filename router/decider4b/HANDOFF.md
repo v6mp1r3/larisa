@@ -1,6 +1,6 @@
 # Handoff: train a stronger Jev-style model from decider-4b
 
-Written on 20 December 2026. Read this first, then [Agent.md](../../Agent.md). Work on the branch `jev-decider-4b`; `main` holds the website.
+Written on 20 December 2026, when this work was on the branch `jev-decider-4b`. It is now merged into `main`.
 
 ## 1. The goal in short
 
@@ -56,7 +56,7 @@ Same messages and same instructions for everyone. Details: [benchmark/](../../be
 
 The current model can only choose between the 8 bank departments. That is why we want a Jev-style one.
 
-**On this branch the website already uses our Jev-style model** to choose the department, and the current model decides about fraud (`router/route.py`). Alone, the Jev-style model missed a scam. `DECISION_MODEL=own` switches back. Replace `router/system_one.py` with decider-4b only if it beats the table, and keep the fraud guard until it finds as many scams.
+**The website already uses our Jev-style model** to choose the department, and the current model decides about fraud (`router/route.py`). Alone, the Jev-style model missed a scam. `DECISION_MODEL=own` switches back. Replace `router/system_one.py` with decider-4b only if it beats the table, and keep the fraud guard until it finds as many scams.
 
 ## 5. What we learned
 
@@ -100,18 +100,17 @@ A row: `q` question, `o` options, `t` message (already cleaned with `cleanup/nor
 - **Not checked:** the real 4B model on any GPU. Our free Colab had no GPU left. Memory and speed on a T4, and whether `flash-linear-attention` installs there, are open. The trial cell shows all three.
 - A T4 has no bfloat16. The script then uses float16. If you see `NaN`, use an L4 or A100.
 
-## 9. Files that are not in git
+## 9. Model files
 
-GitHub is for code. Copy these by AirDrop or USB from the folder `Larisa_handoff`. `CHECKSUMS.txt` lists the sha256 of each.
+The model files are stored with Git LFS: `git lfs pull` downloads them.
 
-| File | Goes to | Needed for |
-|---|---|---|
-| `models/router_own_model.safetensors` (302 MB) | `router/own/model.safetensors` | the website |
-| `models/system_one_model.safetensors` (307 MB) | `router/system_one/model.safetensors` | our Jev-style model, used by the website on this branch |
-| `models/ro_RO-raluca-high.onnx` and `.onnx.json` (114 MB) | `backend/tts_models/` | Larisa's voice |
-| `Larisa_Explained.html` | anywhere | the whole project explained with pictures |
+| File | Needed for |
+|---|---|
+| `router/own/model.safetensors` (302 MB) | the website, as fraud guard |
+| `router/system_one/model.safetensors` (307 MB) | our Jev-style model, which chooses the department on the website |
+| `backend/tts_models/ro_RO-raluca-high.onnx` (114 MB) | Larisa's voice |
 
-**Nothing from this folder is needed for the Colab training.** The speech models we trained are already in git (`speech/joint/`). The public base models are downloaded from Hugging Face: `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3`, `openai/whisper-large-v3-turbo`, `FraPiz/whisper-large-v3-turbo-moldovan-romanian`, and for the teacher `unsloth/Qwen3.6-27B-GGUF` (Q4_K_M, 16.8 GB).
+**None of them is needed for the Colab training.** The speech models we trained are already in git (`speech/joint/`). The public base models are downloaded from Hugging Face: `BAAI/bge-m3`, `BAAI/bge-reranker-v2-m3`, `openai/whisper-large-v3-turbo`, `FraPiz/whisper-large-v3-turbo-moldovan-romanian`, and for the teacher `unsloth/Qwen3.6-27B-GGUF` (Q4_K_M, 16.8 GB).
 
 ## 10. Rules
 

@@ -28,7 +28,7 @@ The web server imports the shared functions defined in `docs/plans/README.md` di
 
 `text` is written by two trained Whisper models that choose every word piece together (`speech/joint.py`). `also` is a second transcript that only the older fallback setup fills; only the backup router uses it.
 
-`route()` uses our own decision model (`router/own.py`, file `router/own/model.safetensors`, shared outside git because of its size). If that file is missing, the first router takes over and `/api/health` shows `live (backup model)`.
+`route()` uses our Jev-style model (`router/system_one.py`, file `router/system_one/model.safetensors`) to choose the department, and our specialist (`router/own.py`, file `router/own/model.safetensors`) to decide about fraud. Both files are stored with Git LFS. If one is missing, the other takes over; if both are missing, the first router takes over and `/api/health` shows `live (backup model)`.
 
 `backend/adapters.py` has two modes. **Practice mode** (`DEMO_STUB_MODE=1`, the default) uses stubs, so the website can be developed without models. **Live mode** (`DEMO_STUB_MODE=0`) loads all real models at start-up and stops with the reason if one is missing. It never falls back to stubs.
 
@@ -165,15 +165,14 @@ Designed around realistic banking constraints while remaining practical for a lo
 
 ## 7. Repository Layout Alignment
 
-Folder ownership is in `Agent.md`.
-
 ```text
 .
 ├── speech/                  # transcribe(): two trained Whisper models, training, tests
 │   └── joint/A, joint/B     # the trained layers, 20 MB each
 ├── cleanup/                 # normalize(): spelling cleanup and word list
 ├── router/                  # route(): our decision model, and the first router as a backup
-│   ├── own/model.safetensors  # the layers we trained, 302 MB, not in git
+│   ├── system_one/model.safetensors  # the Jev-style model that chooses the department, 307 MB, Git LFS
+│   ├── own/model.safetensors  # the specialist that guards against fraud, 302 MB, Git LFS
 │   └── teach/               # how it learned from Qwen3.6-27B
 ├── data/                    # 1,920 generated messages and 3,063 judged by the teacher (no audio)
 ├── benchmark/               # comparison with NVIDIA-hosted models and Claude
@@ -185,6 +184,5 @@ Folder ownership is in `Agent.md`.
 │   ├── resume.py            # live resume, fraud and confidence rules, fixed replies
 │   ├── ws.py                # WebSocket connections (customer + operator)
 │   └── data/                # gitignored local databases
-├── frontend/                # React + Vite + TypeScript + Tailwind (builds to dist/)
-└── demo/                    # the first, simple demo page, kept as a backup
+└── frontend/                # React + Vite + TypeScript + Tailwind (builds to dist/)
 ```

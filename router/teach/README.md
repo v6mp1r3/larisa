@@ -8,7 +8,7 @@ Our model learns from a larger **open** model, Qwen3.6-27B (Apache 2.0), which r
 | 2. Judge | `judge.py` | Qwen gives 3,063 messages a probability for all 8 departments | 42 minutes |
 | 3. Train | `train.py` | the top 12 of 24 layers of BGE-M3 and the decision layer learn those probabilities | 4 minutes |
 
-Step 3 makes `router/own/model.safetensors`, which is too big for git. It needs nothing but this repository and the cached BGE-M3. It reads `data/messages.jsonl` and `data/teacher.jsonl`:
+Step 3 makes `router/own/model.safetensors` (the copy in the repository is stored with Git LFS). It needs nothing but this repository and the cached BGE-M3. It reads `data/messages.jsonl` and `data/teacher.jsonl`:
 
 ```bash
 .venv/bin/python -W ignore -m router.teach.train --dry-run   # 108 of 115 phrases right, as in the demo
