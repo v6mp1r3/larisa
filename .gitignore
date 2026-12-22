@@ -41,3 +41,4 @@ router/own/*.safetensors
 
 # visual explanation, kept only on our computers
 docs/Larisa_Explained.html
+router/system_one/model.safetensors

@@ -35,6 +35,7 @@ Then open `http://localhost:8000` (bank page) and `http://localhost:8000/operato
 2. Our decision model, saved as `router/own/model.safetensors` (302 MB). It is not in git. Get the file from a teammate, or make it yourself in about 4 minutes on an M1 Pro: `python -m router.teach.train`. Both need BGE-M3 in the local Hugging Face cache.
    To check a file you received: `shasum -a 256 router/own/model.safetensors` must give `44040b208477877c77ec1da6e6b7097a8ea305fd814fc5b67ec5563434e668a6`.
    Optional backup: `python -m router.train` once. It is used only if the file above is missing, and the health page then shows `live (backup model)`.
+   **On the branch `jev-decider-4b`** the website uses our Jev-style model to choose the department: also copy `router/system_one/model.safetensors` (307 MB). The model above stays needed as fraud guard. `DECISION_MODEL=own` uses only the model above, which is more often right.
 3. The base Whisper and FraPiz models in the local Hugging Face cache. Our trained parts are in `speech/joint/`.
 
 4. Larisa's voice (optional): `ro_RO-raluca-high.onnx` (114 MB) and `ro_RO-raluca-high.onnx.json` in `backend/tts_models/`. They are not in git: get both from a teammate. `http://localhost:8000/api/tts/voices` must list `raluca`. Without them Larisa answers in text only.

@@ -318,7 +318,9 @@ async def _route_message(
     route_result, fraud_flag = apply_safety_rules(await run_in_threadpool(adapters.route, normalized, also_text))
     before = dialogue.context(safe_text, history)
     asks_person = route_result["department"] == "HUMAN" and route_result["probability"] >= AUTO_THRESHOLD
-    if before and route_result["action"] != "auto" and not (fraud_flag or asks_person):  # unclear alone: read it together with what was said before
+    # in the middle of a question, "not about the bank" also needs a second look
+    unclear = route_result["action"] != "auto" or (route_result["department"] == "NONE" and dialogue.open_question(history))
+    if before and unclear and not (fraud_flag or asks_person):  # unclear alone: read it together with what was said before
         full = adapters.normalize(f"{before}. {safe_text}")
         route_result, fraud_flag = apply_safety_rules(await run_in_threadpool(adapters.route, full))
     route_ms = int((time.perf_counter() - t0) * 1000)

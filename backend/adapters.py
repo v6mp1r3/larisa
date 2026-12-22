@@ -367,10 +367,10 @@ class PipelineAdapters:
         self._route = route
         self._route_takes_also = len(inspect.signature(route).parameters) >= 2
         self.status["cleanup"] = "live (cleanup/normalize.py)"
-        if which_model() == "own":
-            self.status["router"] = "live (router/own/model.safetensors)"
-        else:
-            self.status["router"] = "live (backup model)"
+        self.status["router"] = {
+            "jev": "live (Jev-style model, router/system_one)",
+            "own": "live (router/own/model.safetensors)",
+        }.get(which_model(), "live (backup model)")
 
         if self._has_joint_speech_cache():
             self._transcribe = self._transcribe_joint_speech

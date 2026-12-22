@@ -52,6 +52,66 @@ Run on 20 December 2026. Question: how good is our small, offline decision model
 5. **Fraud:** the new model misses one of 16 scams in the phrases, and is unsure about it, so a person gets it. It raises fewer false alarms than the first router on the phrases (4 instead of 7), but more on the real messages (6 instead of 4).
 6. **What ours offers:** weights we trained ourselves, offline, on a laptop, about 40 ms per message, and no message leaves the bank.
 
+## Compared with "System One" decision models
+
+A System One model reads a text and a list of options, and gives a probability for every option in one step, without writing an answer. [Jev](https://docs.typesafe.ai/api/system-one) started this type of model in September 2026.
+
+**Is ours one? In how it works, yes. In what it can do, only partly.**
+
+| | Jev and similar models | Ours |
+|---|---|---|
+| One step, no written text | yes | yes |
+| A probability for every option | yes | yes |
+| Same answer when asked again | the open ones yes, Jev not always (1% changed, [reported](https://arxiv.org/abs/2612.22646)) | yes: 385 messages asked twice, 0 answers changed |
+| New question or new options at any time | **yes** | **no**: always the same 8 bank departments, a change means training again |
+| Several questions, yes/no, scores, pictures | most of them | no |
+
+So ours is a System One model made for a single task.
+
+| Model | Size | Bank, mixed | Bank, Romanian | Bank, Russian | Bank, 40 real | Town hall, mixed | Voice commands, Romanian | BANKING77, English | Time per bank message |
+|---|---|---|---|---|---|---|---|---|---|
+| pplx-decider-v1.3, Perplexity, hosted by NVIDIA | 27 billion | 97% (112/115) | 98% (113/115) | 98% (113/115) | 95% (38/40) | 98% (63/64) | 90% (135/150) | 94% (144/154) | 533 ms, over the internet |
+| **Ours** | 0.57 billion, 0.15 trained by us | 94% (108/115) | 92% (106/115) | 94% (108/115) | 75% (30/40) | cannot | cannot | cannot | **16 ms** |
+| **Qwen3.6-27B read in one step**, offline on our Mac | 27 billion | 97% (112/115) | running | running | 92% (37/40) | 98% (63/64) | running | running | 4,400 ms |
+| Our Jev-style model (`router/system_one.py`) | 0.57 billion | 90% (104/115) | 89% (102/115) | 90% (104/115) | 60% (24/40) | 75% (48/64) | 65% (97/150) | 78% (120/154) | 65 ms |
+| The same, 18 minutes of training earlier | 0.57 billion | 90% (104/115) | 89% (102/115) | 92% (106/115) | 60% (24/40) | 73% (47/64) | 59% (88/150) | 75% (116/154) | 67 ms |
+| d1-2B, Liquid AI, on our Mac | 1.9 billion | 79% (91/115) | 75% (86/115) | 80% (92/115) | 48% (19/40) | 86% (55/64) | 66% (99/150) | 90% (139/154) | 278 ms |
+| GLiNER2.5-multi-Decide, Fastino, on our Mac | 0.29 billion | 62% (71/115) | 60% (69/115) | 59% (68/115) | 50% (20/40) | 50% (32/64) | 54% (81/150) | 60% (92/154) | 54 ms |
+
+| Model | Fraud caught, mixed | False alarms | Fraud caught, 40 real | False alarms | Sure (85% or more), mixed | of these wrong | Brier score, mixed / real |
+|---|---|---|---|---|---|---|---|
+| pplx-decider-v1.3 | 16 of 16 | 1 | 8 of 8 | 0 | 98 of 115 | 0 | 0.04 / 0.14 |
+| **Ours** | 15 of 16 | 4 | 8 of 8 | 6 | 95 of 115 | 1 | 0.09 / 0.27 |
+| Qwen3.6-27B read in one step | 16 of 16 | 2 | 7 of 8 | 1 | 107 of 115 | 1 | 0.04 / 0.11 |
+| Our Jev-style model | 14 of 16 | 3 | 7 of 8 | 8 | 88 of 115 | 3 | 0.16 / 0.51 |
+| d1-2B | 6 of 16 | 1 | 1 of 8 | 0 | 43 of 115 | 0 | 0.32 / 0.66 |
+| GLiNER2.5-multi-Decide | 1 of 16 | 2 | 0 of 8 | 1 | 11 of 115 | 1 | 0.57 / 0.69 |
+
+The Brier score says how good the probabilities are: 0 is perfect, lower is better.
+
+- **Qwen3.6-27B can be used like Jev without any training:** we read only the probability of each option letter ([teacher.py](../router/decider4b/teacher.py)). It is level with Perplexity's model on our bank messages and town-hall requests, and runs offline, but needs 17 GB and 3 to 4.5 seconds per message.
+- **Our Jev-style model is weaker than the current one on every bank test,** but it takes any question. On the branch `jev-decider-4b` the website uses both, see below. The next try starts from a stronger model: [handoff](../router/decider4b/HANDOFF.md).
+- **Ours beats the two small ones** on bank messages in every language. The chance that this is luck is under 1% on the phrases and about 4% on the 40 real messages.
+- **Perplexity's model is better than ours**, clearly on the real messages (38 against 30). On the mixed phrases the difference (112 against 108) can be luck. It is about 50 times larger and its full version needs about 49 GB of memory, more than our Mac has. Smaller compressed versions exist, we did not test them.
+- **For a fixed task, training beats size.** Our first recipe, trained on the BANKING77 examples, gets the same 144 of 154 as Perplexity's model, and 131 against 135 of 150 on voice commands.
+- **This comparison helps us:** ours was trained for these 8 departments. The others saw them for the first time, with only a description. That is also their strength: they work on a new task without training.
+- GLiNER was asked in two ways. The table shows the way that was better on the bank messages, with descriptions and without the rules for unclear cases. With the rules it got 49 of 115 on the mixed phrases.
+- d1-2B ran in its 8-bit version. Our fraud rule (20% is enough) is used only for ours. With the same rule d1-2B still catches 6 of 16 scams in the mixed phrases.
+- **Not tested:** Jev itself (needs an account and sends the messages to its servers), and NVIDIA's Nemotron 3.5 Decision 8B (out of order at NVIDIA on this day).
+
+### Two models together (branch `jev-decider-4b`)
+
+The same fraud rule for all: 20% is enough.
+
+| Who decides | Mixed /115 | Romanian /115 | Russian /115 | Real /40 | Scams found /56 | False alarms /329 |
+|---|---|---|---|---|---|---|
+| Current model alone (`DECISION_MODEL=own`) | **108** | **106** | **108** | **30** | **55** | **16** |
+| Jev-style model alone | 104 | 101 | 105 | 24 | 51 | 22 |
+| Alarm if either one sees fraud | 103 | 104 | 104 | 22 | 55 | 28 |
+| **Jev chooses, the current model decides fraud** (`DECISION_MODEL=jev`) | 104 | 105 | 104 | 25 | **55** | **16** |
+
+Alone, the Jev-style model missed "someone called from the bank, said my card is damaged and asked for the numbers". With the current model as fraud guard it is as safe, but less sure: 66 of 115 phrases are handled without a question or a person. The pair was chosen with these same tests, so its numbers are slightly flattering.
+
 ## The tests
 
 | Test | Messages | Categories | Source |
@@ -98,7 +158,14 @@ Use a separate database: the test creates about 1,000 chats. The voice is synthe
 .venv/bin/python -m benchmark.build            # questions; see the file for the two downloads
 .venv/bin/python -W ignore -m benchmark.run_ours
 .venv/bin/python -m benchmark.run_nvidia 4 nvidia/nemotron-3.5-super-vl-120b-a12b
-.venv/bin/python -m benchmark.score            # the tables above
+.venv/bin/python -m benchmark.score            # the first two tables
+.venv/bin/python -m benchmark.run_system_one nvidia perplexity-ai/pplx-decider-v1.3
+.venv/bin/python -m benchmark.run_system_one http://127.0.0.1:8091 d1-2B    # needs llama-server 1.2.0, see below
+out/system_one/venv/bin/python -m benchmark.run_gliner                      # needs its own environment, see the file
+.venv/bin/python -W ignore -m benchmark.score_system_one --ours             # ours, one message at a time
+.venv/bin/python -W ignore -m benchmark.score_system_one                    # the System One tables
 ```
+
+For d1-2B: `hf download LiquidAI/d1-2B-GGUF d1-2B-Q8_0.gguf --local-dir out/system_one/d1-2B` (1.85 GB), then `llama-server -m out/system_one/d1-2B/d1-2B-Q8_0.gguf -b 8192 -ub 8192 -c 8192 --parallel 1 -ngl 99 --port 8091`.
 
 `results/` holds every answer, except those to the private messages. `run_nvidia` sends the questions online: use only invented or public messages, or messages whose authors agreed.

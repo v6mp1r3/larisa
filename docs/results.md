@@ -83,6 +83,15 @@ Full tables, questions and code: [benchmark/](../benchmark/README.md). All model
 | Nemotron 3 Nano Omni 30B | 91% (105/115) | 70% (28/40) |
 | Laguna XS 2.1 | 90% (104/115) | 68% (27/40) |
 
+**Compared with "System One" decision models** (like Jev: text and options in, probabilities out, no written answer). Ours works the same way, but only for our 8 departments. [Details](../benchmark/README.md#compared-with-system-one-decision-models)
+
+| Model | Size | Our 115 phrases | 40 real messages |
+|---|---|---|---|
+| pplx-decider-v1.3, Perplexity | 27 billion | 97% (112/115) | 95% (38/40) |
+| **Ours** | 0.57 billion | 94% (108/115) | 75% (30/40) |
+| d1-2B, Liquid AI | 1.9 billion | 79% (91/115) | 48% (19/40) |
+| GLiNER2.5-multi-Decide, Fastino | 0.29 billion | 62% (71/115) | 50% (20/40) |
+
 **What this means**
 - **On our mixed phrases, our small model now beats the four smaller hosted models** and comes close to the largest ones.
 - **On real messages the largest models are still clearly better:** 37 to 40 of 40, against 31.
