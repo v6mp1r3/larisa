@@ -56,7 +56,7 @@ def choose(monkeypatch):
     which_model.cache_clear()
 
 
-@pytest.mark.parametrize("name, missing", [("jev", not system_one.FILE.exists()), ("own", bool(own.problem()))])
+@pytest.mark.parametrize("name, missing", [("jev", bool(system_one.problem())), ("own", bool(own.problem()))])
 def test_the_chosen_model_is_used(choose, name, missing):
     if missing:
         pytest.skip("its file is not on this computer")
