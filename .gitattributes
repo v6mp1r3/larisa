@@ -1,0 +1,4 @@
+# Large model files, stored with Git LFS (https://git-lfs.com). Run `git lfs pull` after cloning.
+router/own/model.safetensors filter=lfs diff=lfs merge=lfs -text
+router/system_one/model.safetensors filter=lfs diff=lfs merge=lfs -text
+backend/tts_models/*.onnx filter=lfs diff=lfs merge=lfs -text
